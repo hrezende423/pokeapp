@@ -165,7 +165,42 @@ try {
   await openIndex(page)
   // Named, not counted: the list grows as Gen 2+ tools land.
   const gen1Disabled = await page.$$eval('[data-testid^="tool-link-"]:disabled', (els) => els.map((e) => e.dataset.testid.slice('tool-link-'.length)).sort().join(','))
-  check('on Gen 1 only Hidden Power, the doubles guide, breeding, Pokérus, Pokéblocks, contests and the three Frontier tools are disabled', gen1Disabled === '12,16,17,18,19,2,20,21,22', gen1Disabled)
+  check('on Gen 1 only Hidden Power, the doubles guide, breeding, Pokérus, Pokéblocks, contests and the four Frontier tools are disabled', gen1Disabled === '12,16,17,18,19,2,20,21,22,24', gen1Disabled)
+
+  // The Battle Frontier group (owner, 2026-11-23: "can't be found from the index").
+  const frontierGroup = () =>
+    page.evaluate(() => {
+      const g = document.querySelector('[data-testid="tools-group-frontier"]')
+      if (!g) return null
+      g.scrollIntoView()
+      const r = g.getBoundingClientRect()
+      return {
+        heading: g.querySelector('h2')?.textContent,
+        shown: r.height > 0 && getComputedStyle(g).display !== 'none' && getComputedStyle(g).visibility !== 'hidden',
+        tools: [...g.querySelectorAll('[data-testid^="tool-link-"]')].map((b) => ({
+          key: b.dataset.testid.slice('tool-link-'.length),
+          open: !b.disabled,
+          reason: document.querySelector(`[data-testid="tool-reason-${b.dataset.testid.slice('tool-link-'.length)}"]`)?.textContent ?? null,
+        })),
+      }
+    })
+  for (const gen of [3, 4]) {
+    await selectGeneration(page, gen)
+    await openIndex(page)
+    const fg = await frontierGroup()
+    const keys = fg?.tools.map((t) => t.key).join(',')
+    check(`Gen ${gen}: the index draws the "Battle Frontier" group with Palace, Arena, Rental and Pike`, fg?.shown && fg.heading === 'Battle Frontier' && keys === '20,21,22,24', JSON.stringify(fg))
+    const open = fg?.tools.filter((t) => t.open).map((t) => t.key).join(',')
+    if (gen === 3) check('Gen 3: all four Frontier tools open from the group', open === '20,21,22,24', open)
+    else
+      check(
+        'Gen 4: Rental opens; Palace, Arena and Pike are disabled with "Not in Gen 4"',
+        open === '22' && fg.tools.filter((t) => !t.open).every((t) => t.reason === 'Not in Gen 4: this exists in Gen 3.'),
+        JSON.stringify(fg?.tools),
+      )
+    await page.click(`[data-testid="tool-link-${gen === 3 ? '24' : '22'}"]`)
+    check(`Gen ${gen}: ${gen === 3 ? 'Pike' : 'Rental'} opens from the group`, (await page.waitForSelector(`[data-testid="tool-page-${gen === 3 ? '24' : '22'}"]`, { timeout: 60000 }).catch(() => null)) != null)
+  }
 
   // ------------------------------------------------------------------ #1
   hr('#1 STAT CALCULATOR -- Bulbapedia "Stat" worked examples, every generation')
@@ -1318,7 +1353,22 @@ try {
     const attackers = pm.palaceOdds('adamant', ['tackle', 'ember'].map(pmv), false)
     const bug = pm.palaceOdds('adamant', ['growl', 'leer', 'swords-dance'].map(pmv), false)
     const low = pm.palaceOdds('adamant', ['tackle', 'swords-dance', 'growl'].map(pmv), true)
+    // Rechecked against pokeemerald @ 9103e52 (2026-11-22).
+    const r6 = (x) => Math.round(x * 1e6) / 1e6
+    const fb = (o) => [...o.fallback].map(([k, v]) => `${d.getMove(k).name}:${r6(v)}`).sort().join(',')
+    const odds = (n, ms, lo) => {
+      const o = pm.palaceOdds(n, ms.map(pmv), lo)
+      return [o.groups.map((g) => g.chance).join(','), fb(o), r6(o.idle)]
+    }
     return {
+      recheck: {
+        a: odds('hasty', ['tackle', 'swords-dance'], true),
+        b: odds('bashful', ['tackle', 'ember', 'growl'], false),
+        c: odds('hardy', ['growl', 'leer'], false),
+        d: odds('lax', ['swords-dance', 'protect', 'tackle'], true),
+        e: odds('calm', ['tackle', 'ember', 'swords-dance', 'protect'], false),
+        f: [pm.palaceOdds('xyz', [pmv('tackle')], false), pm.palaceOdds('adamant', [], false)],
+      },
       api,
       groups: ['tackle', 'swords-dance', 'protect', 'growl', 'spikes', 'counter', 'earthquake', 'haze', 'curse'].map(grp).join(','),
       full: [full.groups.map((g) => g.chance).join(','), full.fallback.size, full.idle],
@@ -1333,6 +1383,13 @@ try {
   check('no Defense or Support move: those 62% fall back to the attacks, half of it idle', pal.attackers[0] === '0.155,0.155' && pal.attackers[1] === 0.31, JSON.stringify(pal.attackers))
   check('the Support-count bug: two Support moves are not preferred, so Swords Dance is in the fallback', pal.bug[0] === 'growl,leer,swords-dance' && pal.bug[1] === 0.19, JSON.stringify(pal.bug))
   check('at or below half HP the second pair applies (Adamant Attack 70)', pal.low === '0.7,0.15,0.15', pal.low)
+  const rc = pal.recheck
+  check('Hasty at low HP, Tackle + Swords Dance: 88/6/6; the empty Support 6% falls back to both, 1.5% each, 3% idle', JSON.stringify(rc.a) === '["0.88,0.06,0.06","swords-dance:0.015,tackle:0.015",0.03]', JSON.stringify(rc.a))
+  check('Bashful, two attacks + Growl: 30/58/12; two attacks make the fallback the attacks only, 14.5% each, 29% idle', JSON.stringify(rc.b) === '["0.3,0.58,0.12","ember:0.145,tackle:0.145",0.29]', JSON.stringify(rc.b))
+  check('Hardy, Growl + Leer only: Attack and Defense both empty, 17% each through the fallback, 34% idle', JSON.stringify(rc.c) === '["0.61,0.07,0.32","growl:0.17,leer:0.17",0.34]', JSON.stringify(rc.c))
+  check('Lax at low HP, two Defense moves + Tackle: the fallback is the Defense pair, 16.25% each, no Tackle, 32.5% idle', JSON.stringify(rc.d) === '["0.29,0.06,0.65","protect:0.1625,swords-dance:0.1625",0.325]', JSON.stringify(rc.d))
+  check('Calm, two attacks + two Defense moves: both pairs count, so all four fall back, 1.25% each, 5% idle', JSON.stringify(rc.e) === '["0.4,0.5,0.1","ember:0.0125,protect:0.0125,swords-dance:0.0125,tackle:0.0125",0.05]', JSON.stringify(rc.e))
+  check('an unknown nature or no moves gives no odds', rc.f[0] === null && rc.f[1] === null, JSON.stringify(rc.f))
 
   await selectGeneration(page, 3)
   await page.evaluate(() => document.querySelector('[data-testid="nav-trainerdex"]').click())
@@ -1368,7 +1425,21 @@ try {
     const draw = am.judge(same, same)
     const body = am.judge(side([], [], 2, 3), side([], [], 199, 300))
     const stopped = am.judge(side(['thunderbolt'], ['no-effect'], 100, 100, 1), side([], [], 100))
+    // Rechecked against pokeemerald @ 9103e52 (2026-11-22).
+    const j = (x) => [x.mind.join('/'), x.skill.join('/'), x.body.join('/'), x.total.join('-'), x.result]
     return {
+      recheck: {
+        g: j(am.judge(
+          side(['tackle', 'tackle', 'thunder-wave'], ['mixed', 'blocked', 'failed-status'], 50),
+          side(['detect', 'endure', 'fake-out'], ['protected-self', 'hit', 'resisted'], 50),
+        )),
+        h: j(am.judge(side([], [], 100, 201), side([], [], 1, 2))),
+        i: j(am.judge(side([null, null, null], ['no-effect', 'no-effect', 'no-effect'], 100), side([null], ['no-effect'], 100, 100, 1))),
+        j: j(am.judge(side(['tackle'], ['hit'], 100), side(['swords-dance'], ['hit'], 100))),
+        k: ['counter', 'mirror-coat', 'bide', 'thunder-wave', 'struggle'].map((n) => am.mindRating(id(n))).join(','),
+        help: am.STOPPED_HELP,
+        labels: [am.SKILL_LABEL.hit, am.SKILL_LABEL['no-effect']],
+      },
       counts: [entries.length, entries.filter((x) => x < 0).length],
       ratings: ['tackle', 'protect', 'detect', 'endure', 'fake-out', 'swords-dance', 'thunderbolt'].map((n) => am.mindRating(id(n))).join(','),
       win: [win.mind.join('/'), win.skill.join('/'), win.body.join('/'), win.total.join('-'), win.result],
@@ -1383,6 +1454,15 @@ try {
   check('identical turns are a draw, 3-3 -- both are knocked out', JSON.stringify(arn.draw) === '["3-3","draw"]', JSON.stringify(arn.draw))
   check('Body is a whole percentage: 2/3 and 199/300 are both 66, a tie', JSON.stringify(arn.body) === '["66/66","tie/tie"]', JSON.stringify(arn.body))
   check('a move stopped by an ability costs 3 on top of its result (-2 - 3)', arn.stopped === -5, String(arn.stopped))
+  const ac = arn.recheck
+  check('mixed / blocked / failed status against Detect / Endure / Fake Out: Mind 2/-3, Skill -1/0, Body tie, a 3-3 draw', JSON.stringify(ac.g) === '["2/-3","-1/0","50/50","3-3","draw"]', JSON.stringify(ac.g))
+  check('Body truncates: 100/201 is 49, 1/2 is 50, so the opponent wins 4-2', JSON.stringify(ac.h) === '["0/0","0/0","49/50","2-4","opponent"]', JSON.stringify(ac.h))
+  check('three misses (-6) lose Skill to one miss stopped by an ability (-2 - 3 = -5)', JSON.stringify(ac.i) === '["0/0","-6/-5","100/100","2-4","opponent"]', JSON.stringify(ac.i))
+  check('Tackle against Swords Dance, both working: Mind 1/0, Skill 1/1, 4-2', JSON.stringify(ac.j) === '["1/0","1/1","100/100","4-2","you"]', JSON.stringify(ac.j))
+  check('  Counter, Mirror Coat, Bide, Thunder Wave rate 0; Struggle 1', ac.k === '0,0,0,0,1', ac.k)
+  check('the stopped-by-an-ability help: Flash Fire is "Worked" and stopped; Levitate is only a miss', ac.labels[0].startsWith('Worked') && ac.labels[1] === 'Missed or had no effect'
+    && ac.help.includes('Flash Fire is “Worked” and stopped') && ac.help.includes('Levitate (“makes Ground moves miss”) is only a miss, not stopped')
+    && ac.help.includes('Volt Absorb or Water Absorb at full HP (“made it useless”) is “Missed or had no effect” and stopped'), ac.help)
 
   await selectGeneration(page, 3)
   await page.evaluate(() => document.querySelector('[data-testid="nav-trainerdex"]').click())
@@ -1402,6 +1482,8 @@ try {
   const arnResult = await page.$eval('[data-testid="arn-verdict"]', (e) => e.dataset.result)
   const arnMind = await page.$eval('[data-testid="arn-mind"] td', (e) => e.dataset.value)
   check('on the page: one super-effective Tackle and more HP left wins all three, 6-0', arnResult === 'you' && arnMind === '1', `${arnResult}, mind ${arnMind}`)
+  const arnHelp = await page.$eval('[data-testid="arn-stopped-help"]', (e) => e.textContent)
+  check('on the page: the stopped-by-an-ability help is shown', arnHelp === ac.help, arnHelp)
   await page.screenshot({ path: shot('tool-21-arena.png') })
 
   // ------------------------------------------------------------------ #22
@@ -1425,7 +1507,27 @@ try {
     const base = Object.fromEntries(d.resolveStatsForGeneration(sp.varieties[0], 4).map((x) => [x.stat, x.base_stat]))
     const nat = d.getNature(b.nature_id)
     const stats = rm.rentalStats(base, b.evs, { increased: nat.increased_stat, decreased: nat.decreased_stat }, 50, 0)
+    // Slateport Battle Tent (pokeemerald battle_tent.c / battle_factory_screen.c): set 0 is
+    // SLATEPORT_TENT_MON_ZIGZAGOON_1, Jolly, 255 Atk / 255 Spe, at level 30, IV 0, by hand:
+    // HP (76 + 0 + 0) * 30/100 = 22 + 40 = 62; Atk (60 + 63) * .3 = 36 + 5 = 41; Def 82 * .3 = 24 + 5 = 29;
+    // SpA 60 * .3 = 18 + 5 = 23, x0.9 = 20; SpD 29; Spe (120 + 63) * .3 = 54 + 5 = 59, x1.1 = 64.
+    const tent = (await tr.loadTrainers('emerald')).facilities.find((f) => f.id === 'slateport-battle-tent').sets
+    const tp = rm.slateportTentPool()
+    const z = tent[0]
+    const zBase = Object.fromEntries(d.resolveStatsForGeneration(d.getSpecies(z.species_id).varieties[0], 3).map((x) => [x.stat, x.base_stat]))
+    const zNat = d.getNature(z.nature_id)
+    const zStats = rm.rentalStats(zBase, z.evs, { increased: zNat.increased_stat, decreased: zNat.decreased_stat }, tp.level, tp.iv)
     return {
+      tent: {
+        pool: `${tp.from}-${tp.to}/${tp.iv}/L${tp.level}`,
+        size: tent.slice(tp.from, tp.to + 1).length,
+        bundle: tent.length,
+        ends: [tent[0].key, tent[69].key],
+        nature: zNat.name,
+        stats: zStats.join(','),
+        facilities: [rm.rentalFacilities('emerald').join(','), rm.rentalFacilities('platinum').join(',')],
+        castle: [rm.hasBattleCastle('emerald'), rm.hasBattleCastle('platinum'), rm.hasBattleCastle('heartgold-soulsilver')],
+      },
       emKeys: [em[110].key, em[199].key, em[372].key, em.length],
       em: [p('emerald', false, 1, false), p('emerald', false, 1, true), p('emerald', true, 1, false), p('emerald', false, 8, false), p('emerald', false, 8, true), p('emerald', false, 9, false), p('emerald', false, 10, false)],
       pt: [p('platinum', false, 1, false), p('platinum', false, 1, true), p('platinum', true, 1, false), p('platinum', false, 8, true), p('platinum', false, 12, false)],
@@ -1442,6 +1544,10 @@ try {
   check('Platinum round 1: set IDs 1-150 at IV 0; upgraded = round 2\'s 151-250 at IV 4; Open starts at 351', JSON.stringify(rnt.pt.slice(0, 3)) === '["0-149/0/L50","150-249/4/L50","350-485/0/L100"]', rnt.pt.slice(0, 3).join(' '))
   check('Platinum round 8 (49+) is sets 351-950 at IV 31, not upgradable, and later rounds stay there', rnt.pt[3] === '350-949/31/L50' && rnt.pt[4] === '350-949/31/L50' && rnt.upgrade8 === false, `${rnt.pt[3]} ${rnt.pt[4]}`)
   check('Platinum set 1 (Bulbasaur, Modest, 255 SpA/SpD) at L50, IV 0: 105/48/54/111/101/50, by hand', rnt.ptKey === 'bulbasaur_1' && rnt.nature === 'modest' && rnt.stats === '105,48,54,111,101,50', `${rnt.ptKey} ${rnt.nature} ${rnt.stats}`)
+  check('Slateport Battle Tent: all 70 sets (no rounds), level 30 (TENT_MIN_LEVEL), every IV 0', rnt.tent.pool === '0-69/0/L30' && rnt.tent.size === 70 && rnt.tent.bundle === 70, `${rnt.tent.pool} ${rnt.tent.size}/${rnt.tent.bundle}`)
+  check('Slateport Battle Tent pool ends: #0 Zigzagoon 1, #69 Machoke', rnt.tent.ends[0] === 'SLATEPORT_TENT_MON_ZIGZAGOON_1' && rnt.tent.ends[1] === 'SLATEPORT_TENT_MON_MACHOKE', rnt.tent.ends.join(' '))
+  check('Tent set 0 (Zigzagoon, Jolly, 255 Atk/Spe) at L30, IV 0: 62/41/29/20/29/64, by hand', rnt.tent.nature === 'jolly' && rnt.tent.stats === '62,41,29,20,29,64', `${rnt.tent.nature} ${rnt.tent.stats}`)
+  check('the tent is Emerald\'s alone; the Castle (no rental Pokemon) is Platinum\'s and HGSS\'s', rnt.tent.facilities[0] === 'battle-frontier,slateport-battle-tent' && rnt.tent.facilities[1] === 'battle-frontier' && JSON.stringify(rnt.tent.castle) === '[false,true,true]', `${rnt.tent.facilities.join(' | ')} ${rnt.tent.castle}`)
 
   const openBrain = async (gen, game, name) => {
     await selectGeneration(page, gen)
@@ -1462,7 +1568,110 @@ try {
   const rntHp = await page.$$eval('[data-testid="rnt-stat-hp"] td', (els) => els.map((e) => e.dataset.value))
   check('on the page: two Emerald round-1 sets side by side with their stats', rntCols === 2 && rntHp.every((v) => Number(v) > 0), `${rntCols} cols, HP ${rntHp}`)
   await page.screenshot({ path: shot('tool-22-rental.png') })
+  check('Emerald shows no Battle Castle line', (await page.$('[data-testid="rnt-castle"]')) === null)
+  await page.selectOption('[data-testid="rnt-facility"]', 'slateport-battle-tent')
+  await page.waitForSelector('[data-testid="rnt-pool"][data-count="70"]', { timeout: 30000 })
+  const tentOpts = await page.$$eval('[data-testid="rnt-set-1"] option', (els) => els.length)
+  const tentRound = await page.$('[data-testid="rnt-round"]')
+  check('on the page: the Slateport Battle Tent offers all 70 sets (70 rows + the blank), no round picker', tentOpts === 71 && tentRound === null, `${tentOpts} options, round picker ${tentRound ? 'shown' : 'hidden'}`)
+  await page.selectOption('[data-testid="rnt-set-1"]', '0')
+  await page.selectOption('[data-testid="rnt-set-2"]', '69')
+  const tentHp = await page.$$eval('[data-testid="rnt-stat-hp"] td', (els) => els.map((e) => e.dataset.value))
+  const tentSpe = await page.$$eval('[data-testid="rnt-stat-speed"] td', (els) => els.map((e) => e.dataset.value))
+  check('on the page: tent Zigzagoon (set 1) at L30, IV 0 has 62 HP and 64 Speed', tentHp[0] === '62' && tentSpe[0] === '64', `HP ${tentHp} Spe ${tentSpe}`)
   check('Thorton\'s Trainer Dex entry links to it too (Platinum)', await openBrain(4, 'platinum', 'Thorton'))
+  await page.click('[data-testid="trainerdex-tool-link"]')
+  await page.waitForSelector('[data-testid="rnt-pool"]', { timeout: 60000 })
+  await page.click('[data-testid="tool-game-row-platinum"]')
+  await page.waitForSelector('[data-testid="tool-game-row-platinum"][data-active="true"]')
+  const castle = await page.$eval('[data-testid="rnt-castle"]', (e) => e.textContent).catch(() => null)
+  const ptFacility = await page.$('[data-testid="rnt-facility"]')
+  check('on the page: Platinum says the Battle Castle has no rental Pokemon, and offers no tent', castle === 'The Battle Castle has no rental Pokémon: its rentals are held items, paid in Castle Points.' && ptFacility === null, `${castle}`)
+
+  // ------------------------------------------------------------------ #24
+  hr('#24 BATTLE PIKE -- battle_pike.c SetHintedRoom / GetNextRoomType / GetPikeQueenFightType / TryInflictRandomStatus')
+  /*
+    Hand-worked from pret/pokeemerald @ 9103e529 (src/battle_pike.c):
+      1. healing off (first hallway), all healthy, no Lucy: the lady's list is
+         [SINGLE, NPC, STATUS, WILD, 0, 0] (two unfilled = SINGLE) -> hinted
+         SINGLE 1/2, NPC 1/6, STATUS 1/6, WILD 1/6, HARD 0, DOUBLE 0.
+      2. same, hint SINGLE: an unhinted door is NPC/STATUS/WILD/HARD/DOUBLE, 1/5 each.
+      3. same, hint not known: P(SINGLE) = 1/6 (1/4 + 1/5 + 1/4) = 7/60.
+      4. healing on, 3 able, one healthy, hint STATUS: SINGLE, HEAL_FULL, NPC,
+         WILD, HARD, DOUBLE 1/6 each.
+      5. healing on, two fainted, the third poisoned: hinted NPC 3/8 (STATUS and
+         DOUBLE turn into NPC), SINGLE/HEAL_FULL/HEAL_PART/WILD/HARD 1/8; after
+         that NPC hint the other doors are those five, 1/5 each.
+      6. status room, one target, a pure Poison Pokémon: Toxic rerolls ->
+         Freeze 25/65, Paralysis 20/65, Sleep 10/65, Burn 10/65.
+      7. Lucy, no symbol: streak 26 at a hallway (s = 27 = 28 - 1) is her; 24 and 28 are not.
+  */
+  const pik = await page.evaluate(async () => {
+    const pm = await import('/pokeapp/src/modules/tools/pike/pikeMath.ts')
+    const off = { healingDisabled: true, aliveCount: 3, anyHealthy: true }
+    const on = { healingDisabled: false, aliveCount: 3, anyHealthy: true }
+    const low = { healingDisabled: false, aliveCount: 1, anyHealthy: false }
+    const none = { healthy: false, types: [] }
+    return {
+      hint: pm.hintOdds(off),
+      afterSingle: pm.otherDoorOdds('single', off),
+      anySingle: pm.unhintedDoorOdds(off).single,
+      afterStatus: pm.otherDoorOdds('status', on),
+      lowHint: pm.hintOdds(low),
+      lowAfterNpc: pm.otherDoorOdds('npc', low),
+      poison: pm.statusOdds([{ healthy: true, types: ['poison'] }, none, none], pm.statusTargets(1)),
+      lucy: [26, 24, 28].map((k) => pm.isLucyRoom(k, 0)),
+      // GetPikeQueenFightType: s = streak + 1; 1 symbol: s 139 Gold; 2 symbols: s 27, 139, or s > 140 with (s - 139) % 56 == 0.
+      lucyFights: [[138, 1], [138, 0], [26, 2], [194, 2], [250, 2], [194, 1], [222, 2]].map(([k, sym]) => pm.lucyFight(k, sym)),
+      statusedOff: pm.stateProblem({ healingDisabled: true, aliveCount: 3, anyHealthy: true, allHealthy: false }),
+      cap: [pm.hallwayStreakProblem(9998), pm.hallwayStreakProblem(10000)],
+      targets: [1, 2, 3, 4, 5, 6, 7].map(pm.statusTargets).join(''),
+      problem: pm.stateProblem({ healingDisabled: true, aliveCount: 2, anyHealthy: true }),
+    }
+  })
+  const pikNear = (a, b) => Math.abs(a - b) < 1e-9
+  const odds = (o, want) => Object.entries(want).every(([k, v]) => pikNear(o[k], v)) && Object.keys(o).every((k) => k in want || o[k] === 0)
+  check('1. healing off, all healthy: hinted Single 1/2, Person, Status, Wild 1/6 each, Hard and Double never',
+    odds(pik.hint, { single: 1 / 2, npc: 1 / 6, status: 1 / 6, wild: 1 / 6 }), JSON.stringify(pik.hint))
+  check('2. same, hint Single: the other doors are Person, Status, Wild, Hard, Double, 1/5 each',
+    odds(pik.afterSingle, { npc: 1 / 5, status: 1 / 5, wild: 1 / 5, hard: 1 / 5, double: 1 / 5 }), JSON.stringify(pik.afterSingle))
+  check('3. same, hint not known: an unhinted door is a Single battle 7/60 of the time', pikNear(pik.anySingle, 7 / 60), String(pik.anySingle))
+  check('Lucy: Gold at streak 138 with one symbol; rematches at 26, 194, 250 with two; none at 138/0, 194/1, 222/2',
+    JSON.stringify(pik.lucyFights) === JSON.stringify(['gold', null, 'rematch', 'rematch', 'rematch', null, null]), JSON.stringify(pik.lucyFights))
+  check('healing off with a Pokémon carrying a status cannot happen (IsPartyFullHealed): the tool says why', typeof pik.statusedOff === 'string' && pik.statusedOff.length > 0, pik.statusedOff)
+  check('streak cap is MAX_STREAK 9999: 9998 fine, 10000 refused', pik.cap[0] === null && typeof pik.cap[1] === 'string', JSON.stringify(pik.cap))
+  check('4. healing on, hint Status: Single, Full heal, Person, Wild, Hard, Double, 1/6 each',
+    odds(pik.afterStatus, { single: 1 / 6, 'heal-full': 1 / 6, npc: 1 / 6, wild: 1 / 6, hard: 1 / 6, double: 1 / 6 }), JSON.stringify(pik.afterStatus))
+  check('5. one able and poisoned: hinted Person 3/8, Single, Full heal, Heal one or two, Wild, Hard 1/8 each',
+    odds(pik.lowHint, { npc: 3 / 8, single: 1 / 8, 'heal-full': 1 / 8, 'heal-part': 1 / 8, wild: 1 / 8, hard: 1 / 8 }), JSON.stringify(pik.lowHint))
+  check('5. ... after a Person hint the other doors are those five, 1/5 each',
+    odds(pik.lowAfterNpc, { single: 1 / 5, 'heal-full': 1 / 5, 'heal-part': 1 / 5, wild: 1 / 5, hard: 1 / 5 }), JSON.stringify(pik.lowAfterNpc))
+  check('6. status room, one pure Poison target: Freeze 25/65, Paralysis 20/65, Sleep 10/65, Burn 10/65, no Toxic',
+    Boolean(pik.poison) && odds(pik.poison, { freeze: 25 / 65, paralysis: 20 / 65, sleep: 10 / 65, burn: 10 / 65 }), JSON.stringify(pik.poison))
+  check('7. Lucy, no symbol: streak 26 at a hallway is her, 24 and 28 are not', JSON.stringify(pik.lucy) === '[true,false,false]', JSON.stringify(pik.lucy))
+  check('the status room hits 1 Pokémon on doors 1-2, 2 on 3-4, 3 on 5-7', pik.targets === '1122333', pik.targets)
+  check('healing off with a Pokémon down is not a state the game can be in: the tool says why', typeof pik.problem === 'string' && pik.problem.startsWith('Healing rooms are off only'), pik.problem)
+
+  check('Lucy\'s Trainer Dex entry links to the Pike tool', await openBrain(3, 'emerald', 'Lucy'))
+  await page.click('[data-testid="trainerdex-tool-link"]')
+  await page.waitForSelector('[data-testid="pike-hinted"]', { timeout: 60000 })
+  const pikHinted = await page.$eval('[data-testid="pike-hinted-single"] td', (e) => Number(e.dataset.p))
+  const pikAny = await page.$eval('[data-testid="pike-any-single"]', (e) => Number(e.dataset.p))
+  const pikText = await page.$eval('[data-testid="pike-any-single"]', (e) => e.textContent)
+  check('on the page, first hallway: the hinted door is a Single battle 50%, an unhinted one 11.7% (7/60)',
+    pikHinted === 0.5 && pikNear(pikAny, 7 / 60) && pikText === '11.7%', `${pikHinted} / ${pikAny} "${pikText}"`)
+  await page.fill('[data-testid="pike-streak"]', '26')
+  const pikLucy = await page.$eval('[data-testid="pike-lucy"]', (e) => e.textContent).catch(() => '')
+  check('on the page: streak 26, no symbol -- "Lucy is behind every door"', pikLucy.includes('Lucy is behind every door'), pikLucy)
+  await page.screenshot({ path: shot('tool-24-pike.png') })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.waitForTimeout(300)
+  const pikeFit = await page.evaluate(() => ({ body: document.querySelector('.tool-body').getBoundingClientRect().right, vw: document.documentElement.clientWidth }))
+  check('390 px: the Pike tool fits the window (its wide tables scroll in their own wrapper)', pikeFit.body <= pikeFit.vw + 1, JSON.stringify(pikeFit))
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await selectGeneration(page, 4)
+  const pikGate = await page.$eval('[data-testid="tool-reason"]', (e) => e.textContent).catch(() => '')
+  check('under Gen 4 the page says why it cannot answer', pikGate === 'Not in Gen 4: this exists in Gen 3.', pikGate)
 
   // Both themes photographed (MODULE-PATTERNS §9), on Gen 4 so nothing is greyed.
   await selectGeneration(page, 4)
