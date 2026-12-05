@@ -1,45 +1,66 @@
-# Results: Battle Frontier preview fixes (2026-11-23)
+# Results: Battle Pike tracker (Emerald), 2026-12-05
 
-Three defects the owner found on the combined preview (`feature/frontier-brains-gen4` + `feature/frontier-pike-odds`).
-Each fix is on the branch that owns it; the stacks were rebased and the local `preview-all` rebuilt. Nothing was pushed or merged.
-The audit and proposed Notion statuses stay in `docs/status/frontier-audit.md` (row 1's wording updated).
+Branch `feature/frontier-pike-tracker`, based on `preview-all` at `e4f3964`. That is the only branch holding both
+tracker document v2 (S3, `feature/frontier-tracker-games`) and the Pike odds tool #24 (S7, `feature/frontier-pike-odds`);
+neither is merged to main. Nothing pushed or merged.
 
 ## What changed
 
-| Fix | Branch (PR) | Commit | Change |
-|---|---|---|---|
-| 1. No game tab for games without a Frontier | `feature/frontier-facility-reference` (#33) | `2d52747` | The game row offers Emerald and FireRed/LeafGreen in Gen 3, Platinum and HeartGold/SoulSilver in Gen 4. `NO_FRONTIER` and the RS/DP notices are gone. The §2b assertions are rewritten: the row lists, a fallback check, no `NO_FRONTIER` export. |
-| 1 (follow-on) | `feature/frontier-speed` (#37) | in `6a9a6ea` | The dead RS/DP subjects in `speedNotice` and the RS speed-notice check are removed. |
-| 1 (follow-on) | `feature/frontier-tracker-games` (#38) | `a92963c` | The tracker suite asserted the RS/DP notices; it now asserts the Gen 3 and Gen 4 rows. |
-| 2. Trainer Hill & Tower sprites | `feature/frontier-speed` (#37) | `6a9a6ea` | `MonSprite` falls back to the same generation's static sprite (Emerald, then Ruby/Sapphire), never the animated artwork. The suite checks every `<img>` in every mode and floor. |
-| 3. Tools "Battle Frontier" group | `feature/frontier-pike-odds` (#36) | `4f88888` | Test only: the group per generation (see the root cause). |
+| Area | Change |
+|---|---|
+| Step 0 | `docs/status/frontier-pike-tracker/sources.md`: each room type -> the facts it exposes, with file:line at the pokeemerald pin `c925b84`. |
+| Model (`tracker/model.ts`) | `Battle.pike` (the hallway) and `Run.openHallway` (the one being logged). `pikeProblem` / `pikeHallway` validate; `stateProblem` comes from `tools/pike/pikeMath.ts`. A hallway is logged at the game's room number (`nextPikeN`); a cleared hallway counts two rooms. The outcome text reads "N rooms cleared" for the Pike. |
+| Document | v2 -> v3 (`v2ToV3`: a pure stamp, every v2 field kept). Registered in `trackerStore.ts`. Committed v2 fixture: `docs/fixtures/bf-tracker-v2.json`. |
+| Rules (`tracker/pike.ts`, `tracker/pikeData.ts`) | Open, close, edit and refuse a hallway. The party default follows the game. Totals; insights (the expected values come from `hintOdds` / `otherDoorOddsByHint` / `unhintedDoorOdds`); the odds-tool prefill. Wild room species by streak header. |
+| UI (`tracker/PikePanel.tsx`, `TrackerPage.tsx`, `tracker.css`) | Pike run: open hallway (party · hint · door · room with its chance · detail), Next hallway / Lost here, note, retire. Hallway log with Edit (checked on Save) and Undo. Run totals. Pike insights on home. The stats panel counts rooms for the Pike. |
+| Odds tool (#24) | Prefill only: `tools/pike/pikeHandoff.ts` (the Damage Calculator's one-shot handoff pattern), read by `PikeTool.tsx` state initializers. |
+| Suites | `verify:frontier-tracker` A12 (model) and B14 (browser), plus Pike screens in B10 (themes) and B11 (narrow). `verify:store` §7 (v2 fixture, export -> import, sync row). Version-2 assertions moved to 3 in `verify:store`, `verify:frontier-tracker` and `verify:frontier-reference`. |
 
-Rebased onto the fixes: S2 onto S1, S3 onto S2, S5 onto S3 (all clean). Local `preview-all` = S5 merged with S7.
+## Done when
 
-## Root causes
+1. **Full run, edited, survives reload, export/import, sync shape.** B14 logs 14 hallways in the app, including every room-type path and Lucy at room 28. It edits room 4, reloads mid-hallway, and round-trips the account menu's Export -> Import with identical stored bytes. `verify:store` §7 covers export -> import with a hallway and an open hallway, the sync row `{ name, version: 3, data }` read back through `migrate`, and the first sync's merge.
+2. **v2 opens as v3, old runs intact.** `bf-tracker-v2.json` holds Dome, Factory, Pyramid with an open floor, a Pike run logged as battles, Hill, Tower, Platinum and an unknown field. Read from storage and imported, it equals the file at schemaVersion 3. Reading writes nothing; a v4 file is refused.
+3. **Impossible entries refused in the odds tool's wording.** A party state is refused with `pikeMath.stateProblem`'s own text (asserted against the function and as a literal, in Node and in the browser). 15 more refusals, each a literal, each leaving the document unchanged.
+4. **Observed vs expected, ≥ 3 hand-computed assertions.** A12 has 7 (arithmetic below). B14 checks that the home table renders the model's numbers.
+5. **Gate.** `npm run check -- --since preview-all`: see Checks.
 
-1. **Game row.** `FRONTIER_TAB_GAMES` listed `ruby-sapphire` and `diamond-pearl` so they could show a "no Frontier" notice. A pick outside the row already falls back: `useGameInGeneration` honours only a pick the row offers, then `defaultGameOfGeneration` gives Emerald / HGSS. No new code was needed for that.
-2. **Sprites.** FireRed/LeafGreen's sprite set covers #1–151 only. For the 58 non-Kanto Pokémon in the Tower, `MonSprite` fell back to the animated artwork (`getSpriteUrl`) without `hasGenderDifference`. The result: 58 animated sprites, and 18 of them broken, because a gendered species has no unsuffixed `{id}-front-n.webp`. Murkrow is the exception (its unsuffixed file exists). Examples: Politoed, Heracross, Houndoom, Sneasel, Quagsire. All 166 Emerald Hill Pokémon already loaded their static sprite. The fix keeps the existing path scheme (`versionSpriteUrl` with the variety's slot mask) and only changes which game it reads.
-3. **Tools group.** The index is not at fault. The deployed preview (`d30c0b3`) draws "Battle Frontier" at desktop width: Gen 3 with all four tools open, Gen 4 with Rental open and the other three disabled with "Not in Gen 4: this exists in Gen 3." Neither of the brief's two hypotheses holds: the group is not hidden by the gate, and it is rendered. **Below 640 px (the phone shell), tapping Tools only opens its sheet** (`NavGroup`: `isPhone()` toggles the sheet instead of `onActivate`). The sheet lists Calculators … Breeding Planner, so on a phone the index, and with it every numbered tool, cannot be reached. The owner reviews the preview from a phone. Screenshot: `fix3-phone-tools-sheet-390-*.png`.
+### Hand-computed insight values (A12)
+
+Five hallways; party "3/0/off" = 3 able, none statused, healing rooms off.
+- H1 People→1, door 1, 3/0/off: hinted People with healing off -> Single only (1).
+- H2 Pokémon→2, door 1, 3/0/off: another door -> Single, A person, Status, Double, 1/4 each.
+- H3 no hint, door 3, 2 able / 1 statused / healing on: every room 1/8 (hinted 1/8 each; unhinted 6 of 8 hints allow it, ×1/6 = 1/8).
+- H4 Nostalgia→2, door 2, 3/1/on: Status 1/2, Heal one or two 1/2.
+- H5 Pokémon→3, door 3, 3/0/off: a Hard battle is never hinted with healing off -> Wild 1.
+- Expected: Single 1 + 1/4 + 1/8 = 1.375; Status 1/4 + 1/8 + 1/2 = 0.875; Wild 1/8 + 1 = 1.125; Heal one or two 0.625; Double 0.375; Hard 0.125; Full heal 0.125. Sum 5.
+- Hinted door taken 3 times: heal expected 0 + 1/2 + 0 = 0.5, wild expected 1.
+- No hint, fresh party: the door is the hinted one 1/3 of the time. Single = (1/2)/3 + 2/3 × 7/60 = 11/45; Status = 8/45; Hard = 7/60.
 
 ## Assumptions and decisions (logged, not asked)
 
-1. Fix 2 changes the shared `MonSprite` (`parts.tsx`), not a copy for one page. The animated fallback is a broken image for any gendered species on any screen. Emerald, Platinum and HGSS sets cover every species those screens show, so their sprites do not change. The suites confirm it: Brains 36 Emerald sprites, Gen 4 Brains.
-2. "Static only" is asserted as: no request to the sprites repo's WebP releases, no `.webp`/`.gif`, no `/animated/` path. Every `<img>` is switched to eager loading and awaited before reading `naturalWidth`.
-3. Fix 3: no product change was made. A fix for the phone would mean either the Tools sheet gets an index entry, which changes the dropdown the owner kept "unchanged" (2026-10-15), or a tap on Tools opens the index on a phone, which touches the parked phone layout. Both are CLAUDE.md conflicts, so this is **for the owner**. The new assertions pin the desktop behaviour the brief expects.
-4. S3 was touched (one test commit) but not gated separately. The S5 head contains it, and its gate runs every suite S3's would.
+1. **A hallway is one Battle at the game's room number `n` (2, 4, …, 28).** The game counts two rooms per door choice (`battle_pike.inc`). The tracker's Pike unit was already "room" (14 per challenge, Lucy at 28, BP per 14), so the loader, `brainAt`, labels and BP read it unchanged. A cleared hallway counts 2 in `wins`. A v2 Pike battle (no `pike`) still counts 1, so old runs keep their meaning.
+2. **Party state is stored as `statusCount` (0 to able), not the brief's `anyStatus` boolean.** The odds need "at least one able with no status" (`anyHealthy`), which `anyStatus` alone cannot give. `anyStatus` is `statusCount > 0`.
+3. **Lucy's room is stored as `room: 'brain'`** (`PIKE_ROOM_BRAIN`), a 9th value beside the 8 room ids. Whether she is due is derived from the loader at the symbols held, never typed. Her three are `Battle.opponents` and the symbol comes from the loader, as for Brandon.
+4. **Detail by room** (sources.md):
+   - Single and Hard: one trainer with three Pokémon.
+   - Double: two trainers with one Pokémon each (`FillFrontierTrainersParties(1)`).
+   - Wild: a list of encounters, possibly empty, since an encounter is random.
+   - Full heal: nothing, always the whole party.
+   - NPC: nothing. The person has no effect, and which of 25 sprites it was cannot be filled reliably, so it was dropped.
+   - The hallway's W/L is the room's result.
+5. **The party defaults as the game leaves it** (`partyAt`): fresh at each challenge's first door; after a full heal or a won Hard battle the party is healed with healing rooms off; after a person, nothing changes; a status room adds its hits; after anything else healing rooms come on. The owner corrects it with a tap.
+6. **Expected room frequency** sums the odds tool's chance per logged hallway, by case: hinted door taken (conditioned on the hint's category), another door, or no hint (1/3 hinted + 2/3 unhinted). Lucy's hallways are left out because every door is hers.
+7. **Editing a logged hallway uses a draft and Save** (checked like closing), not "every tap saves" as for the open hallway. An edit can pass through impossible states on the way. LogAdd's local state plus a commit button is the existing pattern.
+8. **No mockup.** The brief asked to copy the Pyramid panel with no new pattern, so the panel reuses its regions and classes. The owner's mark-up is still welcome.
+9. **The odds tool's only change is the prefill.** The link sets the tool's own inputs: healing, the three slots' conditions, the streak at the hallway (`n - 2`) and the symbols held.
 
-## Checks (`npm run check -- --since main`, all exit 0)
+## Checks
 
-- S1 `feature/frontier-facility-reference`: typecheck, lint, build, app, frontier-data, frontier-reference 177/177, frontier-tracker 276/276, infra.
-- S2 `feature/frontier-speed`: those plus dexes, ds, scroll-nav, store, tools 304/304 and ux; frontier-reference 228/228. Hill: 192 images, 0 broken, 0 animated. Tower: 378 images, 0 broken, 0 animated. Politoed, Heracross and Houndoom now load Emerald's static PNG.
-- S5 `feature/frontier-brains-gen4` (contains S1–S3): all suites; frontier-reference 239/239, frontier-tracker 313/313 (with the new Gen 3/Gen 4 row checks).
-- S7 `feature/frontier-pike-odds`: typecheck, lint, build, app, infra, tools 350/350, including the new group checks for Gen 3 and Gen 4.
-- Browser look on the rebuilt combined branch: Gen 3 row "Emerald | FireRed / LeafGreen", Gen 4 row "Platinum | HeartGold / SoulSilver"; 0 broken or animated images on the Tower or the Hill.
-
-Screenshots (light/dark, 1440 and 390 px): `docs/status/frontier-fixes/`.
-
-## For the owner
-
-- **Tools on a phone:** choose either (a) an "All tools" entry in the Tools sheet/dropdown, or (b) a tap on Tools opening the index on a phone. Both conflict with a standing decision (the dropdown stays unchanged; phone layout is parked), so neither was built.
-- The rebased branches need a force-push to update PRs #33, #37, #38 and #39 (#36 gets a normal push). The preview repo needs the rebuilt `preview-all`. None of this was done, per the brief.
+- `npm run check -- --since preview-all`, first run: typecheck, lint (12 files), build, frontier-data, **frontier-tracker 402/402**, infra, store, **tools 350/350** PASS. Two failures outside this change:
+  - `verify:app`: "returning to heartgold-soulsilver triggers 0 data fetches". Three Gen 5–6 learnset files (black-2-white-2, x-y, omega-ruby-alpha-sapphire) were fetched on a page switch.
+  - `verify:frontier-reference`: 238/239, the 882-row scroll p95 was 57 ms against a 50 ms limit.
+  - On the base (`e4f3964`, a sibling worktree): `verify:app` fails the same check (it fetched x-y, omega-ruby-alpha-sapphire and sun-moon learnsets): **pre-existing, not this change**, left alone. `verify:frontier-reference` passed there 239/239.
+  - Re-run on this branch: `verify:frontier-reference` **239/239** (scroll p95 36 ms). The 57 ms was machine timing. One attempt in between timed out loading the dev server (cold start), before any check ran.
+  - `verify:frontier-tracker` re-run after the screenshot additions: **402/402**.
+- So everything this change touches passes. The gate as a whole stays red only on `verify:app`'s pre-existing learnset fetch, which fails on the base too.
+- Screenshots: `docs/status/frontier-pike-tracker/`, light and dark at 1440 px (open hallway, log, home, insights) and 390 px. Also the refusal, Lucy, an edit, and the odds tool prefilled.
