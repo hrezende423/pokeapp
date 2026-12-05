@@ -1516,6 +1516,7 @@ try {
   check('...and the hinted door: taken twice (hallways 1 and 3), a heal room 0, the wild room 1', json(await page.$$eval('[data-testid="insight-pike-hinted"] tbody tr', (r) => r.map((x) => x.children[1].textContent.trim()))) === '["0","1"]' && kIns.hinted.taken === 2 && kIns.hinted.wild === 1)
   await collectPike()
   await full('pike-home-light')
+  await page.locator('[data-testid="insight-pike"]').screenshot({ path: shot('pike-insights-light') })
 
   // Export -> import through the account menu, then the run is all there.
   const pStored = await page.evaluate(() => localStorage.getItem('pokeapp:frontier-tracker:v1'))
@@ -1600,6 +1601,7 @@ try {
       })
       check(`[${theme}] ${name}: text and muted text are the theme's tokens`, colours.text === colours.token && colours.muted === colours.mutedToken, json(colours))
       if (theme === 'dark' || name === 'logging' || name.startsWith('pyramid') || name.startsWith('pike')) await page.screenshot({ path: shot(`${name}-${theme}`) })
+      if (name === 'pike-home') await page.locator('[data-testid="insight-pike"]').screenshot({ path: shot(`pike-insights-${theme}`) })
       if (name === 'logging') await page.keyboard.press('Escape')
     }
   }
@@ -1624,6 +1626,11 @@ try {
     })
     check(`390 px ${name}: no region runs past the scroll area`, fit.page && fit.n === 0, json(fit))
     await page.screenshot({ path: shot(`narrow-${name}`) })
+    if (name === 'pike') {
+      await page.evaluate(() => (document.documentElement.dataset.theme = 'dark'))
+      await page.screenshot({ path: shot('narrow-pike-dark') })
+      await page.evaluate(() => (document.documentElement.dataset.theme = 'light'))
+    }
   }
   await page.setViewportSize({ width: 1440, height: 1000 })
 

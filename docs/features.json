@@ -421,6 +421,27 @@
     "notes": "HGSS rules, pools and Brain teams reuse Platinum (flagged unconfirmed). The Battle Castle has no rental Pokémon (its rentals are held items): the PRD row needs that correction. No mockups were made for the new screens; owner mark-up pending."
   },
   {
+    "id": "W3-3",
+    "slice": "W3",
+    "wave": 3,
+    "journey": 4,
+    "priority": "Should",
+    "category": "functional",
+    "description": "Battle Pike tracker (Emerald): a per-hallway log inside each Pike run (hint, door, room, party, the room's detail), edit and undo, totals, observed vs expected room frequency, a prefilled link to the Pike odds tool (#24)",
+    "doneWhen": "A full Pike run is logged hallway by hallway, edited, and survives reload, export/import and the sync shape; a v2 document (fixture) opens as v3 with every old run intact; impossible entries are refused with the odds tool's wording; insights show observed vs expected with >=3 hand-computed assertions; `npm run check -- --since <base>` passes; light/dark, wide/narrow screenshots in docs/status/frontier-pike-tracker/",
+    "notDoing": "Platinum/HGSS Pike-like facilities; Pyramid changes; a new selector; odds-tool changes beyond a prefill; Notion edits; signed-off screens",
+    "steps": [
+      "verify:frontier-tracker",
+      "verify:store",
+      "verify:tools",
+      "verify:infra",
+      "verify:app"
+    ],
+    "passes": false,
+    "evidence": "feature/frontier-pike-tracker on preview-all (e4f3964); not merged. docs/status/results.md",
+    "notes": "Sources: docs/status/frontier-pike-tracker/sources.md. verify:app fails one data-fetch check on the base too (pre-existing). passes stays false until merged and the owner reviews."
+  },
+  {
     "id": "W4-1",
     "slice": "W4",
     "wave": 4,
