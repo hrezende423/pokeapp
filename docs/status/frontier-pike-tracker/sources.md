@@ -36,7 +36,7 @@ leaving the room): `bp.inc:88-93`, `152-157`. 7 hallways per challenge, 14 rooms
 | Status (3) | The status (Toxic, Freeze, Paralysis, Sleep, Burn: the attack's message names it); how many Pokémon it hit (0-3) | Which Pokémon was shuffled first | `room.inc:254-351`; `bp.c:871-980` (`TryInflictRandomStatus`: targets the first 1 / 2 / 3 healthy Pokémon by counter <=4 / <=9 / more, 893-897; type rerolls, ability only blocks, 968-977) |
 | Full heal (1) | Nothing to choose: the whole party is healed | Number healed (always the party) | `room.inc:203-216` (`special HealPlayerParty`, 211) |
 | Partial heal (4) | Number healed: 1 or 2 (the gentleman says which) | Which Pokémon | `room.inc:523-547` (`pike_healonetwomons`, "restore one / two"); `bp.c:754-759` (`(Random() % 2) + 1`), `1259-1319` |
-| NPC (2) | Which person (one of 25 sprites); NO effect: the person only talks | An effect (there is none) | `room.inc:499-513` (`pike_getnpcmsg`, then `release`); `bp.c:576` (graphics), `1094-1098` (`Random() % ARRAY_COUNT(sNPCTable)`), `267-419` (`sNPCTable`, 25 rows), `761-773` (speech by counter) |
+| NPC (2) | Nothing: the person only talks (NO effect) | Which person: sourced (25 sprites), but they differ only by overworld sprite and the constants (`MAN_1`, `MAN_3`, `MAN_5`, `WOMAN_2`, `GIRL_3`...) cannot be told apart by name, so the field cannot be filled reliably: dropped. An effect: there is none | `room.inc:499-513` (`pike_getnpcmsg`, then `release`); `bp.c:576` (graphics), `1094-1098` (`Random() % ARRAY_COUNT(sNPCTable)`), `267-419` (`sNPCTable`, 25 rows), `761-773` (speech by counter) |
 | Lucy (8, `PIKE_ROOM_BRAIN`) | Pokémon healed before her (0, 1 or 2, said aloud); her three; won / lost; the symbol is DERIVED (loader) | — | `room.inc:83-201` (`pike_prequeenheal` 87-91, 184-201; battle 119-157); `bp.c:524-532`, `1538-1544` (`sNumMonsToHealBeforePikeQueen` by hinted index and door); `bp.c:1501-1531` |
 
 ## Rules the log can enforce (all from the code above)
@@ -51,4 +51,4 @@ leaving the room): `bp.inc:88-93`, `152-157`. 7 hallways per challenge, 14 rooms
 - Wild species: only the three of the header for the streak.
 - Detail belongs to its room: trainers only on battle rooms (one on Single / Hard, two
   on Double), species list only on Wild, status only on Status, a heal count only on
-  Partial heal (1-2) and Lucy (0-2), a person only on NPC.
+  Partial heal (1-2) and Lucy (0-2).
