@@ -345,7 +345,7 @@ hr('5. SYNC ROW ROUTING (pure; no network)')
 }
 
 // ---------------------------------------------------------------------------
-hr('6. THE CHALLENGE TRACKER: v1 -> v2 (`games`), the committed v1 export, Hill/Tower round trip')
+hr('6. THE CHALLENGE TRACKER: v1 -> v2 (`games`) -> v3 (Pike hallways), the committed v1 export, Hill/Tower round trip')
 {
   // One bundle, so the tracker document and the store's import/export share one registry.
   const { build } = await import('esbuild')
@@ -369,7 +369,7 @@ hr('6. THE CHALLENGE TRACKER: v1 -> v2 (`games`), the committed v1 export, Hill/
   const bf = await import(`data:text/javascript;base64,${Buffer.from(out.outputFiles[0].text).toString('base64')}`)
   const { trackerDocument: tdoc, M } = bf
   const TKEY = 'pokeapp:frontier-tracker:v1'
-  check('the tracker keeps its name and key, at version 2 with the one step 1 -> 2', tdoc.name === 'frontier-tracker' && tdoc.key === TKEY && tdoc.version === 2)
+  check('the tracker keeps its name and key, at version 3 with the steps 1 -> 2 -> 3', tdoc.name === 'frontier-tracker' && tdoc.key === TKEY && tdoc.version === 3)
 
   // A v1 document: one run, one battle, one ledger line, one symbol override.
   const v1Tracker = {
@@ -384,6 +384,11 @@ hr('6. THE CHALLENGE TRACKER: v1 -> v2 (`games`), the committed v1 export, Hill/
     '"battles":[{"id":"b1","runId":"r1","n":1,"opponents":[25,null,6],"result":"W"}],"symbols":{"tower|singles|lv50":{"silver":true}},' +
     '"bp":{"opening":5,"ledger":[{"id":"l1","at":"2026-11-01","delta":3,"reason":"Set 1","runId":"r1","set":1}]},"games":{}}'
   check('v1ToV2 is pure: the v1 fields untouched, schemaVersion 2, games {}', json(M.v1ToV2(v1Tracker)) === v2Expected && v1Tracker.schemaVersion === 1, json(M.v1ToV2(v1Tracker)))
+  // v1 read today: both steps, so the same document at schemaVersion 3.
+  const v3Expected =
+    '{"schemaVersion":3,"runs":[{"id":"r1","facility":"tower","format":"singles","levelMode":"lv50","startedAt":"2026-11-01","outcome":"ongoing"}],' +
+    '"battles":[{"id":"b1","runId":"r1","n":1,"opponents":[25,null,6],"result":"W"}],"symbols":{"tower|singles|lv50":{"silver":true}},' +
+    '"bp":{"opening":5,"ledger":[{"id":"l1","at":"2026-11-01","delta":3,"reason":"Set 1","runId":"r1","set":1}]},"games":{}}'
   // A v1-stamped doc that already carries games (a v1 client merged a v2 doc and stamped it 1): kept, never wiped.
   const stampedV1 = { ...v1Tracker, games: { emerald: { hill: { Normal: { attempts: [{ id: 'a1', at: '2026-11-20', floors: 4, timeCs: 72345 }] } } } } }
   check('v1ToV2 keeps a v1-stamped doc\'s games (literal)', json(M.v1ToV2(stampedV1)) === json({ ...v1Tracker, schemaVersion: 2, games: { emerald: { hill: { Normal: { attempts: [{ id: 'a1', at: '2026-11-20', floors: 4, timeCs: 72345 }] } } } } }), json(M.v1ToV2(stampedV1)))
@@ -392,7 +397,7 @@ hr('6. THE CHALLENGE TRACKER: v1 -> v2 (`games`), the committed v1 export, Hill/
   ls.setItem(TKEY, json(v1Tracker))
   ls.writes.length = 0
   tdoc.reset()
-  check('a stored v1 tracker reads as the literal v2 (same run, battle, symbol, BP; games {})', json(tdoc.read()) === v2Expected, json(tdoc.read()))
+  check('a stored v1 tracker reads as the literal v3 (same run, battle, symbol, BP; games {})', json(tdoc.read()) === v3Expected, json(tdoc.read()))
   check('...stored v1, not newer; reading wrote nothing', json(tdoc.status()) === '{"storedVersion":1,"newer":false}' && ls.writes.length === 0 && ls.getItem(TKEY) === json(v1Tracker), json(tdoc.status()))
 
   // The committed v1 export (the owner's import) still imports: migrated, not refused.
@@ -402,17 +407,17 @@ hr('6. THE CHALLENGE TRACKER: v1 -> v2 (`games`), the committed v1 export, Hill/
   tdoc.reset()
   const rep = bf.importDocuments(committed, { mode: 'replace' })
   const got = tdoc.read()
-  check('docs/fixtures/bf-tracker.import.json (v1) imports: replaced, from version 1 to 2', json(rep) === '{"ok":true,"documents":[{"name":"frontier-tracker","result":"replaced","fromVersion":1,"toVersion":2}]}', json(rep))
+  check('docs/fixtures/bf-tracker.import.json (v1) imports: replaced, from version 1 to 3', json(rep) === '{"ok":true,"documents":[{"name":"frontier-tracker","result":"replaced","fromVersion":1,"toVersion":3}]}', json(rep))
   check(
-    '...its runs, battles, symbols and BP deep-equal the file; schemaVersion 2, games {}',
+    '...its runs, battles, symbols and BP deep-equal the file; schemaVersion 3, games {}',
     json([got.runs, got.battles, got.symbols, got.bp]) === json([fileData.runs, fileData.battles, fileData.symbols, fileData.bp]) &&
-      got.runs.length === 6 && got.battles.length === 103 && got.bp.ledger.length === 16 && got.schemaVersion === 2 && json(got.games) === '{}',
+      got.runs.length === 6 && got.battles.length === 103 && got.bp.ledger.length === 16 && got.schemaVersion === 3 && json(got.games) === '{}',
   )
 
   // Hill and Tower attempts survive export -> import, byte for byte.
   const hill = { Normal: { attempts: [{ id: 'a1', at: '2026-11-20', floors: 4, timeCs: 77999 }, { id: 'a2', at: '2026-11-21', floors: 2, timeCs: 30000 }] } }
   const tower = { Single: { attempts: [{ id: 'a3', at: '2026-11-21', floors: 8, timeCs: 359998 }] } }
-  const withSpeed = { ...JSON.parse(v2Expected), games: { emerald: { hill }, 'firered-leafgreen': { tower } } }
+  const withSpeed = { ...JSON.parse(v3Expected), games: { emerald: { hill }, 'firered-leafgreen': { tower } } }
   ls.clear()
   tdoc.reset()
   tdoc.write(withSpeed)
@@ -422,7 +427,7 @@ hr('6. THE CHALLENGE TRACKER: v1 -> v2 (`games`), the committed v1 export, Hill/
   check('after clearing storage the tracker is empty', M.isTrackerEmpty(tdoc.read()))
   bf.importDocuments(exported, { mode: 'replace' })
   tdoc.reset()
-  check('export -> import with Hill and Tower attempts is lossless', json(tdoc.read()) === json(withSpeed) && JSON.parse(exported).documents['frontier-tracker'].version === 2, json(tdoc.read().games))
+  check('export -> import with Hill and Tower attempts is lossless', json(tdoc.read()) === json(withSpeed) && JSON.parse(exported).documents['frontier-tracker'].version === 3, json(tdoc.read().games))
   check('a tracker holding only a Hill attempt is not empty', !M.isTrackerEmpty({ ...M.EMPTY_TRACKER, games: { emerald: { hill } } }) && M.isTrackerEmpty(M.EMPTY_TRACKER))
 
   // Merge: attempts joined by id, the base's first.
@@ -452,6 +457,85 @@ hr('6. THE CHALLENGE TRACKER: v1 -> v2 (`games`), the committed v1 export, Hill/
     json(n.games),
   )
   check('normalise of a document without games gives games {}', json(M.normaliseTracker({ runs: [] }).games) === '{}')
+}
+
+// ---------------------------------------------------------------------------
+hr('7. THE CHALLENGE TRACKER v2 -> v3: the committed v2 fixture, a Pike hallway through export, import and the sync row')
+{
+  const { build } = await import('esbuild')
+  const { readFileSync } = await import('node:fs')
+  const out = await build({
+    stdin: {
+      contents: [
+        "export { trackerDocument } from './src/modules/battle-frontier/tracker/trackerStore.ts'",
+        "export * as M from './src/modules/battle-frontier/tracker/model.ts'",
+        "export { exportDocuments, importDocuments } from './src/store/documentStore.ts'",
+        "export { syncTargetFor } from './src/sync/syncTargets.ts'",
+      ].join('\n'),
+      resolveDir: process.cwd(),
+      loader: 'ts',
+    },
+    bundle: true,
+    platform: 'node',
+    format: 'esm',
+    write: false,
+    logLevel: 'silent',
+  })
+  const bf = await import(`data:text/javascript;base64,${Buffer.from(out.outputFiles[0].text).toString('base64')}`)
+  const { trackerDocument: tdoc, M } = bf
+  const canon = (x) => (Array.isArray(x) ? x.map(canon) : x && typeof x === 'object' ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, canon(x[k])])) : x)
+
+  // v2ToV3 is pure and literal: only the stamp changes.
+  const v2Small = { schemaVersion: 2, runs: [], battles: [], symbols: {}, bp: { opening: 0, ledger: [] }, games: {}, later: 1 }
+  check('v2ToV3 is pure: the v2 fields untouched, schemaVersion 3', json(M.v2ToV3(v2Small)) === '{"schemaVersion":3,"runs":[],"battles":[],"symbols":{},"bp":{"opening":0,"ledger":[]},"games":{},"later":1}' && v2Small.schemaVersion === 2)
+
+  // The committed v2 export: Dome, Factory, Pyramid (with an open floor), a Pike run logged as battles, Hill, Tower, Platinum, an unknown field.
+  const file = readFileSync('docs/fixtures/bf-tracker-v2.json', 'utf8')
+  const v2 = JSON.parse(file).documents['frontier-tracker']
+  check('docs/fixtures/bf-tracker-v2.json is a v2 export: 4 runs (dome, factory, pyramid, pike), 6 battles, Hill, Tower and Platinum logs', v2.version === 2 && v2.data.schemaVersion === 2 && json(v2.data.runs.map((r) => r.facility)) === '["dome","factory","pyramid","pike"]' && v2.data.battles.length === 6 && json(Object.keys(v2.data.games)) === '["emerald","firered-leafgreen","platinum"]')
+  ls.clear()
+  tdoc.reset()
+  ls.setItem('pokeapp:frontier-tracker:v1', json(v2.data))
+  ls.writes.length = 0
+  tdoc.reset()
+  const read = tdoc.read()
+  check('stored v2 opens as v3: every run, battle, symbol, BP line, game log and unknown field exactly as stored, schemaVersion 3', json(canon(read)) === json(canon({ ...v2.data, schemaVersion: 3 })), json(read).slice(0, 300))
+  check('...stored v2, not newer; reading wrote nothing', json(tdoc.status()) === '{"storedVersion":2,"newer":false}' && ls.writes.length === 0)
+  check('...the v2 Pike run keeps its two battles at n 1 and 2, no hallway', json(read.battles.filter((b) => b.runId === 'v2-pike').map((b) => [b.n, b.pike ?? null])) === '[[1,null],[2,null]]')
+  ls.clear()
+  tdoc.reset()
+  const rep = bf.importDocuments(file, { mode: 'replace' })
+  check('the v2 file imports through the account menu\'s path: replaced, from version 2 to 3', json(rep) === '{"ok":true,"documents":[{"name":"frontier-tracker","result":"replaced","fromVersion":2,"toVersion":3}]}', json(rep))
+  tdoc.reset()
+  check('...and holds the same v3 document', json(canon(tdoc.read())) === json(canon({ ...v2.data, schemaVersion: 3 })))
+  const v4 = JSON.stringify({ app: 'pokeapp', format: 1, documents: { 'frontier-tracker': { version: 4, data: { ...v2.data, schemaVersion: 4 } } } })
+  const before4 = ls.getItem('pokeapp:frontier-tracker:v1')
+  const rep4 = bf.importDocuments(v4, { mode: 'replace' })
+  check('a v4 file (newer than this client) is refused, nothing written', json(rep4.documents) === '[{"name":"frontier-tracker","result":"refused","reason":"Version 4 is newer than this app supports (3).","fromVersion":4}]' && ls.getItem('pokeapp:frontier-tracker:v1') === before4, json(rep4))
+
+  // A Pike run with hallways: export -> import -> the sync row, byte for byte.
+  const hall = { hint: 'people', hintDoor: 1, door: 1, room: 'single', party: { aliveCount: 3, statusCount: 0, healingDisabled: true }, trainers: [{ trainerId: 40, mons: [{ species: 25, setIndex: 3 }, { species: null }, { species: 6 }] }] }
+  const pikeDoc = {
+    ...tdoc.read(),
+    runs: [...tdoc.read().runs, { id: 'k3', facility: 'pike', format: 'singles', levelMode: 'open', startedAt: '2026-12-05', outcome: 'ongoing', openHallway: { n: 4, draft: { door: 2, hint: 'pokemon' }, note: 'next' } }],
+    battles: [...tdoc.read().battles, { id: 'k3-2', runId: 'k3', n: 2, opponents: [null, null, null], result: 'W', pike: hall }],
+  }
+  ls.clear()
+  tdoc.reset()
+  tdoc.write(pikeDoc)
+  const exported = bf.exportDocuments(['frontier-tracker'], { exportedAt: '2026-12-05T00:00:00.000Z' })
+  check('export carries version 3 and the hallway', JSON.parse(exported).documents['frontier-tracker'].version === 3 && json(JSON.parse(exported).documents['frontier-tracker'].data.battles.at(-1).pike) === json(hall))
+  ls.clear()
+  tdoc.reset()
+  bf.importDocuments(exported, { mode: 'replace' })
+  tdoc.reset()
+  const back = tdoc.read()
+  check('export -> import with a hallway and an open hallway is lossless', json(canon(back)) === json(canon(pikeDoc)), json(back.runs.at(-1)))
+  // The sync's row (src/sync/documentSync.ts): { name, version: versionOf(doc), data: doc } up; migrate(row.data, row.version) down.
+  const row = JSON.parse(json({ name: tdoc.name, version: tdoc.versionOf(back), data: back }))
+  check('the sync row: user_documents, name frontier-tracker, version 3', json(bf.syncTargetFor(tdoc.name)) === '{"table":"user_documents","column":"data","named":true}' && row.name === 'frontier-tracker' && row.version === 3)
+  check('...read back through the store\'s migrate, the row is the document exactly (hallway, open hallway, v2 runs)', json(canon(tdoc.migrate(row.data, row.version).data)) === json(canon(pikeDoc)))
+  check('...and the first sync\'s merge of the row into an empty device takes it whole', json(canon(M.mergeTracker(M.EMPTY_TRACKER, tdoc.migrate(row.data, row.version).data).battles)) === json(canon(pikeDoc.battles)))
 }
 
 hr(failures.length ? `FAILED: ${failures.length}` : 'ALL PASS')

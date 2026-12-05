@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { SelectField } from '../../../components/ds/SelectField'
 import { TextField } from '../../../components/ds/TextField'
 import { typesInGeneration } from '../../../data'
 import { findTool } from '../registry'
 import { ToolInputs, ToolResult, ToolShell } from '../ToolShell'
+import { clearPikePrefill, peekPikePrefill } from './pikeHandoff'
 import {
   HINTS,
   LUCY_HEAL_COUNTS,
@@ -86,12 +87,17 @@ const pct = (p: number) => `${(p * 100).toFixed((p * 100) % 1 === 0 ? 0 : 1)}%`
 
 function PikeBody() {
   const types = typesInGeneration(3)
-  const [healingOff, setHealingOff] = useState(true)
+  // The Challenge Tracker's hallway, when it opened the tool (pikeHandoff.ts): read once, then cleared.
+  const [prefill] = useState(peekPikePrefill)
+  useEffect(() => {
+    if (prefill) clearPikePrefill(prefill.id)
+  }, [prefill])
+  const [healingOff, setHealingOff] = useState(prefill?.healingDisabled ?? true)
   const [slots, setSlots] = useState<SlotDraft[]>(() =>
-    [0, 1, 2].map(() => ({ condition: 'healthy', type1: '', type2: '' })),
+    [0, 1, 2].map((i) => ({ condition: prefill?.slots[i] ?? 'healthy', type1: '', type2: '' })),
   )
-  const [streakText, setStreakText] = useState('0')
-  const [symbols, setSymbols] = useState(0)
+  const [streakText, setStreakText] = useState(String(prefill?.streak ?? 0))
+  const [symbols, setSymbols] = useState(prefill?.symbols ?? 0)
 
   const state: PikeState = {
     healingDisabled: healingOff,

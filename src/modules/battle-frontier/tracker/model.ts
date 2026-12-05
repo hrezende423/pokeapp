@@ -26,8 +26,22 @@ import type {
   LevelMode,
   TrainerPoolArgs,
 } from '../data'
+import {
+  HINTS,
+  ROOMS,
+  ROOM_HINT,
+  STATUSES,
+  hintOdds,
+  stateProblem,
+  statusTargets,
+  type PikeHint,
+  type PikeRoom,
+  type PikeState,
+  type PikeStatus,
+} from '../../tools/pike/pikeMath'
 import { loaderStreak } from '../format'
 import { gen4HasData, mergeGen4Game, normaliseGen4Game, type Gen4GameLog } from './gen4'
+import { pikeWildPool } from './pikeData'
 import { mergeModes, modesHaveAttempts, normaliseModes, type SpeedModes } from './speed'
 
 // ------------------------------------------------------------------ the document
@@ -73,6 +87,66 @@ export interface Run {
   swaps?: Swap[]
   /** The Pyramid: the floor being logged, saved at every tap; a Battle once it is closed. */
   openFloor?: OpenFloor
+  /** The Pike: the hallway being logged, saved at every tap; a Battle once it is closed. */
+  openHallway?: OpenHallway
+}
+
+/**
+ * THE BATTLE PIKE (schema v3). A hallway is ONE Battle, logged at the room number
+ * the game counts (`n`, 14 per challenge): each door choice adds two, the hallway
+ * and the room (data/scripts/battle_pike.inc), so hallway k of a run is n = 2k and
+ * Lucy's is 28. The loader, its labels and the BP per challenge read `n` unchanged.
+ * Sources: docs/status/frontier-pike-tracker/sources.md.
+ */
+
+/** The 8 room types (tools/pike/pikeMath.ts ROOMS), or Lucy's room (PIKE_ROOM_BRAIN). */
+export type PikeRoomFound = PikeRoom | 'brain'
+export type PikeDoor = 1 | 2 | 3
+
+/** The party at the hallway: able to battle (1-3), how many of those have a status, healing rooms off. */
+export interface PikeParty {
+  aliveCount: number
+  statusCount: number
+  healingDisabled: boolean
+}
+
+/** A trainer's Pokémon (null = Unknown) and, optionally, its Frontier set. */
+export interface PikeMon {
+  species: number | null
+  setIndex?: number
+}
+
+/** A Pike trainer: three Pokémon in a Single or Hard battle, one each in a Double (sources.md). */
+export interface PikeTrainer {
+  trainerId?: number
+  mons: PikeMon[]
+}
+
+export interface PikeHallway {
+  /** The hint lady's category; absent = no hint (declined). */
+  hint?: PikeHint
+  /** The door she named; present exactly when `hint` is. */
+  hintDoor?: PikeDoor
+  door: PikeDoor
+  room: PikeRoomFound
+  party: PikeParty
+  /** Single and Hard: one trainer; Double: two. Absent = not recorded. */
+  trainers?: PikeTrainer[]
+  /** Wild: the species met, in order (null = Unknown); empty = none appeared. */
+  wild?: (number | null)[]
+  /** Status: what the attack did and how many Pokémon it hit. */
+  status?: { kind: PikeStatus; hit: number }
+  /** Partial heal: 1 or 2; Lucy's room: 0, 1 or 2 healed before her. */
+  healed?: number
+}
+
+/** The hallway being logged (the fields chosen so far, each valid alone), not yet closed. */
+export interface OpenHallway {
+  n: number
+  draft: Partial<PikeHallway>
+  /** Lucy's three as picked so far (null = Unknown). */
+  opponents?: (number | null)[]
+  note?: string
 }
 
 /**
@@ -129,6 +203,8 @@ export interface Battle {
   note?: string
   /** The Pyramid: the floor's trainers, wild Pokémon and items. `opponents` stays three Unknowns but on a Brain floor. */
   pyramid?: PyramidFloor
+  /** The Pike: the hallway. `opponents` stays three Unknowns but in Lucy's room (her three). */
+  pike?: PikeHallway
 }
 
 /** A manual symbol override; absent = follow the log. */
@@ -178,7 +254,7 @@ export const updateGen4Game = (
 ): TrackerDoc => ({ ...doc, games: { ...doc.games, [game]: fn(gen4GameOf(doc, game)) } })
 
 export interface TrackerDoc {
-  schemaVersion: 2
+  schemaVersion: 3
   runs: Run[]
   battles: Battle[]
   /** Manual symbol overrides, keyed facility|format|levelMode (`keyOf`). */
@@ -187,9 +263,9 @@ export interface TrackerDoc {
   games: TrackerGames
 }
 
-export const TRACKER_VERSION = 2
+export const TRACKER_VERSION = 3
 export const EMPTY_TRACKER: TrackerDoc = {
-  schemaVersion: 2,
+  schemaVersion: 3,
   runs: [],
   battles: [],
   symbols: {},
@@ -212,6 +288,16 @@ export const v1ToV2 = (doc: unknown): unknown => {
   const games = d.games != null && typeof d.games === 'object' && !Array.isArray(d.games) ? d.games : {}
   return { ...d, schemaVersion: 2, games }
 }
+
+/**
+ * v2 -> v3: the Battle Pike's hallways (`Battle.pike`, `Run.openHallway`) join.
+ * Both are optional, so the step only stamps the version: every run, battle,
+ * symbol, BP line and game log is kept as it was, Pike runs included (a v2 Pike
+ * battle has no `pike` and still counts as one room). Pure; unknown fields kept.
+ * The version still matters: a v2 client sees a v3 document as newer and refuses
+ * to import it, rather than silently treating hallways as single rooms.
+ */
+export const v2ToV3 = (doc: unknown): unknown => ({ ...(doc as Record<string, unknown>), schemaVersion: 3 })
 
 /** A speed facility's mode logs: Trainer Hill in Emerald, Trainer Tower in FireRed/LeafGreen. */
 export function speedModesOf(doc: TrackerDoc, facility: 'trainer-hill' | 'trainer-tower'): SpeedModes {
@@ -330,6 +416,184 @@ function openFloor(x: unknown): OpenFloor | undefined {
   return out
 }
 
+// ------------------------------------------------------------------ the Pike's hallway
+
+const DOORS: readonly PikeDoor[] = [1, 2, 3]
+export const PIKE_ROOMS: readonly PikeRoomFound[] = [...ROOMS, 'brain']
+const BATTLE_ROOMS: readonly PikeRoomFound[] = ['single', 'hard', 'double']
+const PIKE_SPECIES_NAME: Readonly<Record<number, string>> = {
+  336: 'Seviper',
+  350: 'Milotic',
+  356: 'Dusclops',
+  101: 'Electrode',
+  286: 'Breloom',
+  202: 'Wobbuffet',
+}
+
+/** The odds tool's state (pikeMath PikeState) for a logged party. */
+export const pikeStateOf = (p: PikeParty): PikeState => ({
+  healingDisabled: p.healingDisabled,
+  aliveCount: p.aliveCount,
+  anyHealthy: p.statusCount < p.aliveCount,
+  allHealthy: p.statusCount === 0,
+})
+
+/** Door choice 1-7 within its challenge, for the hallway logged at room `n` (n = 2, 4, ... 14). */
+export const pikeDoorChoice = (n: number): number => ((Math.ceil(n / 2) - 1) % 7) + 1
+
+const oneDoor = (x: unknown): PikeDoor | undefined => DOORS.find((d) => d === x)
+
+function pikeParty(x: unknown): PikeParty | undefined {
+  if (!isObj(x)) return undefined
+  const aliveCount = int(x.aliveCount)
+  const statusCount = int(x.statusCount)
+  if (aliveCount == null || statusCount == null || typeof x.healingDisabled !== 'boolean') return undefined
+  return { ...x, aliveCount, statusCount, healingDisabled: x.healingDisabled }
+}
+
+function pikeMon(x: unknown): PikeMon | null {
+  if (!isObj(x)) return null
+  const species = x.species === null ? null : posInt(x.species)
+  if (species === undefined) return null
+  const out = keep(x, ['setIndex']) as unknown as PikeMon
+  out.species = species
+  const setIndex = int(x.setIndex)
+  if (setIndex != null && setIndex >= 0) out.setIndex = setIndex
+  return out
+}
+
+function pikeTrainer(x: unknown): PikeTrainer | null {
+  if (!isObj(x)) return null
+  const mons = arr(x.mons).map(pikeMon)
+  if (!mons.length || mons.some((m) => !m)) return null
+  const out = keep(x, ['trainerId']) as unknown as PikeTrainer
+  out.mons = mons as PikeMon[]
+  const trainerId = int(x.trainerId)
+  if (trainerId != null && trainerId >= 0) out.trainerId = trainerId
+  return out
+}
+
+/**
+ * A hallway's fields, each kept only if it reads ALONE (an open hallway is
+ * partial: chosen so far). Whether they fit together is `pikeProblem`'s question.
+ */
+export function pikeDraft(x: unknown): Partial<PikeHallway> {
+  if (!isObj(x)) return {}
+  const out = keep(x, ['hint', 'hintDoor', 'door', 'room', 'party', 'trainers', 'wild', 'status', 'healed']) as Partial<PikeHallway>
+  const hint = oneOf(x.hint, HINTS)
+  if (hint) out.hint = hint
+  const hintDoor = oneDoor(x.hintDoor)
+  if (hintDoor) out.hintDoor = hintDoor
+  const door = oneDoor(x.door)
+  if (door) out.door = door
+  const room = oneOf(x.room, PIKE_ROOMS)
+  if (room) out.room = room
+  const party = pikeParty(x.party)
+  if (party) out.party = party
+  if (Array.isArray(x.trainers)) {
+    const trainers = x.trainers.map(pikeTrainer)
+    if (trainers.every(Boolean)) out.trainers = trainers as PikeTrainer[]
+  }
+  if (Array.isArray(x.wild)) {
+    const wild = x.wild.map((s) => (s === null ? null : posInt(s)))
+    if (wild.every((s) => s !== undefined)) out.wild = wild as (number | null)[]
+  }
+  if (isObj(x.status)) {
+    const kind = oneOf(x.status.kind, STATUSES)
+    const hit = int(x.status.hit)
+    if (kind && hit != null) out.status = { ...x.status, kind, hit }
+  }
+  const healed = int(x.healed)
+  if (healed != null) out.healed = healed
+  return out
+}
+
+const HINT_WORD: Record<PikeHint, string> = { people: 'People', whispering: 'Whispering', nostalgia: 'Nostalgia', pokemon: 'Pokémon' }
+
+/**
+ * Why a hallway cannot have happened, in the odds tool's wording where the tool has
+ * one (its `stateProblem`), or null. Everything here is the game's own rule
+ * (sources.md). `at` adds what depends on the hallway's place: Lucy (derived from
+ * the streak and symbols, never typed), the status room's targets by door choice,
+ * the wild room's species by streak.
+ */
+export function pikeProblem(h: PikeHallway, at?: { n: number; lucy: boolean }): string | null {
+  if (!oneDoor(h.door)) return 'A hallway has three doors: 1, 2 or 3.'
+  if (!PIKE_ROOMS.includes(h.room)) return 'That is not a Battle Pike room.'
+  const p = h.party
+  if (!p) return 'Say how many Pokémon can battle and how many have a status.'
+  if (!Number.isInteger(p.statusCount) || p.statusCount < 0 || p.statusCount > Math.max(0, p.aliveCount))
+    return `A status counts only Pokémon able to battle: 0 to ${Math.max(0, p.aliveCount)}.`
+  const s = pikeStateOf(p)
+  const state = stateProblem(s)
+  if (state) return state
+  if (h.hint != null && !HINTS.includes(h.hint)) return 'The hint lady has four hints: People, Whispering, Nostalgia, Pokémon.'
+  if ((h.hint == null) !== (h.hintDoor == null)) return 'A hint names its door: pick both, or No hint.'
+  if (h.hintDoor != null && !oneDoor(h.hintDoor)) return 'The hint lady names one of the three doors: 1, 2 or 3.'
+  if (at?.lucy && h.room !== 'brain') return 'Lucy waits behind every door of this hallway.'
+  if (at && !at.lucy && h.room === 'brain') return 'Lucy is not due at this hallway.'
+  if (h.room === 'brain' && h.hint) return 'Lucy’s hallway has no hint to choose: the lady only warns of her.'
+  if (h.room === 'double' && s.aliveCount < 2) return 'A Double battle needs two Pokémon able to battle: no door holds one with fewer.'
+  if (h.room === 'status' && !s.anyHealthy) return 'The status room needs a Pokémon able to battle with no status: no door holds it otherwise.'
+  if ((h.room === 'heal-full' || h.room === 'heal-part') && s.healingDisabled) return 'With healing rooms off no door holds a healing room.'
+  if (h.hint && h.room !== 'brain') {
+    if (h.door === h.hintDoor) {
+      if (ROOM_HINT[h.room] !== h.hint) return `The hinted door holds a ${HINT_WORD[h.hint]} room.`
+      if (hintOdds(s)[h.room] === 0) return 'The hinted door never holds that room with this party.'
+    } else if (ROOM_HINT[h.room] === h.hint) return `An unhinted door never holds a ${HINT_WORD[h.hint]} room.`
+  }
+  // Detail belongs to its room.
+  if (h.trainers) {
+    if (!BATTLE_ROOMS.includes(h.room)) return 'Trainers belong to a battle room.'
+    if (h.room === 'double' ? h.trainers.length !== 2 || h.trainers.some((t) => t.mons.length !== 1) : h.trainers.length !== 1 || h.trainers[0].mons.length !== 3)
+      return h.room === 'double' ? 'A Double battle is two trainers with one Pokémon each.' : 'A Single or Hard battle is one trainer with three Pokémon.'
+  }
+  if (h.wild && h.room !== 'wild') return 'Wild Pokémon belong to the wild room.'
+  if (h.status) {
+    if (h.room !== 'status') return 'A status belongs to the status room.'
+    if (!STATUSES.includes(h.status.kind)) return 'The status room uses Toxic, Freeze, Paralysis, Sleep or Burn.'
+    const healthy = s.aliveCount - p.statusCount
+    if (!Number.isInteger(h.status.hit) || h.status.hit < 0 || h.status.hit > healthy)
+      return `The attack hits only Pokémon able to battle with no status: 0 to ${healthy}.`
+    if (at) {
+      const d = pikeDoorChoice(at.n)
+      const t = statusTargets(d)
+      if (h.status.hit > t) return `At door choice ${d} the attack targets at most ${t} Pokémon.`
+    }
+  }
+  if (h.healed != null) {
+    if (h.room === 'heal-part' && h.healed !== 1 && h.healed !== 2) return 'The partial heal restores one or two Pokémon.'
+    if (h.room === 'brain' && (h.healed < 0 || h.healed > 2)) return 'Before Lucy 0, 1 or 2 Pokémon are healed.'
+    if (h.room !== 'heal-part' && h.room !== 'brain') return 'A heal count belongs to the partial heal or Lucy’s room.'
+  }
+  if (at && h.wild) {
+    const pool = pikeWildPool(at.n)
+    if (h.wild.some((x) => x != null && !pool.includes(x)))
+      return `At this streak the wild room holds only ${pool.map((id) => PIKE_SPECIES_NAME[id]).join(', ')}.`
+  }
+  return null
+}
+
+/** A stored hallway: every field reads and they fit together, or null (dropped, as a bad Pyramid trainer is). */
+export function pikeHallway(x: unknown): PikeHallway | null {
+  const d = pikeDraft(x)
+  if (!d.door || !d.room || !d.party) return null
+  const h = d as PikeHallway
+  return pikeProblem(h) ? null : h
+}
+
+function openHallway(x: unknown): OpenHallway | undefined {
+  if (!isObj(x)) return undefined
+  const n = posInt(x.n)
+  if (n == null) return undefined
+  const out = keep(x, ['opponents', 'note']) as unknown as OpenHallway
+  Object.assign(out, { n, draft: pikeDraft(x.draft) })
+  const opponents = threeOpponents(x.opponents)
+  if (opponents) out.opponents = opponents
+  if (typeof x.note === 'string' && x.note !== '') out.note = x.note
+  return out
+}
+
 function run(x: unknown): Run | null {
   if (!isObj(x)) return null
   const id = str(x.id)
@@ -338,9 +602,11 @@ function run(x: unknown): Run | null {
   const levelMode = oneOf(x.levelMode, ['lv50', 'open'] as const)
   const startedAt = str(x.startedAt)
   if (!id || !facility || !format || !levelMode || !startedAt) return null
-  const out = keep(x, ['imported', 'endedAt', 'note', 'dome', 'drafts', 'swaps', 'openFloor']) as unknown as Run
+  const out = keep(x, ['imported', 'endedAt', 'note', 'dome', 'drafts', 'swaps', 'openFloor', 'openHallway']) as unknown as Run
   const open = openFloor(x.openFloor)
   if (open) out.openFloor = open
+  const hall = openHallway(x.openHallway)
+  if (hall) out.openHallway = hall
   Object.assign(out, { id, facility, format, levelMode, startedAt, outcome: oneOf(x.outcome, OUTCOMES) ?? 'ongoing' })
   if (x.imported === true) out.imported = true
   const endedAt = str(x.endedAt)
@@ -381,7 +647,7 @@ function battle(x: unknown): Battle | null {
   const result = oneOf(x.result, ['W', 'L'] as const)
   const opponents = arr(x.opponents).map((o) => (o === null ? null : (posInt(o) ?? null)))
   if (!id || !runId || n == null || !result || opponents.length !== 3) return null
-  const out = keep(x, ['dome', 'note', 'pyramid']) as unknown as Battle
+  const out = keep(x, ['dome', 'note', 'pyramid', 'pike']) as unknown as Battle
   Object.assign(out, { id, runId, n, opponents, result })
   if (isObj(x.dome)) {
     const pair = arr(x.dome.pair).map(posInt)
@@ -392,6 +658,10 @@ function battle(x: unknown): Battle | null {
   const note = str(x.note)
   if (note) out.note = note
   if (isObj(x.pyramid)) out.pyramid = pyramidFloor(x.pyramid)
+  if (isObj(x.pike)) {
+    const hall = pikeHallway(x.pike)
+    if (hall) out.pike = hall
+  }
   return out
 }
 
@@ -491,7 +761,7 @@ export function normaliseTracker(raw: unknown): TrackerDoc {
   const opening = int(bp.opening)
   return {
     ...raw,
-    schemaVersion: 2,
+    schemaVersion: 3,
     runs,
     battles,
     symbols,
@@ -528,7 +798,7 @@ export function mergeTracker(base: TrackerDoc, added: TrackerDoc): TrackerDoc {
   return {
     ...added,
     ...base,
-    schemaVersion: 2,
+    schemaVersion: 3,
     runs,
     battles,
     symbols: { ...added.symbols, ...base.symbols },
@@ -687,7 +957,8 @@ export function deriveTracker(doc: TrackerDoc, fd: FrontierData): TrackerView {
     const number = (counter.get(run.facility) ?? 0) + 1
     counter.set(run.facility, number)
     const battles = (byId.get(run.id) ?? []).slice().sort((a, b) => a.n - b.n)
-    const wins = battles.filter((b) => b.result === 'W').length
+    // A Pike hallway cleared is two rooms (the hallway and the room behind the door).
+    const wins = battles.reduce((s, b) => s + (b.result === 'W' ? (b.pike ? 2 : 1) : 0), 0)
     const ps = perSet.get(run.facility) ?? 7
     return {
       run,
@@ -794,10 +1065,11 @@ export const UNIT_WORD: Record<FacilityId, string> = {
   pyramid: 'challenge',
 }
 
-/** "Ongoing · 40 won", "Lost battle 40 · 39 won". */
+/** "Ongoing · 40 won", "Lost battle 40 · 39 won"; the Pike counts rooms: "Lost room 16 · 14 rooms cleared". */
 export function outcomeText(v: Pick<RunView, 'run' | 'battles' | 'wins'>): string {
-  const won = `${v.wins} won`
-  if (v.run.outcome === 'lost') return `Lost battle ${v.battles.at(-1)?.n ?? 0} · ${won}`
+  const pike = v.run.facility === 'pike'
+  const won = pike ? `${v.wins} room${v.wins === 1 ? '' : 's'} cleared` : `${v.wins} won`
+  if (v.run.outcome === 'lost') return `Lost ${pike ? 'room' : 'battle'} ${v.battles.at(-1)?.n ?? 0} · ${won}`
   if (v.run.outcome === 'retired') return `Retired · ${won}`
   if (v.run.outcome === 'cleared') return `Cleared · ${won}`
   return `Ongoing · ${won}`
@@ -915,7 +1187,12 @@ export interface BattleEntry {
   swap?: { out: Rental; in: Rental }
   /** The Pyramid: the floor's lists (closing the run's open floor). */
   pyramid?: PyramidFloor
+  /** The Pike: the hallway (closing the run's open hallway; checked by the caller, pike.ts). */
+  pike?: PikeHallway
 }
+
+/** The next room number a Pike hallway is logged at: the next even one (two rooms a door). */
+export const nextPikeN = (max: number): number => max + 2 - (max % 2)
 
 /**
  * Log the next battle of a run. A loss ends it; a win that completes a set
@@ -931,7 +1208,8 @@ export function logBattle(
 ): TrackerDoc {
   const run0 = doc.runs.find((r) => r.id === runId)
   if (!run0 || run0.outcome !== 'ongoing') return doc
-  const n = Math.max(0, ...doc.battles.filter((b) => b.runId === runId).map((b) => b.n)) + 1
+  const max = Math.max(0, ...doc.battles.filter((b) => b.runId === runId).map((b) => b.n))
+  const n = run0.facility === 'pike' && entry.pike ? nextPikeN(max) : max + 1
   const b: Battle = { id: ids.battle, runId, n, opponents: entry.opponents.slice(0, 3), result: entry.result }
   if (run0.facility === 'dome' && entry.dome) b.dome = { pair: entry.dome.pair.slice(0, 2), dropped: entry.dome.dropped }
   if (entry.note?.trim()) b.note = entry.note.trim()
@@ -943,6 +1221,10 @@ export function logBattle(
   if (run.facility === 'pyramid') {
     if (entry.pyramid) b.pyramid = pyramidFloor(entry.pyramid)
     delete run.openFloor
+  }
+  if (run.facility === 'pike') {
+    if (entry.pike) b.pike = entry.pike
+    delete run.openHallway
   }
   if (entry.result === 'L') {
     run.outcome = 'lost'
@@ -973,6 +1255,7 @@ export function undoLastBattle(doc: TrackerDoc, runId: string, perSet: number): 
     if (r.id !== runId) return r
     const out: Run = { ...r }
     delete out.openFloor
+    delete out.openHallway
     if (last.result === 'L' && r.outcome === 'lost') {
       out.outcome = 'ongoing'
       delete out.endedAt

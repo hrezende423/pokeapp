@@ -42,6 +42,7 @@ import {
 } from './model'
 import { LogAdd, RunTeam, SymbolToggle } from './LogAdd'
 import { BrainCell, Opponents } from './LogParts'
+import { PikeAdd, PikeInsights, PikeLog, PikeTotalsLine } from './PikePanel'
 import { PyramidAdd, PyramidInsights, PyramidLog, PyramidTotalsLine } from './PyramidPanel'
 import { trackerDocument } from './trackerStore'
 import '../frontier.css'
@@ -130,9 +131,10 @@ function Tracker({ data, screen, go }: { data: FrontierData; screen: Screen; go:
       </div>
     )
   }
-  // The Pyramid's insights only once there is a Pyramid run.
+  // The Pyramid's and the Pike's insights only once there is a run of theirs.
   const pyramid = doc.runs.some((r) => r.facility === 'pyramid')
-  const areas = ['runs', 'insights', ...(pyramid ? ['pyramid'] : [])]
+  const pike = doc.runs.some((r) => r.facility === 'pike')
+  const areas = ['runs', 'insights', ...(pyramid ? ['pyramid'] : []), ...(pike ? ['pike'] : [])]
   return (
     <div className="bf-page bf-page-one" data-layout="frontier-tracker">
       <div className="bf-tracker" data-layout="tracker">
@@ -151,6 +153,11 @@ function Tracker({ data, screen, go }: { data: FrontierData; screen: Screen; go:
           {pyramid && (
             <div style={{ gridArea: 'pyramid' }}>
               <PyramidInsights view={view} />
+            </div>
+          )}
+          {pike && (
+            <div style={{ gridArea: 'pike' }}>
+              <PikeInsights view={view} />
             </div>
           )}
         </div>
@@ -520,12 +527,14 @@ function StatsPanel({ ctx, k }: { ctx: Ctx; k: KeyView }) {
   const brain = brainOf(data, k.facility)
   const cur = k.current
   const next = nextBrainFor(data, k)
+  // The Pike's streak counts rooms (two a hallway), as the game does.
+  const unit = k.facility === 'pike' ? 'rooms' : 'battles'
   const rows: [string, ReactNode][] = [
     [
       'Current streak',
       cur ? (
         <>
-          <Num n={cur.wins} /> battles
+          <Num n={cur.wins} /> {unit}
           {k.facility === 'dome' && (
             <>
               {' '}
@@ -541,7 +550,7 @@ function StatsPanel({ ctx, k }: { ctx: Ctx; k: KeyView }) {
     [
       'Best streak',
       <>
-        <Num n={k.best} /> battles
+        <Num n={k.best} /> {unit}
       </>,
     ],
     [
@@ -600,6 +609,7 @@ function RunDetail({ ctx, v }: { ctx: Ctx; v: RunView }) {
   const unit = UNIT_WORD[v.run.facility]
   const last = v.battles.at(-1)
   const pyramid = v.run.facility === 'pyramid'
+  const pike = v.run.facility === 'pike'
   const areas = [
     ...(v.run.facility === 'dome' ? ['team'] : []),
     ...(v.run.outcome === 'ongoing' ? ['add'] : []),
@@ -609,7 +619,7 @@ function RunDetail({ ctx, v }: { ctx: Ctx; v: RunView }) {
   return (
     <div className="bf-page bf-page-one" data-layout="frontier-run">
       <div className="bf-tracker" data-layout="tracker">
-        <header className={`bf-run-head${pyramid ? ' bf-run-head-pyr' : ''}`} data-layout="run-head">
+        <header className={`bf-run-head${pyramid || pike ? ' bf-run-head-pyr' : ''}`} data-layout="run-head">
           <button type="button" className="bf-link bf-backlink" data-testid="tracker-all-runs" onClick={() => go({ kind: 'home' })}>
             All runs
           </button>
@@ -621,6 +631,7 @@ function RunDetail({ ctx, v }: { ctx: Ctx; v: RunView }) {
             {done === 1 ? '' : 's'}) · symbols: {symbolsText(v.symbolsAtEnd)}
           </span>
           {pyramid && <PyramidTotalsLine v={v} />}
+          {pike && <PikeTotalsLine v={v} />}
         </header>
         {/* Positioned by area; only the areas this run has, so no empty row adds a gap. */}
         <div
@@ -637,12 +648,16 @@ function RunDetail({ ctx, v }: { ctx: Ctx; v: RunView }) {
             <div style={{ gridArea: 'add' }}>
               {pyramid ? (
                 <PyramidAdd key={`${v.run.id}-${last?.n ?? 0}`} data={data} v={v} />
+              ) : pike ? (
+                <PikeAdd key={`${v.run.id}-${last?.n ?? 0}`} data={data} v={v} />
               ) : (
                 <LogAdd key={`${v.run.id}-${last?.n ?? 0}`} data={data} v={v} />
               )}
             </div>
           )}
-          <div style={{ gridArea: 'log' }}>{pyramid ? <PyramidLog data={data} v={v} /> : <RunLog ctx={ctx} v={v} />}</div>
+          <div style={{ gridArea: 'log' }}>
+            {pyramid ? <PyramidLog data={data} v={v} /> : pike ? <PikeLog data={data} v={v} /> : <RunLog ctx={ctx} v={v} />}
+          </div>
           {last && (
             <p className="bf-cap" style={{ gridArea: 'undo' }} data-layout="run-undo">
               <button
@@ -651,7 +666,7 @@ function RunDetail({ ctx, v }: { ctx: Ctx; v: RunView }) {
                 data-testid="run-undo"
                 onClick={() => trackerDocument.update((d) => undoLastBattle(d, v.run.id, v.perSet))}
               >
-                Undo {pyramid ? 'floor' : 'battle'} {last.n}
+                Undo {pyramid ? 'floor' : pike ? 'room' : 'battle'} {last.n}
               </button>
             </p>
           )}

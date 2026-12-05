@@ -1,0 +1,53 @@
+{
+  "app": "pokeapp",
+  "format": 1,
+  "exportedAt": "2026-12-05T00:00:00.000Z",
+  "documents": {
+    "frontier-tracker": {
+      "version": 2,
+      "data": {
+        "schemaVersion": 2,
+        "runs": [
+          { "id": "v2-dome", "facility": "dome", "format": "singles", "levelMode": "lv50", "startedAt": "2026-11-14", "outcome": "ongoing", "dome": { "team": [376, 248, 373] } },
+          {
+            "id": "v2-factory",
+            "facility": "factory",
+            "format": "singles",
+            "levelMode": "open",
+            "startedAt": "2026-11-16",
+            "outcome": "lost",
+            "endedAt": "2026-11-16",
+            "drafts": [{ "atBattle": 1, "rentals": [{ "species": 196 }, { "species": 214, "setIndex": 420 }, { "species": 350 }] }],
+            "swaps": [{ "atBattle": 2, "out": { "species": 350 }, "in": { "species": 130 } }]
+          },
+          {
+            "id": "v2-pyramid",
+            "facility": "pyramid",
+            "format": "singles",
+            "levelMode": "lv50",
+            "startedAt": "2026-11-20",
+            "outcome": "ongoing",
+            "openFloor": { "n": 2, "pyramid": { "trainers": [], "wild": [{ "species": 25, "count": 2 }], "items": [{ "itemId": 28, "qty": 1 }] } }
+          },
+          { "id": "v2-pike", "facility": "pike", "format": "singles", "levelMode": "lv50", "startedAt": "2026-11-22", "outcome": "retired", "endedAt": "2026-11-22", "note": "logged as battles, before the hallway log" }
+        ],
+        "battles": [
+          { "id": "v2-d1", "runId": "v2-dome", "n": 1, "opponents": [65, null, 94], "result": "W", "dome": { "pair": [376, 248], "dropped": 2 } },
+          { "id": "v2-f1", "runId": "v2-factory", "n": 1, "opponents": [null, null, null], "result": "W" },
+          { "id": "v2-f2", "runId": "v2-factory", "n": 2, "opponents": [143, null, null], "result": "L", "note": "crit" },
+          { "id": "v2-p1", "runId": "v2-pyramid", "n": 1, "opponents": [null, null, null], "result": "W", "pyramid": { "trainers": [{ "species": 94, "result": "W", "trainerId": 12 }], "wild": [], "items": [], "wildCategory": 3 } },
+          { "id": "v2-k1", "runId": "v2-pike", "n": 1, "opponents": [null, null, null], "result": "W" },
+          { "id": "v2-k2", "runId": "v2-pike", "n": 2, "opponents": [202, null, null], "result": "W" }
+        ],
+        "symbols": { "tower|singles|lv50": { "silver": true } },
+        "bp": { "opening": 12, "ledger": [{ "id": "v2-l1", "at": "2026-11-16", "delta": 3, "reason": "Factory run 1, set 1", "runId": "v2-factory", "set": 1 }] },
+        "games": {
+          "emerald": { "hill": { "Normal": { "attempts": [{ "id": "v2-a1", "at": "2026-11-21", "floors": 4, "timeCs": 71234 }] } } },
+          "firered-leafgreen": { "tower": { "Single": { "attempts": [{ "id": "v2-a2", "at": "2026-11-21", "floors": 8, "timeCs": 300000 }] } } },
+          "platinum": { "facilities": { "tower": { "streak": 12, "best": 49, "silver": true } } }
+        },
+        "later": { "kept": true }
+      }
+    }
+  }
+}

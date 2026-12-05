@@ -530,7 +530,7 @@ try {
   const variety = await page.$eval('[data-testid="speed-record-variety"] [data-testid="speed-best"]', (e) => e.textContent.trim())
   check('the other modes are untouched ("No attempt yet")', variety === 'No attempt yet', variety)
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('pokeapp:frontier-tracker:v1')))
-  check('stored in the Challenge Tracker document: games.emerald.hill.Normal, 4 attempts, schemaVersion 2', stored?.schemaVersion === 2 && stored?.games?.emerald?.hill?.Normal?.attempts?.length === 4 && JSON.stringify(stored.games.emerald.hill.Normal.attempts.map((a) => a.timeCs)) === '[60000,78000,77999,30000]', JSON.stringify(stored?.games))
+  check('stored in the Challenge Tracker document: games.emerald.hill.Normal, 4 attempts, schemaVersion 3', stored?.schemaVersion === 3 && stored?.games?.emerald?.hill?.Normal?.attempts?.length === 4 && JSON.stringify(stored.games.emerald.hill.Normal.attempts.map((a) => a.timeCs)) === '[60000,78000,77999,30000]', JSON.stringify(stored?.games))
   await page.reload({ waitUntil: 'domcontentloaded' })
   await page.waitForSelector(TRIGGER, { timeout: 180000 })
   await openEntry(page, 'frontier-speed')

@@ -1,5 +1,5 @@
 import { defineDocument } from '../../../store/documentStore'
-import { EMPTY_TRACKER, isTrackerEmpty, mergeTracker, normaliseTracker, TRACKER_VERSION, v1ToV2, type TrackerDoc } from './model'
+import { EMPTY_TRACKER, isTrackerEmpty, mergeTracker, normaliseTracker, TRACKER_VERSION, v1ToV2, v2ToV3, type TrackerDoc } from './model'
 
 /**
  * The Challenge Tracker's saved document (src/store/CLAUDE.md).
@@ -16,12 +16,16 @@ import { EMPTY_TRACKER, isTrackerEmpty, mergeTracker, normaliseTracker, TRACKER_
  * VERSION 2 (feature/frontier-speed) adds `games`, the per-game logs (Trainer
  * Hill, Trainer Tower). v1 -> v2 only adds it, empty; the name and the key never
  * change, so an older export still imports (migrated forward).
+ *
+ * VERSION 3 (feature/frontier-pike-tracker) adds the Battle Pike's hallways
+ * (`Battle.pike`, `Run.openHallway`). v2 -> v3 only stamps the version: both
+ * fields are optional, every v2 run is kept as stored.
  */
 export const trackerDocument = defineDocument<TrackerDoc>({
   name: 'frontier-tracker',
   key: 'pokeapp:frontier-tracker:v1',
   version: TRACKER_VERSION,
-  migrations: { 1: v1ToV2 },
+  migrations: { 1: v1ToV2, 2: v2ToV3 },
   empty: EMPTY_TRACKER,
   normalise: normaliseTracker,
   merge: mergeTracker,
