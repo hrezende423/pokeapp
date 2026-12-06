@@ -539,6 +539,124 @@
   vertical-align: middle;
 }
 
+/* ------------------------------------------------------------ the Battle Pike's hallway */
+
+/* A hallway being logged, or a logged one reopened: areas set inline (only those it has). */
+.bf-pike {
+  display: grid;
+  row-gap: var(--space-4);
+  min-width: 0;
+}
+.bf-pike > * {
+  min-width: 0;
+}
+/* One step: its caption, then its one-tap choices. */
+.bf-pike-step,
+.bf-pike-detail {
+  display: grid;
+  row-gap: var(--space-1);
+  min-width: 0;
+}
+.bf-pike-choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-8);
+  min-width: 0;
+}
+.bf-pike-detail > .bf-pike-choices {
+  display: grid;
+  row-gap: var(--space-2);
+}
+.bf-pike-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-4);
+}
+/* A choice: plain text, a 48px tap height, semibold when chosen (the Pyramid category's treatment). */
+.bf-pike-choice {
+  display: inline-flex;
+  align-items: center;
+  column-gap: var(--space-2);
+  min-height: var(--space-12);
+  padding: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  color: var(--color-text-default);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.bf-pike-choice[aria-pressed='true'] {
+  font-weight: var(--font-weight-semibold);
+}
+/* The eight rooms, each with its chance behind the door taken. */
+.bf-pike-rooms {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--space-16) * 3), 1fr));
+  column-gap: var(--space-6);
+  width: 100%;
+}
+.bf-pike-rooms .bf-pike-choice {
+  justify-content: space-between;
+}
+.bf-pike-lucy,
+.bf-pike-problem {
+  margin: 0;
+}
+.bf-pike-problem {
+  color: var(--color-text-default);
+}
+.bf-pike-mons {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-4);
+}
+/* A Single or Hard trainer's 2nd and 3rd: the picker, "Not seen" on its right. */
+.bf-pike-mon {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-3);
+  align-items: end;
+  min-width: 0;
+}
+.bf-pike-mon > .bf-sym {
+  min-height: var(--d-field);
+}
+.bf-pike-more {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--space-16) * 4), 1fr));
+  gap: var(--space-2) var(--space-4);
+}
+.bf-pike-end {
+  justify-content: end;
+  flex-wrap: wrap;
+  column-gap: var(--space-4);
+}
+.bf-pike-met {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+.bf-pike-log td {
+  vertical-align: middle;
+}
+.bf-pike-totals {
+  margin-top: var(--space-6);
+}
+/* Home: the rooms found beside the hinted door's table. */
+.bf-pike-ins {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-8);
+  align-items: start;
+}
+.bf-pike-ins > * {
+  min-width: 0;
+}
+
 /* ------------------------------------------------------------ narrow */
 
 /* Phone layout is parked: this only stacks the regions so nothing clips. */
@@ -579,6 +697,18 @@
   .bf-pyr-actions .bf-retire {
     justify-content: start;
   }
+  .bf-pike-mons,
+  .bf-pike-more,
+  .bf-pike-ins {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-4);
+  }
+  .bf-pike-end {
+    justify-content: start;
+  }
+  .bf-pike-rooms {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .bf-tracker {
     grid-template-areas: 'head' 'main' 'side';
     grid-template-columns: minmax(0, 1fr);
@@ -607,4 +737,17 @@
   .bf-addrow .bf-retire {
     justify-content: start;
   }
+}
+
+/* ------------------------------------------------------------ Platinum and HeartGold/SoulSilver */
+
+/* One row per facility; the hairlines are the table's (no row gap). */
+.bf-g4 {
+  row-gap: var(--space-6);
+}
+.bf-g4-table td {
+  vertical-align: middle;
+}
+.bf-uf.bf-g4-num {
+  width: calc(var(--space-16) + var(--space-8));
 }

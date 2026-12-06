@@ -5,9 +5,12 @@ import { scrollKey } from '../../../components/scrollMemory'
 import type { FacilityId, FrontierData, FrontierFormat, LevelMode } from '../data'
 import { battleLabel, FACILITY_ORDER, FORMAT_LABEL, LEVEL_LABEL } from '../format'
 import { speciesName } from '../names'
-import { Appearance, Joined, Kv, MonCell, Muted, Num, SpeciesLink } from '../parts'
+import { Appearance, FrontierGameRow, FrontierNotice, Joined, Kv, MonCell, Muted, Num, SpeciesLink } from '../parts'
+import { useFrontierGame } from '../useFrontierGame'
 import { StreakLookup } from '../StreakLookup'
 import { useFrontierData } from '../useFrontierData'
+import { trackerNotice } from '../reference/games'
+import { Gen4Tracker } from './Gen4Tracker'
 import {
   bpBalance,
   dateText,
@@ -39,6 +42,7 @@ import {
 } from './model'
 import { LogAdd, RunTeam, SymbolToggle } from './LogAdd'
 import { BrainCell, Opponents } from './LogParts'
+import { PikeAdd, PikeInsights, PikeLog, PikeTotalsLine } from './PikePanel'
 import { PyramidAdd, PyramidInsights, PyramidLog, PyramidTotalsLine } from './PyramidPanel'
 import { trackerDocument } from './trackerStore'
 import '../frontier.css'
@@ -51,8 +55,9 @@ import './tracker.css'
  * (public/mockups/frontier-tracker.html, scripts/mockups/frontier.mjs).
  *
  * Home, a run's detail and the new-run form are screens INSIDE the module
- * (local state), never back-stack steps. Under any generation but Gen 3 the page
- * is the one notice and nothing loads.
+ * (local state), never back-stack steps. Platinum and HeartGold/SoulSilver get
+ * their own per-facility tracker (Gen4Tracker.tsx); every other game and
+ * generation is the one notice, and nothing loads.
  */
 type Screen = { kind: 'home' } | { kind: 'new' } | { kind: 'run'; runId: string }
 type Go = (s: Screen) => void
@@ -61,11 +66,15 @@ type Update = (fn: (d: TrackerDoc) => TrackerDoc) => void
 const update: Update = (fn) => trackerDocument.update(fn)
 
 export function TrackerPage() {
-  const load = useFrontierData()
+  const { scope, game, generation } = useFrontierGame()
+  const load = useFrontierData(game === 'emerald')
+  // Emerald's tracker; Platinum's and HeartGold/SoulSilver's (Gen4Tracker); or the notice.
+  const gen4 = game === 'platinum' || game === 'heartgold-soulsilver' ? game : null
+  const status = game == null ? 'other-generation' : game === 'emerald' ? load.status : gen4 ? 'ready' : 'not-in-game'
   const [screen, setScreen] = useState<Screen>({ kind: 'home' })
   const where = screen.kind === 'run' ? `run-${screen.runId}` : screen.kind
   return (
-    <div className="bf" data-testid="frontier-tracker" data-status={load.status} data-screen={screen.kind}>
+    <div className="bf" data-testid="frontier-tracker" data-status={status} data-game={game ?? undefined} data-screen={screen.kind}>
       <div className="bf-scroll" data-layout="frontier-scroll">
         {/* A new screen starts at its top: the scroller is keyed by it; home remembers its offset. */}
         <ScrollArea
@@ -74,21 +83,22 @@ export function TrackerPage() {
           testId="frontier-scroll-area"
           memoryKey={screen.kind === 'home' ? scrollKey('frontier', 'tracker') : undefined}
         >
-          {load.status === 'ready' ? (
+          <FrontierGameRow scope={scope} outside />
+          {game === 'emerald' && load.status === 'ready' ? (
             <Tracker data={load.data} screen={screen} go={setScreen} />
+          ) : gen4 ? (
+            <Gen4Tracker game={gen4} />
           ) : (
             <div className="bf-page" data-layout="frontier-tracker">
               <header className="bf-head" data-layout="page-head">
                 <h1 className="bf-title">Challenge Tracker</h1>
-                {load.status !== 'other-generation' && <span className="bf-scope">Emerald · Gen 3</span>}
+                {game === 'emerald' && <span className="bf-scope">Emerald · Gen 3</span>}
               </header>
-              {load.status === 'other-generation' && (
-                <p className="bf-notice" data-layout="frontier-notice" data-testid="frontier-notice">
-                  Battle Frontier data covers Emerald (Gen 3).
-                </p>
+              {(status === 'other-generation' || status === 'not-in-game') && (
+                <FrontierNotice game={game} generation={generation} screen="Challenge Tracker" gameText={trackerNotice} />
               )}
-              {load.status === 'loading' && <p className="bf-notice">Loading the Battle Frontier…</p>}
-              {load.status === 'error' && (
+              {status === 'loading' && <p className="bf-notice">Loading the Battle Frontier…</p>}
+              {status === 'error' && load.status === 'error' && (
                 <p className="bf-notice" role="alert">
                   Could not load the Battle Frontier data: {load.message}.{' '}
                   <button type="button" className="bf-link" onClick={load.retry}>
@@ -121,9 +131,10 @@ function Tracker({ data, screen, go }: { data: FrontierData; screen: Screen; go:
       </div>
     )
   }
-  // The Pyramid's insights only once there is a Pyramid run.
+  // The Pyramid's and the Pike's insights only once there is a run of theirs.
   const pyramid = doc.runs.some((r) => r.facility === 'pyramid')
-  const areas = ['runs', 'insights', ...(pyramid ? ['pyramid'] : [])]
+  const pike = doc.runs.some((r) => r.facility === 'pike')
+  const areas = ['runs', 'insights', ...(pyramid ? ['pyramid'] : []), ...(pike ? ['pike'] : [])]
   return (
     <div className="bf-page bf-page-one" data-layout="frontier-tracker">
       <div className="bf-tracker" data-layout="tracker">
@@ -142,6 +153,11 @@ function Tracker({ data, screen, go }: { data: FrontierData; screen: Screen; go:
           {pyramid && (
             <div style={{ gridArea: 'pyramid' }}>
               <PyramidInsights view={view} />
+            </div>
+          )}
+          {pike && (
+            <div style={{ gridArea: 'pike' }}>
+              <PikeInsights view={view} />
             </div>
           )}
         </div>
@@ -511,12 +527,14 @@ function StatsPanel({ ctx, k }: { ctx: Ctx; k: KeyView }) {
   const brain = brainOf(data, k.facility)
   const cur = k.current
   const next = nextBrainFor(data, k)
+  // The Pike's streak counts rooms (two a hallway), as the game does.
+  const unit = k.facility === 'pike' ? 'rooms' : 'battles'
   const rows: [string, ReactNode][] = [
     [
       'Current streak',
       cur ? (
         <>
-          <Num n={cur.wins} /> battles
+          <Num n={cur.wins} /> {unit}
           {k.facility === 'dome' && (
             <>
               {' '}
@@ -532,7 +550,7 @@ function StatsPanel({ ctx, k }: { ctx: Ctx; k: KeyView }) {
     [
       'Best streak',
       <>
-        <Num n={k.best} /> battles
+        <Num n={k.best} /> {unit}
       </>,
     ],
     [
@@ -591,6 +609,7 @@ function RunDetail({ ctx, v }: { ctx: Ctx; v: RunView }) {
   const unit = UNIT_WORD[v.run.facility]
   const last = v.battles.at(-1)
   const pyramid = v.run.facility === 'pyramid'
+  const pike = v.run.facility === 'pike'
   const areas = [
     ...(v.run.facility === 'dome' ? ['team'] : []),
     ...(v.run.outcome === 'ongoing' ? ['add'] : []),
@@ -600,7 +619,7 @@ function RunDetail({ ctx, v }: { ctx: Ctx; v: RunView }) {
   return (
     <div className="bf-page bf-page-one" data-layout="frontier-run">
       <div className="bf-tracker" data-layout="tracker">
-        <header className={`bf-run-head${pyramid ? ' bf-run-head-pyr' : ''}`} data-layout="run-head">
+        <header className={`bf-run-head${pyramid || pike ? ' bf-run-head-pyr' : ''}`} data-layout="run-head">
           <button type="button" className="bf-link bf-backlink" data-testid="tracker-all-runs" onClick={() => go({ kind: 'home' })}>
             All runs
           </button>
@@ -612,6 +631,7 @@ function RunDetail({ ctx, v }: { ctx: Ctx; v: RunView }) {
             {done === 1 ? '' : 's'}) · symbols: {symbolsText(v.symbolsAtEnd)}
           </span>
           {pyramid && <PyramidTotalsLine v={v} />}
+          {pike && <PikeTotalsLine v={v} />}
         </header>
         {/* Positioned by area; only the areas this run has, so no empty row adds a gap. */}
         <div
@@ -628,12 +648,16 @@ function RunDetail({ ctx, v }: { ctx: Ctx; v: RunView }) {
             <div style={{ gridArea: 'add' }}>
               {pyramid ? (
                 <PyramidAdd key={`${v.run.id}-${last?.n ?? 0}`} data={data} v={v} />
+              ) : pike ? (
+                <PikeAdd key={`${v.run.id}-${last?.n ?? 0}`} data={data} v={v} />
               ) : (
                 <LogAdd key={`${v.run.id}-${last?.n ?? 0}`} data={data} v={v} />
               )}
             </div>
           )}
-          <div style={{ gridArea: 'log' }}>{pyramid ? <PyramidLog data={data} v={v} /> : <RunLog ctx={ctx} v={v} />}</div>
+          <div style={{ gridArea: 'log' }}>
+            {pyramid ? <PyramidLog data={data} v={v} /> : pike ? <PikeLog data={data} v={v} /> : <RunLog ctx={ctx} v={v} />}
+          </div>
           {last && (
             <p className="bf-cap" style={{ gridArea: 'undo' }} data-layout="run-undo">
               <button
@@ -642,7 +666,7 @@ function RunDetail({ ctx, v }: { ctx: Ctx; v: RunView }) {
                 data-testid="run-undo"
                 onClick={() => trackerDocument.update((d) => undoLastBattle(d, v.run.id, v.perSet))}
               >
-                Undo {pyramid ? 'floor' : 'battle'} {last.n}
+                Undo {pyramid ? 'floor' : pike ? 'room' : 'battle'} {last.n}
               </button>
             </p>
           )}

@@ -60,6 +60,7 @@ export function SpeciesPicker({
   allowUnknown = true,
   testId,
   additive = false,
+  disabled = false,
 }: {
   label: string
   area?: string
@@ -72,6 +73,8 @@ export function SpeciesPicker({
    * the next one, and with text typed Enter takes the first match, not Unknown.
    */
   additive?: boolean
+  /** Shown empty and not editable (the Pike's "Not seen"). */
+  disabled?: boolean
 }) {
   const list = useMemo(() => speciesEntries({ generation: FRONTIER_GENERATION, isAll: false }), [])
   const [text, setText] = useState('')
@@ -101,7 +104,8 @@ export function SpeciesPicker({
         aria-activedescendant={open && options[active] ? `${listId}-${active}` : undefined}
         placeholder="Search species"
         data-testid={testId}
-        value={open ? text : shown}
+        disabled={disabled}
+        value={disabled ? '' : open ? text : shown}
         onFocus={(e) => {
           setText(shown)
           setActive(0)

@@ -64,10 +64,15 @@ const out = execFileSync(process.execPath, ['scripts/frontier/import-bf-xlsx.mjs
 const regenerated = readFileSync(tmp, 'utf8')
 rmSync(tmp, { force: true })
 const committed = read(FIXTURE)
-const lf = (t) => t.replace(/\r\n/g, '\n') // a checkout may turn the committed file's line ends to CRLF
-check('re-running the script reproduces the committed import file exactly (line ends aside)', lf(regenerated) === lf(committed), `${regenerated.length} vs ${committed.length} bytes`)
-log(out.trim().split('\n').map((l) => `      ${l}`).join('\n'))
+const lf = (t) => t.replace(/\r\n/g, '\n') // a checkout may turn a committed file's line ends to CRLF
 const file = JSON.parse(committed)
+// The committed file is the v1 export of 2026-11-14 and stays v1; the script now writes the
+// document's current version (v3, feature/frontier-pike-tracker): that file migrated, the same
+// data plus schemaVersion 3 and an empty `games`.
+const fileV1 = file.documents['frontier-tracker']
+const asV3 = { ...file, documents: { 'frontier-tracker': { version: 3, data: { ...fileV1.data, schemaVersion: 3, games: {} } } } }
+check('re-running the script gives the committed v1 import file migrated to v3: same runs, battles, symbols and BP, schemaVersion 3, games {}', json(JSON.parse(regenerated)) === json(asV3), `${regenerated.length} vs ${committed.length} bytes`)
+log(out.trim().split('\n').map((l) => `      ${l}`).join('\n'))
 check('an export file: app pokeapp, format 1, one document "frontier-tracker" at version 1', file.app === 'pokeapp' && file.format === 1 && json(Object.keys(file.documents)) === '["frontier-tracker"]' && file.documents['frontier-tracker'].version === 1)
 const imported = file.documents['frontier-tracker'].data
 const runsOf = (f) => imported.runs.filter((r) => r.facility === f)
@@ -96,7 +101,11 @@ const bundled = await build({
       "export { initDataLayer, getSpecies } from './src/data/index.ts'",
       "export * as model from './src/modules/battle-frontier/tracker/model.ts'",
       "export * as pyramid from './src/modules/battle-frontier/tracker/pyramid.ts'",
+      "export * as gen4 from './src/modules/battle-frontier/tracker/gen4.ts'",
       "export * as pyramidData from './src/modules/battle-frontier/tracker/pyramidData.ts'",
+      "export * as pike from './src/modules/battle-frontier/tracker/pike.ts'",
+      "export * as pikeData from './src/modules/battle-frontier/tracker/pikeData.ts'",
+      "export * as pikeMath from './src/modules/tools/pike/pikeMath.ts'",
       "export { itemEntries, speciesEntries } from './src/modules/dex/entrySources.ts'",
       "export { trackerDocument } from './src/modules/battle-frontier/tracker/trackerStore.ts'",
       "export { exportDocuments, importDocuments } from './src/store/documentStore.ts'",
@@ -225,7 +234,7 @@ kY = M.deriveTracker(Y, fd).keys.get('dome|singles|lv50')
 check('overriding a symbol the log earned (Dome Gold off): Silver only held, the log still flags its Brains', !kY.held.gold && kY.held.silver && kY.level === 1 && M.deriveTracker(Y, fd).runs.get('imp-dome-1').brains.size === 2)
 
 hr('A8. THE DOCUMENT: key, sync, export -> import lossless, merge, normalise')
-check('name "frontier-tracker", key pokeapp:frontier-tracker:v1, version 1, sync on', doc.name === 'frontier-tracker' && doc.key === 'pokeapp:frontier-tracker:v1' && doc.version === 1 && doc.sync === true)
+check('name "frontier-tracker", key pokeapp:frontier-tracker:v1, version 3 (feature/frontier-pike-tracker), sync on', doc.name === 'frontier-tracker' && doc.key === 'pokeapp:frontier-tracker:v1' && doc.version === 3 && doc.sync === true)
 check('sync with no schema change of its own: routed to the generic user_documents rows', json(api.syncTargetFor('frontier-tracker')) === '{"table":"user_documents","column":"data","named":true}')
 doc.reset()
 check('nothing stored reads as the empty tracker', json(doc.read()) === json(M.EMPTY_TRACKER))
@@ -270,9 +279,9 @@ const fork = execFileSync('git', ['merge-base', base, 'HEAD'], { cwd: ROOT, enco
 const changed = execFileSync('git', ['diff', '--name-only', fork], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean)
 const frozen = changed.filter(
   (f) =>
+    // The reference screens left this freeze with the Frontier completion brief (2026-11-22):
+    // they grew the other games, and verify:frontier-reference guards them. The loader stays frozen.
     f.startsWith('src/modules/battle-frontier/data/') ||
-    /^src\/modules\/battle-frontier\/(Facilities|Brains|SetsTrainers|StreakLookup|FrontierScreens|parts|format|names|useFrontierData)\.tsx?$/.test(f) ||
-    /^src\/modules\/battle-frontier\/frontier\.css$/.test(f) ||
     /^src\/modules\/dex\/(Trainerdex|trainerdex|trainerEntries)/.test(f) ||
     f.startsWith('scripts/trainers/') ||
     f === 'src/data/trainers.ts' ||
@@ -280,7 +289,7 @@ const frozen = changed.filter(
     f === 'scripts/mockups/frontier.mjs' ||
     f.startsWith('public/mockups/'),
 )
-check(`git diff since ${base}: no change to the loader, the reference screens, the Trainer Dex, the mockup or Supabase`, frozen.length === 0, frozen.join(', '))
+check(`git diff since ${base}: no change to the loader, the Trainer Dex, the mockup or Supabase`, frozen.length === 0, frozen.join(', '))
 const css = read('src/modules/battle-frontier/tracker/tracker.css')
 check('tracker CSS: no hard-coded colour, no primitive token, no box-shadow', !/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i.test(css.replace(/\/\*[\s\S]*?\*\//g, '')) && !/--color-(accent|neutral)-\d/.test(css) && !/box-shadow/.test(css))
 check('tracker CSS: no accent at all (the nav tab is the screen\'s one use)', !/accent/.test(css.replace(/\/\*[\s\S]*?\*\//g, '')))
@@ -406,14 +415,211 @@ const laterP = M.normaliseTracker({
 const lf1 = laterP.battles.find((b) => b.id === f1.id).pyramid
 const lo = laterP.runs.find((r) => r.id === 'pyr').openFloor
 check('fields a newer client adds to a floor, a trainer or the open floor survive (it syncs)', lo.later === 1 && lo.pyramid.later === 2 && lf1.later === 3 && lf1.trainers[0].later === 4)
-check('bf-tracker.import.json still loads unchanged: normalising it gives it back exactly', json(canon(M.normaliseTracker(imported))) === json(canon(imported)))
-check('the document stays version 1 (the change is additive)', doc.version === 1 && M.TRACKER_VERSION === 1)
+check('bf-tracker.import.json still loads unchanged: migrated and normalised, it is the file plus schemaVersion 3 and games {}', json(canon(M.normaliseTracker(M.v2ToV3(M.v1ToV2(imported))))) === json(canon({ ...imported, schemaVersion: 3, games: {} })))
+check('the document is version 3 (feature/frontier-speed added `games`; the Pyramid was additive; the Pike hallways are v3)', doc.version === 3 && M.TRACKER_VERSION === 3)
 let RT = M.startRun(M.EMPTY_TRACKER, PK, at, 'pyr-rt')
 RT = edOpen(RT, 'pyr-rt', (f) => P.addItem(P.addWild(f, sp('pikachu')), R1[0]))
 RT = M.endRun(RT, 'pyr-rt', 'retired', at)
 check('retired mid-floor: that floor\'s entries still count in the totals and the insights', json(P.pyramidTotals(M.deriveTracker(RT, fd).runs.get('pyr-rt'))) === json({ floors: 0, trainers: 0, wild: 1, items: 1 }) && json(P.pyramidInsights(M.deriveTracker(RT, fd), { species: String, item: String }).wild) === json([[sp('pikachu'), 1]]))
 const noted = P.editLoggedBattle(BB, vB.battles.find((b) => b.n === 70).id, (b) => ({ ...b, note: 'top', opponents: [sp('arcanine'), null, null] }))
 check('a saved floor\'s note and Brandon\'s three can be edited later', noted.battles.find((b) => b.runId === 'pyr' && b.n === 70).note === 'top' && noted.battles.find((b) => b.runId === 'pyr' && b.n === 70).opponents[0] === sp('arcanine'))
+
+hr('A11. PLATINUM AND HEARTGOLD/SOULSILVER (feature/frontier-tracker-games): per facility, the next Brain, the document')
+{
+  const G = api.gen4
+  const next = (id, log) => G.nextBrainText(G.nextBrain(id, log))
+  // Silver and Gold battles: pokeplatinum @ 485c400 (reference/gen4.ts): 21 / 49, the Hall 50 / 170.
+  check('Tower, streak 15, no prints: "Palmer at battle 21, for the Silver Print"', next('tower', { streak: 15, best: 15 }) === 'Palmer at battle 21, for the Silver Print', next('tower', { streak: 15, best: 15 }))
+  check('Tower, streak 20: battle 21 is still ahead (Palmer at battle 21)', next('tower', { streak: 20, best: 20 }) === 'Palmer at battle 21, for the Silver Print')
+  check('Tower, streak 21 flips it: "Palmer at battle 49, for the Gold Print"', next('tower', { streak: 21, best: 21 }) === 'Palmer at battle 49, for the Gold Print', next('tower', { streak: 21, best: 21 }))
+  check('Tower, streak 15 with the Silver Print held: "Palmer at battle 21; Silver Print already held"', next('tower', { streak: 15, best: 30, silver: true }) === 'Palmer at battle 21; Silver Print already held')
+  check('Hall uses 50 / 170: streak 49 -> "Argenta at battle 50"; 50 -> "Argenta at battle 170"', next('hall', { streak: 49, best: 49 }) === 'Argenta at battle 50, for the Silver Print' && next('hall', { streak: 50, best: 50 }) === 'Argenta at battle 170, for the Gold Print')
+  check('past both: "No Brain left in this streak: Thorton was at battles 21 and 49."', next('factory', { streak: 49, best: 49 }) === 'No Brain left in this streak: Thorton was at battles 21 and 49.')
+  check('no log at all reads as streak 0: Darach at battle 21', next('castle', undefined) === 'Darach at battle 21, for the Silver Print')
+  let g = G.setStreak(undefined, 'tower', 15)
+  check('a streak of 15 raises the best to 15', json(g.facilities.tower) === '{"streak":15,"best":15}', json(g.facilities.tower))
+  g = G.setStreak(g, 'tower', 3)
+  check('a lower streak (a loss, then 3) keeps the best at 15', json(g.facilities.tower) === '{"streak":3,"best":15}', json(g.facilities.tower))
+  g = G.setBest(g, 'tower', 2)
+  check('a typed best below the streak reads as the streak (3)', g.facilities.tower.best === 3)
+  g = G.togglePrint(G.togglePrint(G.togglePrint(g, 'tower', 'silver'), 'hall', 'gold'), 'hall', 'gold')
+  check('prints toggle on and off', g.facilities.tower.silver === true && g.facilities.hall.gold === false)
+
+  // Merge: best = the higher, streak = the BASE's, prints OR-ed; a facility only one side has comes whole.
+  const base = { facilities: { tower: { streak: 5, best: 30 }, hall: { streak: 60, best: 60, gold: true } } }
+  const added = { facilities: { tower: { streak: 20, best: 40, silver: true }, arcade: { streak: 7, best: 7 } } }
+  const mg = G.mergeGen4Game(base, added)
+  check('merge: Tower best 40 (max), streak 5 (the base\'s), Silver held (OR); the Hall and the Arcade kept', json(mg.facilities.tower) === '{"streak":5,"best":40,"silver":true}' && json(mg.facilities.hall) === '{"streak":60,"best":60,"gold":true}' && json(mg.facilities.arcade) === '{"streak":7,"best":7}', json(mg.facilities))
+
+  // The document: Platinum and HeartGold/SoulSilver beside Emerald's log, which stays exactly as it was.
+  const P4 = { ...D, games: { platinum: { facilities: { tower: { streak: 21, best: 21, silver: true } } }, 'heartgold-soulsilver': { facilities: { hall: { streak: 3, best: 50 } } } } }
+  const N4 = M.normaliseTracker(P4)
+  check('normalise keeps the Gen 4 logs as written', json(N4.games) === json(P4.games), json(N4.games))
+  const junk = M.normaliseTracker({ ...D, games: { platinum: { later: 1, facilities: { tower: { streak: -1, best: 'x', silver: 'yes', later: 2 }, nope: { a: 1 }, hall: 5 } }, 'heartgold-soulsilver': 7 } })
+  check('normalise: a bad number reads 0, a non-boolean print goes, an unknown facility and field survive, a junk game goes', json(junk.games) === '{"platinum":{"later":1,"facilities":{"tower":{"streak":0,"best":0,"later":2},"nope":{"a":1}}}}', json(junk.games))
+  check('a tracker holding only a Platinum streak is not empty', !M.isTrackerEmpty({ ...M.EMPTY_TRACKER, games: { platinum: { facilities: { castle: { streak: 1, best: 1 } } } } }) && M.isTrackerEmpty({ ...M.EMPTY_TRACKER, games: { platinum: { facilities: { castle: { streak: 0, best: 0 } } } } }))
+  const MD = M.mergeTracker(P4, { ...M.EMPTY_TRACKER, games: { platinum: { facilities: { tower: { streak: 2, best: 60, gold: true } } } } })
+  check('mergeTracker merges the Gen 4 logs (Tower best 60, streak 21, both prints) and leaves the HGSS log', json(canon(MD.games.platinum.facilities.tower)) === '{"best":60,"gold":true,"silver":true,"streak":21}' && json(MD.games['heartgold-soulsilver']) === json(P4.games['heartgold-soulsilver']))
+  localStorage.clear()
+  doc.reset()
+  doc.write(P4)
+  const ex4 = api.exportDocuments(['frontier-tracker'])
+  localStorage.clear()
+  doc.reset()
+  api.importDocuments(ex4, { mode: 'replace' })
+  doc.reset()
+  check('export -> import with Platinum and HGSS data is lossless', json(doc.read()) === json(N4))
+  const r4 = doc.read()
+  check('the Emerald log is untouched beside it: runs, battles, symbols and BP deep-equal the imported file', json([r4.runs, r4.battles, r4.symbols, r4.bp]) === json([imported.runs, imported.battles, imported.symbols, imported.bp]))
+
+  // The Emerald document loads unchanged after S3: the committed v1 file and a fresh xlsx import.
+  localStorage.clear()
+  doc.reset()
+  const rv1 = api.importDocuments(committed, { mode: 'replace' })
+  doc.reset()
+  const e1 = doc.read()
+  check('the committed v1 file imports (migrated) and its runs, battles, symbols, BP are the file\'s exactly', rv1.ok && rv1.documents[0].result === 'replaced' && rv1.documents[0].fromVersion === 1 && json([e1.runs, e1.battles, e1.symbols, e1.bp]) === json([imported.runs, imported.battles, imported.symbols, imported.bp]) && json(e1.games) === '{}', json(rv1))
+  localStorage.clear()
+  doc.reset()
+  const rx = api.importDocuments(regenerated, { mode: 'replace' })
+  doc.reset()
+  const x1 = doc.read()
+  check('the xlsx import (re-run above) produces a loadable v3 document: replaced, 6 runs, 103 battles, 16 ledger lines', rx.ok && rx.documents[0].result === 'replaced' && rx.documents[0].fromVersion === 3 && x1.runs.length === 6 && x1.battles.length === 103 && x1.bp.ledger.length === 16, json(rx))
+  localStorage.clear()
+  doc.reset()
+}
+
+hr('A12. THE BATTLE PIKE (feature/frontier-pike-tracker): hallways, Lucy, BP, refusals in the odds tool\'s words, insights against hand-computed values')
+const { pike: K, pikeData: KD, pikeMath: PM } = api
+const KEY = { facility: 'pike', format: 'singles', levelMode: 'lv50' }
+const kat = '2026-12-05'
+const near = (a, b) => Math.abs(a - b) < 1e-9
+check('the wild room\'s species (wild_encounters.json gBattlePikeWildMonHeaders): Seviper, Milotic, then Dusclops / Electrode / Breloom / Wobbuffet', json(KD.PIKE_WILD_HEADERS) === json([['seviper', 'milotic', 'dusclops'], ['seviper', 'milotic', 'electrode'], ['seviper', 'milotic', 'breloom'], ['seviper', 'milotic', 'wobbuffet']].map((h) => h.map(sp))))
+check('its header by streak (GetBattlePikeWildMonHeaderId, <= 280 / 560 / 840): 280 -> 0, 281 -> 1, 560 -> 1, 841 -> 3', json([280, 281, 560, 841].map(KD.pikeWildHeader)) === '[0,1,1,3]')
+check('a hallway is logged at the game\'s room number, the next even one: after 0, 2, 3 -> 2, 4, 4', json([0, 2, 3].map(M.nextPikeN)) === '[2,4,4]')
+check('door choice and label from the room: 2 -> 1, 14 -> 7, 16 -> 1, 28 -> 7; room 28 is "Challenge 2 · door 7 of 7"', json([2, 14, 16, 28].map(M.pikeDoorChoice)) === '[1,7,1,7]' && K.hallwayLabel(28) === 'Challenge 2 · door 7 of 7')
+
+// A whole run: two challenges, every room type, Lucy at room 28.
+const kEd = (d, runId, patch) => K.editOpenHallway(d, runId, (o) => ({ ...o, draft: { ...o.draft, ...patch } }))
+const kClose = (d, runId, r, tag) => K.closeHallway(d, fd, runId, r, kat, ids(tag))
+const three = (a, b, c) => [{ mons: [{ species: sp(a) }, { species: b ? sp(b) : null }, { species: sp(c) }] }]
+const lucyTeam = fd.brains().find((b) => b.facility === 'pike').teams.silver.map((m) => m.species_id)
+const PLAN = [
+  { hint: 'people', hintDoor: 1, door: 1, room: 'single', trainers: [{ trainerId: 5, mons: [{ species: sp('gengar'), setIndex: 0 }, { species: null }, { species: sp('swampert') }] }] },
+  { door: 2, room: 'heal-full' },
+  { hint: 'pokemon', hintDoor: 3, door: 3, room: 'wild', wild: [sp('seviper'), sp('milotic')] },
+  { door: 1, room: 'status', status: { kind: 'paralysis', hit: 2 } },
+  { door: 2, room: 'heal-part', healed: 1 },
+  { door: 3, room: 'double', trainers: [{ mons: [{ species: sp('gardevoir') }] }, { mons: [{ species: sp('metagross') }] }] },
+  { door: 1, room: 'hard', trainers: three('salamence', null, 'tyranitar') },
+  { door: 2, room: 'npc' },
+  { door: 3, room: 'single' },
+  { door: 1, room: 'npc' },
+  { door: 2, room: 'wild', wild: [] },
+  { door: 3, room: 'npc' },
+  { door: 1, room: 'single' },
+  { door: 2, healed: 1 },
+]
+let KR = M.startRun(M.EMPTY_TRACKER, KEY, kat, 'pk')
+const refusedOnTheWay = []
+PLAN.forEach((p, i) => {
+  if (i === 13) KR = K.editOpenHallway(KR, 'pk', (o) => ({ ...o, opponents: lucyTeam }))
+  KR = kEd(KR, 'pk', p)
+  const c = kClose(KR, 'pk', 'W', `k${i}`)
+  if (c.problem) refusedOnTheWay.push(`${i}: ${c.problem}`)
+  KR = c.doc
+})
+check('fourteen hallways close in turn (every party left to the default the game leaves)', refusedOnTheWay.length === 0, refusedOnTheWay.join(' | '))
+const vK = M.deriveTracker(KR, fd).runs.get('pk')
+check('logged at rooms 2, 4, ... 28: two rooms a hallway', json(vK.battles.map((b) => b.n)) === json(Array.from({ length: 14 }, (_, i) => 2 * (i + 1))))
+check('the run counts rooms: 28 cleared, 2 challenges; "Ongoing · 28 rooms cleared"', vK.wins === 28 && vK.setsCompleted === 2 && M.outcomeText(vK) === 'Ongoing · 28 rooms cleared', M.outcomeText(vK))
+const kBrains = vK.battles.filter((b) => vK.brains.has(b.id)).map((b) => `${b.n}:${vK.brains.get(b.id).symbol}`)
+check('Lucy from the loader at room 28 only (Silver), never typed: the hallway stored her room and her three', json(kBrains) === '["28:silver"]' && vK.battles.at(-1).pike.room === 'brain' && json(vK.battles.at(-1).opponents) === json(lucyTeam) && vK.battles.slice(0, -1).every((b) => json(b.opponents) === '[null,null,null]'), json(kBrains))
+const kl = KR.bp.ledger
+check('BP: challenge 1 at room 14 and challenge 2 at 28, from bpAward; Lucy\'s win carries the Brain bonus', kl.length === 2 && kl[0].set === 1 && kl[0].delta === fd.bpAward({ facility: 'pike', format: 'singles', completedSets: 1 }).points && kl[0].reason === 'Pike run 1, challenge 1' && kl[1].set === 2 && kl[1].brainBonus === 10, json(kl))
+check('the party defaults as the game leaves it: after the status room 2 of 3 statused, healing on; a new challenge fresh', json(K.partyAt(vK.battles, 10)) === json({ aliveCount: 3, statusCount: 2, healingDisabled: false }) && json(K.partyAt(vK.battles, 16)) === json(K.FRESH_PARTY))
+const kt = K.pikeTotals(vK)
+check('run totals: 14 hallways; rooms by type; 6 battles won (3 single, hard, double, Lucy), 0 lost; Seviper and Milotic met once; Paralysis 2 hits', kt.hallways === 14 && json(kt.byRoom) === json({ single: 3, 'heal-full': 1, npc: 3, status: 1, 'heal-part': 1, wild: 2, hard: 1, double: 1, brain: 1 }) && kt.won === 6 && kt.lost === 0 && json(kt.wild) === json([[sp('seviper'), 1], [sp('milotic'), 1]]) && json(kt.statusHits) === json({ toxic: 0, freeze: 0, paralysis: 2, sleep: 0, burn: 0 }), json(kt))
+const kU = M.undoLastBattle(K.editOpenHallway(KR, 'pk', (o) => ({ ...o, draft: { door: 3 } })), 'pk', vK.perSet)
+check('undo room 28: Lucy\'s hallway, its BP line and the open hallway after it go', kU.battles.filter((b) => b.runId === 'pk').length === 13 && kU.bp.ledger.length === 1 && kU.runs[0].openHallway == null)
+
+// Refusals: the document is left as it was, with the reason; the party's in the odds tool's own words.
+const refuse = (patch, label, want, result = 'W', at = M.startRun(M.EMPTY_TRACKER, KEY, kat, 'rx')) => {
+  const before = kEd(at, 'rx', patch)
+  const c = kClose(before, 'rx', result, 'rx')
+  check(`refused, nothing written: ${label}`, c.problem === want && c.doc === before, String(c.problem))
+}
+const offTwo = { healingDisabled: true, aliveCount: 2, anyHealthy: true, allHealthy: true }
+check('the odds tool\'s wording, from its own stateProblem', PM.stateProblem(offTwo) === 'Healing rooms are off only when the whole party is fully healed: all three able to battle, none with a status.')
+refuse({ door: 1, room: 'single', party: { aliveCount: 2, statusCount: 0, healingDisabled: true } }, 'healing off with two able (the odds tool\'s stateProblem)', PM.stateProblem(offTwo))
+refuse({ door: 1, room: 'single', party: { aliveCount: 0, statusCount: 0, healingDisabled: false } }, 'none able to battle (stateProblem)', 'One to three Pokémon must be able to battle: with none the challenge is over.')
+refuse({ door: 1, room: 'heal-full' }, 'a heal room in a challenge first hallway (healing rooms start off), no party given', 'A challenge’s first hallway never holds a healing room: each challenge starts with healing rooms off.')
+refuse({ door: 1, room: 'heal-part', party: { aliveCount: 3, statusCount: 0, healingDisabled: true } }, 'a heal room with a recorded party that has healing off', 'A challenge’s first hallway never holds a healing room: each challenge starts with healing rooms off.')
+refuse({ hint: 'people', hintDoor: 1, door: 1, room: 'npc' }, 'the hinted door outside the hint\'s category', 'The hinted door holds a People room.')
+refuse({ hint: 'pokemon', hintDoor: 2, door: 1, room: 'wild' }, 'an unhinted door of the hint\'s category', 'An unhinted door never holds a Pokémon room.')
+refuse({ hint: 'pokemon', hintDoor: 1, door: 1, room: 'hard', party: { aliveCount: 3, statusCount: 0, healingDisabled: true } }, 'a Hard battle hinted with healing off (never in the candidate list)', 'The hinted door never holds that room with this party.')
+check('a trainer\'s Pokémon: a species, null (not seen) or nothing yet (not recorded), all kept on read', json(M.pikeHallway({ door: 1, room: 'single', trainers: [{ mons: [{ species: 25 }, { species: null }, {}] }] })?.trainers) === '[{"mons":[{"species":25},{"species":null},{}]}]')
+check('the panel records no party: a hallway without one is valid and kept on read', M.pikeHallway({ door: 2, room: 'npc' }) != null && M.pikeProblem({ door: 1, room: 'status', status: { kind: 'burn', hit: 1 } }, { n: 2, lucy: false }) === null)
+refuse({ door: 1, room: 'double', party: { aliveCount: 1, statusCount: 0, healingDisabled: false } }, 'a Double with one able', 'A Double battle needs two Pokémon able to battle: no door holds one with fewer.')
+refuse({ door: 1, room: 'status', party: { aliveCount: 2, statusCount: 2, healingDisabled: false } }, 'the status room with no Pokémon free of a status', 'The status room needs a Pokémon able to battle with no status: no door holds it otherwise.')
+refuse({ door: 1, room: 'status', status: { kind: 'toxic', hit: 2 } }, 'two hit at door choice 1 (one target)', 'At door choice 1 the attack targets at most 1 Pokémon.')
+refuse({ door: 1, room: 'wild', wild: [sp('gengar')] }, 'a wild species outside the room\'s table', 'At this streak the wild room holds only Seviper, Milotic, Dusclops.')
+refuse({ door: 1, room: 'npc', trainers: three('gengar', null, 'swampert') }, 'trainers in a person\'s room', 'Trainers belong to a battle room.')
+refuse({ door: 1, room: 'single', trainers: [{ mons: [{ species: sp('gengar') }] }] }, 'a Single trainer with one Pokémon', 'A Single or Hard battle is one trainer with three Pokémon.')
+refuse({ door: 1, room: 'npc', healed: 1 }, 'a heal count in a person\'s room', 'A heal count belongs to the partial heal or Lucy’s room.')
+refuse({ door: 1, room: 'npc' }, 'lost in a person\'s room', 'Only a battle, the wild room or Lucy can end the run.', 'L')
+refuse({ room: 'npc' }, 'no door', 'Pick the door you took.')
+check('a room the game does not have, a fourth door: refused by the model and dropped when read', M.pikeProblem({ door: 1, room: 'kitchen', party: K.FRESH_PARTY }) === 'That is not a Battle Pike room.' && M.pikeProblem({ door: 4, room: 'npc', party: K.FRESH_PARTY }) === 'A hallway has three doors: 1, 2 or 3.' && M.pikeHallway({ door: 4, room: 'npc', party: K.FRESH_PARTY }) === null)
+check('Lucy is derived: her room before she is due, another room when she is', M.pikeProblem({ door: 1, room: 'brain', party: K.FRESH_PARTY }, { n: 26, lucy: false }) === 'Lucy is not due at this hallway.' && M.pikeProblem({ door: 1, room: 'npc', party: K.FRESH_PARTY }, { n: 28, lucy: true }) === 'Lucy waits behind every door of this hallway.')
+
+// Edit a logged hallway: saved whole when it could have happened, refused (unchanged) when not.
+const h4 = vK.battles.find((b) => b.n === 4)
+const e1 = K.editLoggedHallway(KR, fd, h4.id, { door: 3, room: 'npc', party: h4.pike.party }, { note: 'misread' })
+const e1b = e1.doc.battles.find((b) => b.id === h4.id)
+check('edit hallway 2 (room 4): a person behind door 3, with a note; its number and result stay', e1.problem === null && e1b.pike.room === 'npc' && e1b.pike.door === 3 && e1b.note === 'misread' && e1b.n === 4 && e1b.result === 'W')
+const e2 = K.editLoggedHallway(KR, fd, h4.id, { door: 2, room: 'heal-full', party: K.FRESH_PARTY })
+check('an edit that could not have happened is refused, the document unchanged', e2.problem === 'With healing rooms off no door holds a healing room.' && e2.doc === KR)
+const h28 = vK.battles.find((b) => b.n === 28)
+check('Lucy\'s hallway stays hers: editing it to another room is refused', K.editLoggedHallway(KR, fd, h28.id, { door: 1, room: 'single', party: h28.pike.party }).problem === 'Lucy waits behind every door of this hallway.')
+
+// The document: a bad hallway is dropped on read (the battle kept); a newer client's fields survive.
+const kN = M.normaliseTracker({
+  ...KR,
+  battles: KR.battles.map((b) => (b.n === 2 ? { ...b, pike: { ...b.pike, later: 1, trainers: [{ ...b.pike.trainers[0], later: 2 }] } } : b.n === 4 ? { ...b, pike: { ...b.pike, door: 4 } } : b)),
+  runs: KR.runs.map((r) => ({ ...r, openHallway: { n: 30, draft: { door: 2, room: 'kitchen', hint: 'people', later: 3 }, later: 4 } })),
+})
+check('normalise: a hallway with a fourth door is dropped, its battle kept; unknown fields of a hallway, a trainer, the open hallway survive; a bad draft field is dropped alone', kN.battles.find((b) => b.n === 4).pike == null && kN.battles.some((b) => b.n === 4) && kN.battles.find((b) => b.n === 2).pike.later === 1 && kN.battles.find((b) => b.n === 2).pike.trainers[0].later === 2 && kN.runs[0].openHallway.later === 4 && json(kN.runs[0].openHallway.draft) === '{"later":3,"hint":"people","door":2}', json(kN.runs[0].openHallway))
+check('a logged Pike run reads back byte for byte (normalise keeps every hallway, in the order it was stored)', json(M.normaliseTracker(KR)) === json(KR))
+
+// The odds tool's prefill: its own inputs.
+check('the odds tool opens on the hallway: 2 able, 1 with a status, healing on, room 18 -> streak 16, Silver held', json(K.oddsPrefill({ aliveCount: 2, statusCount: 1, healingDisabled: false }, 18, 1)) === json({ healingDisabled: false, slots: ['healthy', 'status', 'fainted'], streak: 16, symbols: 1 }))
+
+// Insights against hand-computed values (docs/status/frontier-pike-tracker: the arithmetic in results.md).
+const P3 = { aliveCount: 3, statusCount: 0, healingDisabled: true }
+const H = [
+  { hint: 'people', hintDoor: 1, door: 1, room: 'single', party: P3 }, // hinted: people with healing off -> single only
+  { hint: 'pokemon', hintDoor: 2, door: 1, room: 'npc', party: P3 }, // other door: single, npc, status, double 1/4 each
+  { door: 3, room: 'heal-part', party: { aliveCount: 2, statusCount: 1, healingDisabled: false } }, // no hint, all 8 rooms 1/8
+  { hint: 'nostalgia', hintDoor: 2, door: 2, room: 'heal-part', party: { aliveCount: 3, statusCount: 1, healingDisabled: false } }, // status 1/2, heal-part 1/2
+  { hint: 'pokemon', hintDoor: 3, door: 3, room: 'wild', party: P3 }, // Hard is never hinted with healing off: wild 1
+  { door: 2, room: 'brain', healed: 1, party: P3 }, // Lucy: left out
+]
+const insDoc = M.normaliseTracker({
+  runs: [{ id: 'ins', facility: 'pike', format: 'singles', levelMode: 'lv50', startedAt: kat, outcome: 'ongoing' }],
+  battles: H.map((h, i) => ({ id: `ins-${i}`, runId: 'ins', n: 2 * (i + 1), opponents: [null, null, null], result: 'W', pike: h })),
+})
+check('the six hand-built hallways all read as valid', insDoc.battles.every((b) => b.pike))
+const KI = K.pikeInsights(M.deriveTracker(insDoc, fd))
+const ex = Object.fromEntries(KI.rooms.map((r) => [r.room, r.expected]))
+const ob = Object.fromEntries(KI.rooms.map((r) => [r.room, r.observed]))
+check('insights count 5 hallways (Lucy left out); observed single 1, npc 1, heal-part 2, wild 1', KI.hallways === 5 && json(ob) === json({ single: 1, 'heal-full': 0, npc: 1, status: 0, 'heal-part': 2, wild: 1, hard: 0, double: 0 }), json(ob))
+check('expected Single = 1 + 1/4 + 1/8 = 1.375 (27.5%)', near(ex.single, 1.375), ex.single)
+check('expected Status = 1/4 + 1/8 + 1/2 = 0.875 (17.5%)', near(ex.status, 0.875), ex.status)
+check('expected Wild = 1/8 + 1 = 1.125 (22.5%); Heal one or two = 1/8 + 1/2 = 0.625', near(ex.wild, 1.125) && near(ex['heal-part'], 0.625), json(ex))
+check('expected Double = 1/4 + 1/8 = 0.375; Hard and Full heal 1/8 each; the eight sum to the 5 hallways', near(ex.double, 0.375) && near(ex.hard, 0.125) && near(ex['heal-full'], 0.125) && near(Object.values(ex).reduce((a, b) => a + b, 0), 5))
+check('the hinted door, taken 3 times: a heal room 1 (expected 0 + 1/2 + 0 = 0.5), the wild room 1 (expected 1)', json([KI.hinted.taken, KI.hinted.heal, KI.hinted.wild]) === '[3,1,1]' && near(KI.hinted.expectedHeal, 0.5) && near(KI.hinted.expectedWild, 1), json(KI.hinted))
+const fresh = K.expectedRoomOdds({ door: 1 }, P3)
+check('no hint, first hallway: the door is the hinted one a third of the time; Single = 1/2 / 3 + 2/3 x 7/60 = 11/45, Status = 8/45, Hard = 7/60', near(fresh.single, 11 / 45) && near(fresh.status, 8 / 45) && near(fresh.hard, 7 / 60) && near(fresh['heal-full'], 0), json(fresh))
 
 // ================================================================== PART B
 const TRIGGER = '[data-testid="nav-tab-battle-frontier"]'
@@ -524,13 +730,14 @@ try {
 
   // ---------------------------------------------------------------- nav + other generation
   hr('B1. THE TAB: Challenge Tracker is a real screen now; other generations get the notice')
-  await selectGeneration(page, 4)
+  await selectGeneration(page, 2)
   await openTracker(page)
   await page.waitForSelector(ROOT_SEL)
   check('the dropdown entry opens the tracker, not a stub', (await page.$('[data-testid="stub-frontier-tracker"]')) == null && (await page.$(ROOT_SEL)) != null)
-  check('Gen 4: the page is the one notice', (await page.$eval(ROOT_SEL, (r) => r.dataset.status)) === 'other-generation')
+  check('Gen 2: the page is the one notice', (await page.$eval(ROOT_SEL, (r) => r.dataset.status)) === 'other-generation')
   same('state 7 (other generation): page head', await appText(page, '[data-layout="page-head"]'), await mockText(mock, 7, '[data-layout="page-head"]'))
-  same('state 7: the notice', await appText(page, '[data-layout="frontier-notice"]'), await mockText(mock, 7, '[data-layout="frontier-notice"]'))
+  // The notice names the generation since the tab grew a game row (feature/frontier-facility-reference).
+  same('state 7: the notice', await appText(page, '[data-layout="frontier-notice"]'), 'No Battle Frontier in Gen 2. This tab covers Emerald, FireRed and LeafGreen, Platinum, and HeartGold and SoulSilver.')
   await page.screenshot({ path: shot('other-generation') })
 
   // ---------------------------------------------------------------- empty
@@ -1055,6 +1262,299 @@ try {
   check('every new region is named for ?layout=1', missingRegions.length === 0, missingRegions.join(', '))
   await page.click('[data-testid="tracker-all-runs"]')
 
+  // ---------------------------------------------------------------- Gen 4 games (feature/frontier-tracker-games)
+  hr('B13. PLATINUM AND HEARTGOLD/SOULSILVER: one row per facility; FireRed/LeafGreen points to Trainer Hill & Tower')
+  const pickGame = async (vg) => {
+    await page.click(`[data-testid="frontier-game-row-${vg}"]`)
+    await page.waitForFunction((vg) => document.querySelector('[data-testid="frontier-tracker"]')?.dataset.game === vg, vg)
+  }
+  const g4 = () =>
+    page.$eval(ROOT_SEL, (root) => ({
+      status: root.dataset.status,
+      scope: root.querySelector('.bf-scope')?.textContent ?? null,
+      notice: root.querySelector('[data-testid="frontier-notice"]')?.textContent ?? null,
+      flag: root.querySelector('[data-testid="tracker-hgss-flag"]')?.textContent ?? null,
+      rows: [...root.querySelectorAll('[data-testid="tracker-gen4"] tbody tr')].map((tr) => ({
+        id: tr.dataset.facility,
+        name: tr.children[0].textContent,
+        streak: tr.querySelector('[data-testid^="g4-streak-"]').value,
+        best: tr.querySelector('[data-testid^="g4-best-"]').value,
+        silver: tr.querySelector('[data-testid^="g4-silver-"]').getAttribute('aria-pressed'),
+        gold: tr.querySelector('[data-testid^="g4-gold-"]').getAttribute('aria-pressed'),
+        next: tr.querySelector('[data-testid^="g4-next-"]').textContent,
+      })),
+    }))
+  const rowOf = async (id) => (await g4()).rows.find((r) => r.id === id)
+  await page.click('[data-testid="tracker-all-runs"]').catch(() => {})
+  await selectGeneration(page, 4)
+  await openTracker(page)
+  await page.waitForSelector(ROOT_SEL)
+  await pickGame('platinum')
+  await page.waitForSelector('[data-testid="tracker-gen4"]')
+  let s4 = await g4()
+  check('Platinum: the Gen 4 tracker, not the notice, scoped "Platinum · Gen 4", no HGSS flag', s4.status === 'ready' && s4.notice == null && s4.scope === 'Platinum · Gen 4' && s4.flag == null, json({ ...s4, rows: undefined }))
+  check('five rows: Battle Tower, Factory, Hall, Castle, Arcade', json(s4.rows.map((r) => r.name)) === '["Battle Tower","Battle Factory","Battle Hall","Battle Castle","Battle Arcade"]', json(s4.rows.map((r) => r.name)))
+  check('nothing logged: streak 0, best 0, no prints; Palmer at battle 21 (Single Battle streaks only)', s4.rows.every((r) => r.streak === '0' && r.best === '0' && r.silver === 'false' && r.gold === 'false') && s4.rows[0].next === 'Palmer at battle 21, for the Silver Print (Single Battle streaks only)', json(s4.rows[0]))
+  await page.fill('[data-testid="g4-streak-tower"]', '15')
+  await page.press('[data-testid="g4-streak-tower"]', 'Enter')
+  let tw = await rowOf('tower')
+  check('typing a Tower streak of 15: "Palmer at battle 21, for the Silver Print"; the best follows to 15', tw.next.startsWith('Palmer at battle 21, for the Silver Print') && tw.best === '15', json(tw))
+  await page.fill('[data-testid="g4-streak-tower"]', '21')
+  await page.press('[data-testid="g4-streak-tower"]', 'Enter')
+  tw = await rowOf('tower')
+  check('typing 21 flips it: "Palmer at battle 49, for the Gold Print"; best 21', tw.next.startsWith('Palmer at battle 49, for the Gold Print') && tw.best === '21', json(tw))
+  await page.fill('[data-testid="g4-streak-hall"]', '49')
+  await page.press('[data-testid="g4-streak-hall"]', 'Enter')
+  const hall = await rowOf('hall')
+  check('the Hall counts to 50 and 170: streak 49 -> "Argenta at battle 50"', hall.next === 'Argenta at battle 50, for the Silver Print', hall.next)
+  await page.fill('[data-testid="g4-best-hall"]', '80')
+  await page.press('[data-testid="g4-best-hall"]', 'Enter')
+  await page.click('[data-testid="g4-silver-tower"]')
+  await page.click('[data-testid="g4-gold-castle"]')
+  await page.keyboard.press('Tab')
+  s4 = await g4()
+  check('prints toggle: Tower Silver and Castle Gold held, the rest not', s4.rows.find((r) => r.id === 'tower').silver === 'true' && s4.rows.find((r) => r.id === 'castle').gold === 'true' && s4.rows.filter((r) => r.silver === 'true' || r.gold === 'true').length === 2)
+  const stored4 = await page.evaluate(() => JSON.parse(localStorage.getItem('pokeapp:frontier-tracker:v1')).games?.platinum)
+  check('stored under games.platinum: Tower 21/21 with Silver, Hall 49/80, Castle Gold', json(stored4?.facilities?.tower) === '{"streak":21,"best":21,"silver":true}' && json(stored4?.facilities?.hall) === '{"streak":49,"best":80}' && stored4?.facilities?.castle?.gold === true, json(stored4))
+  const acc4 = await accentUses(page)
+  check('Platinum: accent within 2 uses', acc4.length <= 2, acc4.join(' | '))
+  const bs4 = await badgesAndShadows(page)
+  check('Platinum: no badge, no shadow', bs4.badges.length === 0 && bs4.shadows === 0, json(bs4))
+  await page.screenshot({ path: shot('s3-platinum-light') })
+  await page.evaluate(() => (document.documentElement.dataset.theme = 'dark'))
+  await page.screenshot({ path: shot('s3-platinum-dark') })
+  await page.evaluate(() => (document.documentElement.dataset.theme = 'light'))
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.waitForTimeout(300)
+  const fit4 = await page.evaluate(() => {
+    const sc = document.querySelector('[data-testid="frontier-scroll-area"]').getBoundingClientRect()
+    const over = []
+    for (const el of document.querySelectorAll('.bf-page *')) {
+      if (el.closest('.bf-tw') && !el.matches('.bf-tw')) continue // a wide table scrolls inside its wrapper
+      const r = el.getBoundingClientRect()
+      if (r.width && r.right > sc.right + 1) over.push(`${el.tagName.toLowerCase()}.${el.className}`.slice(0, 40))
+    }
+    return { page: document.documentElement.scrollWidth <= innerWidth, n: over.length, over: over.slice(0, 4) }
+  })
+  check('390 px Platinum: nothing runs past the scroll area', fit4.page && fit4.n === 0, json(fit4))
+  await page.screenshot({ path: shot('s3-platinum-390-light') })
+  await page.evaluate(() => (document.documentElement.dataset.theme = 'dark'))
+  await page.screenshot({ path: shot('s3-platinum-390-dark') })
+  await page.evaluate(() => (document.documentElement.dataset.theme = 'light'))
+  await page.setViewportSize({ width: 1440, height: 1000 })
+
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.waitForSelector(TRIGGER, { timeout: 180000 })
+  await openTracker(page)
+  await page.waitForSelector(ROOT_SEL)
+  await pickGame('platinum')
+  await page.waitForSelector('[data-testid="tracker-gen4"]')
+  s4 = await g4()
+  const t4 = s4.rows.find((r) => r.id === 'tower')
+  check('after a reload: Tower streak 21, best 21, Silver held, next Palmer at 49; Castle Gold held', t4.streak === '21' && t4.best === '21' && t4.silver === 'true' && t4.next.startsWith('Palmer at battle 49') && s4.rows.find((r) => r.id === 'castle').gold === 'true', json(t4))
+
+  await pickGame('heartgold-soulsilver')
+  await page.waitForSelector('[data-testid="tracker-gen4"]')
+  s4 = await g4()
+  check('HeartGold/SoulSilver: its own tracker (Tower streak 0: Platinum\'s is separate) and the "reuses Platinum, unconfirmed" flag', s4.status === 'ready' && s4.scope === 'HeartGold and SoulSilver · Gen 4' && s4.rows.find((r) => r.id === 'tower').streak === '0' && /rules are Platinum’s/.test(s4.flag ?? '') && /unconfirmed/.test(s4.flag ?? ''), json({ ...s4, rows: undefined }))
+  await page.screenshot({ path: shot('s3-hgss-light') })
+  await page.evaluate(() => (document.documentElement.dataset.theme = 'dark'))
+  await page.screenshot({ path: shot('s3-hgss-dark') })
+  await page.evaluate(() => (document.documentElement.dataset.theme = 'light'))
+  const row4 = await page.$$eval('[data-testid="frontier-game-row"] button', (bs) => bs.map((b) => b.dataset.testid.replace('frontier-game-row-', '')))
+  check('Gen 4 tracker: the game row offers Platinum and HeartGold/SoulSilver only (no Diamond/Pearl)', JSON.stringify(row4) === '["platinum","heartgold-soulsilver"]', json(row4))
+
+  await selectGeneration(page, 3)
+  await openTracker(page)
+  await page.waitForSelector(ROOT_SEL)
+  await pickGame('firered-leafgreen')
+  s4 = await g4()
+  check('FireRed/LeafGreen: a notice pointing to Trainer Hill & Tower', s4.status === 'not-in-game' && s4.notice === 'FireRed and LeafGreen have no Battle Frontier. Log Trainer Tower climbs under Trainer Hill & Tower.', json(s4))
+  await page.screenshot({ path: shot('s3-frlg-notice-light') })
+  await page.evaluate(() => (document.documentElement.dataset.theme = 'dark'))
+  await page.screenshot({ path: shot('s3-frlg-notice-dark') })
+  await page.evaluate(() => (document.documentElement.dataset.theme = 'light'))
+  const row3 = await page.$$eval('[data-testid="frontier-game-row"] button', (bs) => bs.map((b) => b.dataset.testid.replace('frontier-game-row-', '')))
+  check('Gen 3 tracker: the game row offers Emerald and FireRed/LeafGreen only (no Ruby/Sapphire)', JSON.stringify(row3) === '["emerald","firered-leafgreen"]', json(row3))
+  await pickGame('emerald')
+  await ready(page)
+  const emeraldRuns = await page.$$eval('[data-testid="tracker-runs"] tr[data-run-id]', (rows) => rows.map((r) => r.dataset.runId).sort())
+  const storedRuns = await page.evaluate(() => (JSON.parse(localStorage.getItem('pokeapp:frontier-tracker:v1') ?? '{}').runs ?? []).map((r) => r.id).sort())
+  check('Emerald: the existing tracker, one row per stored run (same ids)', emeraldRuns.length > 0 && JSON.stringify(emeraldRuns) === JSON.stringify(storedRuns), `${emeraldRuns.length} rows, ${storedRuns.length} runs`)
+
+  // ---------------------------------------------------------------- the Pike
+  hr('B14. THE BATTLE PIKE: door, then what was behind it; refusals, Lucy, edit, reload, the odds tool, export -> import, insights')
+  await page.click('[data-testid="tracker-all-runs"]').catch(() => {})
+  await page.waitForSelector('[data-testid="tracker-new-run"]')
+  await page.click('[data-testid="tracker-new-run"]')
+  await page.waitForSelector('[data-layout="new-run-form"]')
+  await page.selectOption('[data-testid="new-run-facility"]', 'pike')
+  await page.click('[data-testid="tracker-start-run"]')
+  await page.waitForSelector('[data-testid="pike-add"]')
+  const pikeId = (await readDoc()).runs.filter((r) => r.facility === 'pike').at(-1).id
+  const ptap = (id) => page.click(`[data-testid="${id}"]`)
+  const pressed = (id) => page.$eval(`[data-testid="${id}"]`, (e) => e.getAttribute('aria-pressed'))
+  const hallN = () => appText(page, '[data-testid="pike-hallway-n"]').then(norm)
+  const pikeRows = async () => (await readDoc()).battles.filter((b) => b.runId === pikeId)
+  const nextHallway = async () => {
+    const before = await hallN()
+    await ptap('pike-next')
+    await page.waitForFunction((b) => document.querySelector('[data-testid="pike-hallway-n"]')?.textContent !== b, before)
+  }
+  const pikeRegions = new Set()
+  const collectPike = async () => (await appRegions(page)).forEach((r) => pikeRegions.add(r))
+  check('a Pike run opens on its hallway, not the battle row: hallway 1, "Challenge 1 · door 1 of 7 · room 2"', (await page.$('[data-testid="log-add"]')) == null && (await hallN()) === '1' && /^Challenge 1 · door 1 of 7 · room 2 /.test(norm(await appText(page, '[data-testid="pike-hallway-label"]'))), norm(await appText(page, '[data-testid="pike-hallway-label"]')))
+  check('the hallway asks only the door, then the room and what happened in it: no party, hint or note fields', (await page.$('[data-testid^="pike-alive-"], [data-testid^="pike-hint-"], [data-testid="pike-note"], [data-layout="pike-party"], [data-layout="pike-hint"]')) == null && (await page.$('[data-testid="pike-door-1"]')) != null)
+
+  // Hallway 1: a heal room is refused (each challenge starts with healing rooms off); then a Single battle.
+  await ptap('pike-door-1')
+  check('door chosen: each room shows the odds tool\'s chance behind it (no hint, fresh party: Single 24.4%, Full heal –)', norm(await appText(page, '[data-testid="pike-room-single"]')) === 'Single battle 24.4%' && norm(await appText(page, '[data-testid="pike-room-heal-full"]')) === 'Full heal –', norm(await appText(page, '[data-testid="pike-room-single"]')))
+  await ptap('pike-room-heal-full')
+  await ptap('pike-next')
+  const p1 = norm(await page.waitForSelector('[data-testid="pike-problem"]').then((e) => e.textContent()))
+  check('refused: a heal room in the challenge\'s first hallway; nothing logged, still hallway 1', p1 === 'A challenge’s first hallway never holds a healing room: each challenge starts with healing rooms off.' && (await hallN()) === '1' && (await pikeRows()).length === 0, p1)
+  await collectPike()
+  await page.screenshot({ path: shot('pike-refused-light') })
+  await ptap('pike-room-single')
+  check('a Single trainer: "Not seen" checkboxes on the 2nd and 3rd Pokémon only (the first is always seen)', (await page.$('[data-testid="pike-mon-0-0-not-seen"]')) == null && (await page.$('[data-testid="pike-mon-0-1-not-seen"]')) != null && (await page.$('[data-testid="pike-mon-0-2-not-seen"]')) != null)
+  await page.click('[data-testid="pike-mon-0-0"]')
+  await page.keyboard.type('geng')
+  await page.waitForSelector('[data-testid="pike-mon-0-0-list"]')
+  check('the trainer\'s picker offers no "Unknown": not seen is the checkbox', (await page.$$('[data-testid="pike-mon-0-0-list"] li[data-species-id="unknown"]')).length === 0)
+  await page.click(`[data-testid="pike-mon-0-0-list"] li[data-species-id="${sp('gengar')}"]`)
+  await ptap('pike-mon-0-1-not-seen')
+  const seen23 = async () => [await pressed('pike-mon-0-1-not-seen'), await pressed('pike-mon-0-2-not-seen'), await page.$eval('[data-testid="pike-mon-0-1"]', (e) => e.disabled), await page.$eval('[data-testid="pike-mon-0-2"]', (e) => e.disabled)]
+  check('ticking the 2nd ticks the 3rd (not seeing one means not seeing the next); both pickers disabled', json(await seen23()) === '["true","true",true,true]', json(await seen23()))
+  await ptap('pike-mon-0-2-not-seen')
+  check('unticking the 3rd (it was seen) unticks the 2nd', json(await seen23()) === '["false","false",false,false]', json(await seen23()))
+  await pickSpecies('pike-mon-0-1', 'swam', sp('swampert'))
+  await ptap('pike-mon-0-2-not-seen')
+  await collectPike()
+  await page.screenshot({ path: shot('pike-open-light') })
+  const o1 = (await readDoc()).runs.find((r) => r.id === pikeId).openHallway
+  check('every tap saves the open hallway on the run: room 2, door 1, Single, Gengar / Swampert / not seen; no party stored', o1?.n === 2 && o1.draft.door === 1 && o1.draft.room === 'single' && o1.draft.party == null && json(o1.draft.trainers[0].mons.map((m) => m.species)) === json([sp('gengar'), sp('swampert'), null]), json(o1))
+  await reopen(pikeId)
+  await page.waitForSelector('[data-testid="pike-add"]')
+  check('after a reload the open hallway is as it was left', (await pressed('pike-room-single')) === 'true' && (await pressed('pike-door-1')) === 'true' && (await page.$eval('[data-testid="pike-mon-0-0"]', (e) => e.value)) === 'Gengar' && (await pressed('pike-mon-0-2-not-seen')) === 'true')
+  await nextHallway()
+  check('Next hallway logs room 2 (door 1, Single battle, two sprites and "1 not seen", Cleared) and opens hallway 2', (await hallN()) === '2' && norm(await appText(page, '[data-testid="hallway-2-room"]')) === 'Single battle' && (await page.$$eval('[data-testid="hallway-2-detail"] img.bf-sprite', (e) => e.length)) === 2 && /1 not seen/.test(norm(await appText(page, '[data-testid="hallway-2-detail"]'))))
+
+  // Hallway 2: a full heal. Hallway 3: the wild room.
+  await ptap('pike-door-2')
+  await ptap('pike-room-heal-full')
+  await nextHallway()
+  await ptap('pike-door-1')
+  await ptap('pike-room-wild')
+  await ptap(`pike-wild-${sp('seviper')}`)
+  await ptap(`pike-wild-${sp('milotic')}`)
+  check('the wild room offers its table\'s three species for the streak (Seviper, Milotic, Dusclops)', json(await page.$$eval('[data-layout="pike-wild-picks"] [data-testid^="pike-wild-"]', (b) => b.map((x) => Number(x.dataset.testid.split('-').at(-1))))) === json([sp('seviper'), sp('milotic'), sp('dusclops')]))
+  await collectPike()
+  await nextHallway()
+
+  // Hallway 4: the status room offers 0-2 hit at door choice 4 (statusTargets).
+  await ptap('pike-door-3')
+  await ptap('pike-room-status')
+  await ptap('pike-status-paralysis')
+  check('status room at door choice 4: hit choices 0-2 (two targets)', json(await page.$$eval('[data-testid^="pike-hit-"]', (b) => b.map((x) => x.dataset.testid))) === '["pike-hit-0","pike-hit-1","pike-hit-2"]')
+  await ptap('pike-hit-2')
+  await nextHallway()
+
+  // Hallways 5-13: a person behind door 1 each time; room 14 completes challenge 1.
+  await ptap('pike-door-1')
+  await ptap('pike-room-double')
+  check('a Double: two pickers, no "Not seen" (both Pokémon always come out)', (await page.$$('[data-testid^="pike-mon-"][data-testid$="-not-seen"]')).length === 0 && (await page.$$('[data-layout="pike-trainer-mons"] input')).length === 2)
+  for (let k = 5; k <= 13; k++) {
+    await ptap('pike-door-1')
+    await ptap('pike-room-npc')
+    await nextHallway()
+  }
+  const doc14 = await readDoc()
+  check('rooms 2 to 26 logged; challenge 1\'s BP line at room 14: "Pike run 1, challenge 1"', json((await pikeRows()).map((b) => b.n)) === json(Array.from({ length: 13 }, (_, i) => 2 * (i + 1))) && doc14.bp.ledger.some((l) => l.runId === pikeId && l.set === 1 && /^Pike run \d+, challenge 1$/.test(l.reason)))
+
+  // Hallway 14: Lucy (Silver), from the loader.
+  const lucySilver = fd.brains().find((b) => b.facility === 'pike').teams.silver.map((m) => m.species_id)
+  check('hallway 14 is Lucy\'s: no room to choose, "(Silver)"', (await page.$('[data-testid="pike-room-single"]')) == null && /Lucy waits behind every door \(Silver\)/.test(norm(await appText(page, '[data-testid="pike-lucy"]'))))
+  await ptap('pike-door-2')
+  await ptap('pike-healed-1')
+  for (const [i, id] of lucySilver.entries()) await pickSpecies(`pike-lucy-${i}`, api.getSpecies(id).name.slice(0, 4), id)
+  await collectPike()
+  await page.screenshot({ path: shot('pike-lucy-light') })
+  await nextHallway()
+  const lucyRow = await pikeRows().then((r) => r.find((b) => b.n === 28))
+  check('Lucy won: room 28 holds her room, door 2, 1 healed, her three; the log shows her row as Won', lucyRow?.pike?.room === 'brain' && lucyRow.pike.door === 2 && lucyRow.pike.healed === 1 && json(lucyRow.opponents) === json(lucySilver) && norm(await page.$eval('tr[data-battle-n="28"]', (t) => t.lastElementChild.previousElementSibling.textContent)) === 'Won')
+  check('the run head counts rooms: 28 cleared, 2 challenges, Silver held', /28 rooms cleared \(2 challenges\) · symbols: Silver/.test(norm(await appText(page, '[data-testid="run-facts"]'))), norm(await appText(page, '[data-testid="run-facts"]')))
+  check('the run\'s totals: battles 2 won 0 lost, Seviper and Milotic met, Paralysis 2 hits', norm(await appText(page, '[data-testid="pike-totals-wl"]')) === 'Battles: 2 won, 0 lost' && (await page.$$eval('[data-testid="pike-totals-wild"] tr', (r) => r.length)) === 2 && json(await page.$$eval('[data-testid="pike-totals-status"] td', (t) => t.map((x) => x.textContent.trim()))) === '["Paralysis","2"]')
+
+  // Edit: hallway 2 (room 4) was a person, not a full heal; an impossible edit is refused.
+  await ptap('hallway-4-edit')
+  await page.waitForSelector('[data-testid="hallway-4-editor"]')
+  await ptap('hallway-4-room-npc')
+  await collectPike()
+  await page.screenshot({ path: shot('pike-edit-light') })
+  await ptap('hallway-4-save')
+  await page.waitForSelector('[data-testid="hallway-4-editor"]', { state: 'detached' })
+  check('edit saved: room 4 is now "A person, no battle"', norm(await appText(page, '[data-testid="hallway-4-room"]')) === 'A person, no battle' && (await pikeRows()).find((b) => b.n === 4).pike.room === 'npc')
+  const beforeBad = await page.evaluate(() => localStorage.getItem('pokeapp:frontier-tracker:v1'))
+  await ptap('hallway-2-edit')
+  await ptap('hallway-2-room-heal-part')
+  await ptap('hallway-2-healed-1')
+  await ptap('hallway-2-save')
+  const p3 = norm(await page.waitForSelector('[data-testid="hallway-2-problem"]').then((e) => e.textContent()))
+  check('an impossible edit (a heal room in hallway 1) is refused, nothing written', p3 === 'A challenge’s first hallway never holds a healing room: each challenge starts with healing rooms off.' && (await page.evaluate(() => localStorage.getItem('pokeapp:frontier-tracker:v1'))) === beforeBad, p3)
+  await ptap('hallway-2-cancel')
+
+  // The odds tool, opened on the open hallway (room 30: challenge 3, door 1: a fresh party).
+  await ptap('pike-odds-link')
+  await page.waitForSelector('[data-testid="pike-streak"]')
+  const tool = await page.evaluate(() => Object.fromEntries(['pike-streak', 'pike-healing', 'pike-symbols', 'pike-slot-1', 'pike-slot-2', 'pike-slot-3'].map((t) => [t, document.querySelector(`[data-testid="${t}"]`).value])))
+  check('Room odds for this hallway opens tool #24 prefilled: streak 28, healing off, Silver held, three healthy (a challenge\'s first door)', json(tool) === json({ 'pike-streak': '28', 'pike-healing': 'off', 'pike-symbols': '1', 'pike-slot-1': 'healthy', 'pike-slot-2': 'healthy', 'pike-slot-3': 'healthy' }), json(tool))
+  await page.screenshot({ path: shot('pike-odds-prefilled') })
+  await page.goBack()
+  await openTracker(page)
+  await ready(page)
+
+  // Home: the Pike's insights next to the odds, the numbers the model gives.
+  await page.click('[data-testid="tracker-all-runs"]').catch(() => {})
+  await page.waitForSelector('[data-testid="insight-pike"]')
+  const kDoc = M.normaliseTracker(await readDoc())
+  const kIns = api.pike.pikeInsights(M.deriveTracker(kDoc, fd))
+  const kPct = (x) => `${Math.round((x / kIns.hallways) * 1000) / 10}%`
+  const insRows = await page.$$eval('[data-testid="insight-pike-rooms"] tbody tr', (rows) => rows.map((r) => [r.dataset.room, ...[...r.children].slice(1).map((c) => c.textContent.trim())]))
+  check('home: rooms found over 13 hallways (Lucy left out), each row its count, observed and expected share, as the model computes', kIns.hallways === 13 && insRows.length === 8 && json(insRows) === json(kIns.rooms.map((r) => [r.room, String(r.observed), kPct(r.observed), kPct(r.expected)])), json(insRows))
+  check('...and no hinted-door table (no hint is asked)', (await page.$('[data-testid="insight-pike-hinted"]')) == null)
+  await collectPike()
+  await full('pike-home-light')
+  await page.locator('[data-testid="insight-pike"]').screenshot({ path: shot('pike-insights-light') })
+
+  // Export -> import through the account menu, then the run is all there.
+  const pStored = await page.evaluate(() => localStorage.getItem('pokeapp:frontier-tracker:v1'))
+  await page.click('[data-testid="account-toggle"]')
+  const [pdl] = await Promise.all([page.waitForEvent('download'), page.click('[data-testid="documents-export"]')])
+  const pExport = join(tmpdir(), `bf-pike-export-${process.pid}.json`)
+  await pdl.saveAs(pExport)
+  check('the export is version 3 and holds the hallways', JSON.parse(readFileSync(pExport, 'utf8')).documents['frontier-tracker'].version === 3 && JSON.parse(readFileSync(pExport, 'utf8')).documents['frontier-tracker'].data.battles.filter((b) => b.pike).length === 14)
+  await page.evaluate(() => localStorage.removeItem('pokeapp:frontier-tracker:v1'))
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.waitForSelector(TRIGGER, { timeout: 180000 })
+  await selectGeneration(page, 3)
+  await openTracker(page)
+  await ready(page)
+  await page.click('[data-testid="account-toggle"]')
+  await page.setInputFiles('[data-testid="documents-file"]', pExport)
+  await page.waitForSelector('[data-testid="documents-report"]')
+  await page.click('[data-testid="account-toggle"]')
+  rmSync(pExport, { force: true })
+  check('export -> import restores the identical document, hallways and the open one included', (await page.evaluate(() => localStorage.getItem('pokeapp:frontier-tracker:v1'))) === pStored)
+  await page.click(`[data-testid="tracker-run-${pikeId}"]`)
+  await page.waitForSelector('[data-testid="pike-add"]')
+  check('...the run reopens on hallway 15 with its 14 logged rows', (await hallN()) === '15' && (await page.$$eval('[data-testid="run-log"] tbody tr[data-battle-n]', (r) => r.length)) === 14)
+  await collectPike()
+  await full('pike-log-light')
+  const wantPike = ['pike-add', 'pike-head', 'pike-door', 'pike-room', 'pike-detail', 'pike-actions', 'pike-problem', 'pike-wild-picks', 'pike-trainer-mons', 'pike-lucy-team', 'hallway-edit', 'run-log', 'run-totals', 'pike-totals', 'insight-pike', 'insight-pike-rooms']
+  const missingPike = wantPike.filter((r) => !pikeRegions.has(r))
+  check('every Pike region is named for ?layout=1', missingPike.length === 0, missingPike.join(', '))
+  check('the Pike panel sits in the tracker\'s ScrollArea', await page.$eval('[data-testid="pike-add"]', (e) => !!e.closest('[data-testid="frontier-scroll-area"]')))
+
   // ---------------------------------------------------------------- themes
   hr('B10. BOTH THEMES: tokens only, accent within 2, no badge, no shadow')
   const setTheme = (t) => page.evaluate((t) => (document.documentElement.dataset.theme = t), t)
@@ -1072,6 +1572,14 @@ try {
       }],
       ['pyramid-log', async () => (await page.click('[data-testid="tracker-all-runs"]'), page.click(`[data-testid="tracker-run-${pyrId}"]`))],
       ['pyramid-brain', async () => (await page.click('[data-testid="tracker-all-runs"]'), page.click('[data-testid="tracker-run-pyr-70"]'))],
+      ['pike-log', async () => (await page.click('[data-testid="tracker-all-runs"]'), page.click(`[data-testid="tracker-run-${pikeId}"]`))],
+      ['pike-home', async () => page.click('[data-testid="tracker-all-runs"]')],
+      ['pike-open', async () => {
+        await page.click(`[data-testid="tracker-run-${pikeId}"]`)
+        await page.click('[data-testid="pike-door-1"]')
+        await page.click('[data-testid="pike-room-status"]')
+        await page.click('[data-testid="pike-status-toxic"]')
+      }],
       ['pyramid-open', async () => {
         await page.click('[data-testid="tracker-all-runs"]')
         await page.click('[data-testid="tracker-run-pyr-20"]')
@@ -1100,7 +1608,8 @@ try {
         return { text: getComputedStyle(document.querySelector('.bf')).color, token: probe('--color-text-default'), muted: getComputedStyle(document.querySelector('.bf-cap')).color, mutedToken: probe('--color-text-muted') }
       })
       check(`[${theme}] ${name}: text and muted text are the theme's tokens`, colours.text === colours.token && colours.muted === colours.mutedToken, json(colours))
-      if (theme === 'dark' || name === 'logging' || name.startsWith('pyramid')) await page.screenshot({ path: shot(`${name}-${theme}`) })
+      if (theme === 'dark' || name === 'logging' || name.startsWith('pyramid') || name.startsWith('pike')) await page.screenshot({ path: shot(`${name}-${theme}`) })
+      if (name === 'pike-home') await page.locator('[data-testid="insight-pike"]').screenshot({ path: shot(`pike-insights-${theme}`) })
       if (name === 'logging') await page.keyboard.press('Escape')
     }
   }
@@ -1109,7 +1618,7 @@ try {
   // ---------------------------------------------------------------- narrow
   hr('B11. NARROW (390 px): nothing clips (phone layout stays parked)')
   await page.setViewportSize({ width: 390, height: 844 })
-  for (const [name, testId] of [['home', null], ['dome', 'tracker-run-imp-dome-1'], ['factory5', 'tracker-run-imp-factory-5'], ['pyramid-log', `tracker-run-${pyrId}`], ['pyramid-open', 'tracker-run-pyr-20']]) {
+  for (const [name, testId] of [['home', null], ['dome', 'tracker-run-imp-dome-1'], ['factory5', 'tracker-run-imp-factory-5'], ['pyramid-log', `tracker-run-${pyrId}`], ['pyramid-open', 'tracker-run-pyr-20'], ['pike', `tracker-run-${pikeId}`]]) {
     await page.click('[data-testid="tracker-all-runs"]').catch(() => {})
     if (testId) await page.click(`[data-testid="${testId}"]`)
     await page.waitForTimeout(250)
@@ -1125,6 +1634,11 @@ try {
     })
     check(`390 px ${name}: no region runs past the scroll area`, fit.page && fit.n === 0, json(fit))
     await page.screenshot({ path: shot(`narrow-${name}`) })
+    if (name === 'pike') {
+      await page.evaluate(() => (document.documentElement.dataset.theme = 'dark'))
+      await page.screenshot({ path: shot('narrow-pike-dark') })
+      await page.evaluate(() => (document.documentElement.dataset.theme = 'light'))
+    }
   }
   await page.setViewportSize({ width: 1440, height: 1000 })
 

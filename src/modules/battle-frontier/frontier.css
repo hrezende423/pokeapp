@@ -81,8 +81,24 @@
   padding: var(--space-8) 0;
   color: var(--color-text-muted);
 }
-.bf-page > :not(.bf-head):not(.bf-notice) {
+.bf-page > :not(.bf-head):not(.bf-notice):not(.bf-game) {
   grid-area: body;
+}
+/* The game row (inside the app's generation; see reference/games.ts). */
+.bf-game {
+  grid-area: game;
+}
+/* Only a page that shows the row gets its track: an empty one would still take a gap. */
+.bf-page:has(> .bf-game) {
+  grid-template-areas: 'game' 'head' 'body';
+}
+/* The Challenge Tracker's screens own their page grid: the row sits above it. */
+.bf-game-out {
+  padding-top: var(--space-6);
+}
+/* A flag on the data's provenance: muted prose (no hairline: it sits in gapped grids). */
+.bf-flag {
+  color: var(--color-text-muted);
 }
 
 /* ------------------------------------------------------------ type */
@@ -340,10 +356,29 @@
     'tower dome'
     'factory palace'
     'arena pike'
-    'pyramid .'
+    'pyramid hill'
     'shared shared';
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-12) var(--space-8);
+}
+/* Platinum and HeartGold/SoulSilver: five facilities. */
+.bf-fac-grid-g4 {
+  grid-template-areas:
+    'flag flag'
+    'tower factory'
+    'hall castle'
+    'arcade .'
+    'shared shared';
+}
+/* FireRed/LeafGreen: the Trainer Tower alone. */
+.bf-fac-grid-one {
+  grid-template-areas: 'one .';
+}
+.panel .bf .bf-shared.bf-shared-g4 {
+  grid-template-areas:
+    'title title'
+    'symbols levels'
+    'banned banned';
 }
 .bf-fac {
   display: grid;
@@ -462,8 +497,17 @@
 /* Phone layout is parked: this only stacks the regions so nothing clips. */
 @container frontier (max-width: 900px) {
   .bf-fac-grid {
-    grid-template-areas: 'tower' 'dome' 'factory' 'palace' 'arena' 'pike' 'pyramid' 'shared';
+    grid-template-areas: 'tower' 'dome' 'factory' 'palace' 'arena' 'pike' 'pyramid' 'hill' 'shared';
     grid-template-columns: minmax(0, 1fr);
+  }
+  .bf-fac-grid-g4 {
+    grid-template-areas: 'flag' 'tower' 'factory' 'hall' 'castle' 'arcade' 'shared';
+  }
+  .bf-fac-grid-one {
+    grid-template-areas: 'one';
+  }
+  .panel .bf .bf-shared.bf-shared-g4 {
+    grid-template-areas: 'title' 'symbols' 'levels' 'banned';
   }
   .panel .bf .bf-shared {
     grid-template-areas: 'title' 'symbols' 'levels' 'banned' 'bprules' 'shop';
@@ -490,5 +534,84 @@
     grid-template-areas: 'a' 'b' 'c' 'd' 'e' 'f';
     grid-template-columns: minmax(0, 1fr);
     row-gap: var(--space-4);
+  }
+}
+
+/* ------------------------------------------------------------ Trainer Hill & Tower */
+
+/* The rules beside your record; then one mode: its views, its log, its floors. */
+.bf-speed {
+  display: grid;
+  grid-template-areas:
+    'facts record'
+    'modes modes';
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-12) var(--space-8);
+  min-width: 0;
+}
+.bf-speed > *,
+.bf-speed-mode > *,
+.bf-speed-log > *,
+.bf-speed-floors > *,
+.bf-speed-floor > *,
+.bf-speed-trainer > * {
+  min-width: 0;
+}
+.bf-speed-record {
+  display: grid;
+  align-content: start;
+}
+.bf-speed-mode {
+  grid-template-areas: 'views' 'log' 'floors';
+  row-gap: var(--space-8);
+}
+.bf-speed-log {
+  display: grid;
+  row-gap: var(--space-4);
+}
+.bf-speed-form {
+  display: grid;
+  grid-template-areas:
+    'floors time date act'
+    'msg msg msg msg';
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  column-gap: var(--space-6);
+  row-gap: var(--space-2);
+  align-items: end;
+}
+.bf-speed-form > * {
+  min-width: 0;
+}
+.bf-speed-floors {
+  display: grid;
+  row-gap: var(--space-8);
+}
+.bf-speed-floor {
+  display: grid;
+  row-gap: var(--space-4);
+}
+.bf-speed-trainer {
+  display: grid;
+  row-gap: var(--space-1);
+}
+.bf-speed-trainer-head {
+  display: grid;
+  grid-template-areas: 'name link';
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--space-4);
+  align-items: baseline;
+}
+.bf-speed-trainer-head .bf-link {
+  justify-self: start;
+}
+
+@container frontier (max-width: 900px) {
+  .bf-speed {
+    grid-template-areas: 'facts' 'record' 'modes';
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bf-speed-form {
+    grid-template-areas: 'floors' 'time' 'date' 'act' 'msg';
+    grid-template-columns: minmax(0, 1fr);
   }
 }
