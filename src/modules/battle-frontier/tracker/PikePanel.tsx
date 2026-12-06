@@ -1,25 +1,25 @@
 import { IconChevronDown, IconChevronRight, IconX } from '@tabler/icons-react'
 import { Fragment, useState, type ReactNode } from 'react'
 import { useNav } from '../../nav/navContext'
-import { HINTS, ROOMS, type PikeHint, type PikeRoom, type PikeStatus } from '../../tools/pike/pikeMath'
+import { ROOMS, statusTargets, type PikeRoom, type PikeStatus } from '../../tools/pike/pikeMath'
 import { setPikePrefill } from '../../tools/pike/pikeHandoff'
 import type { BrainAppearance, FrontierData, FrontierTrainer } from '../data'
 import { speciesName } from '../names'
 import { Joined, MonCell, MonSprite, Muted, Num } from '../parts'
-import { SetSelect, SpeciesPicker } from './LogAdd'
+import { SetSelect, SpeciesPicker, SymbolToggle } from './LogAdd'
 import { BrainCell, Opponents } from './LogParts'
 import {
   brainAt,
   endRun,
   floorPoolArgs,
   newId,
+  pikeDoorChoice,
   today,
   type Battle,
   type OpenHallway,
   type PikeDoor,
   type PikeHallway,
   type PikeMon,
-  type PikeParty,
   type PikeRoomFound,
   type PikeTrainer,
   type RunView,
@@ -38,7 +38,6 @@ import {
   partyAt,
   pikeInsights,
   pikeTotals,
-  setHint,
   setRoom,
 } from './pike'
 import { pikeWildPool } from './pikeData'
@@ -65,12 +64,6 @@ const ROOM_LABEL: Record<PikeRoomFound, string> = {
   hard: 'Hard battle',
   double: 'Double battle',
   brain: 'Lucy',
-}
-const HINT_LABEL: Record<PikeHint, string> = {
-  people: 'People',
-  whispering: 'Whispering',
-  nostalgia: 'Nostalgia',
-  pokemon: 'Pokémon',
 }
 const STATUS_LABEL: Record<PikeStatus, string> = {
   toxic: 'Toxic',
@@ -125,7 +118,7 @@ interface FormProps {
   data: FrontierData
   v: RunView
   n: number
-  /** The hallway so far, its party defaulted. */
+  /** The hallway so far. */
   h: Partial<PikeHallway>
   lucy: BrainAppearance | null
   onChange: (d: Partial<PikeHallway>) => void
@@ -135,67 +128,10 @@ interface FormProps {
 }
 
 function HallwayForm({ data, v, n, h, lucy, onChange, opponents, onOpponents, tid }: FormProps) {
-  const party = h.party as PikeParty
-  const setParty = (patch: Partial<PikeParty>) => {
-    const next = { ...party, ...patch }
-    if (next.statusCount > next.aliveCount) next.statusCount = next.aliveCount
-    onChange({ ...h, party: next })
-  }
-  // The chance behind the door taken, once the door (and the hint's door, with a hint) is known.
-  const odds = h.door && h.party && (!h.hint || h.hintDoor) ? expectedRoomOdds({ ...(h as PikeHallway), room: h.room ?? 'single' }) : null
+  // The chance behind the door taken: the odds tool's, at the party the game most likely left (partyAt).
+  const odds = h.door ? expectedRoomOdds(h as PikeHallway, h.party ?? partyAt(v.battles, n)) : null
   return (
     <>
-      <Step area="party" label="Party at this hallway: able to battle · with a status · healing rooms">
-        <span className="bf-pike-group" data-testid={`${tid}alive`}>
-          {[1, 2, 3].map((k) => (
-            <Choice key={k} on={party.aliveCount === k} testId={`${tid}alive-${k}`} title={`${k} able to battle`} onClick={() => setParty({ aliveCount: k })}>
-              {k} able
-            </Choice>
-          ))}
-        </span>
-        <span className="bf-pike-group" data-testid={`${tid}status-count`}>
-          {[0, 1, 2, 3].filter((k) => k <= party.aliveCount).map((k) => (
-            <Choice key={k} on={party.statusCount === k} testId={`${tid}status-count-${k}`} title={`${k} of them with a status`} onClick={() => setParty({ statusCount: k })}>
-              {k} with status
-            </Choice>
-          ))}
-        </span>
-        <span className="bf-pike-group" data-testid={`${tid}healing`}>
-          <Choice on={party.healingDisabled} testId={`${tid}healing-off`} title="The challenge's first hallway, or the party left the last room fully healed" onClick={() => setParty({ healingDisabled: true })}>
-            Healing off
-          </Choice>
-          <Choice on={!party.healingDisabled} testId={`${tid}healing-on`} title="Someone needs healing" onClick={() => setParty({ healingDisabled: false })}>
-            Healing on
-          </Choice>
-        </span>
-      </Step>
-      {lucy ? (
-        <p className="bf-pike-lucy" style={{ gridArea: 'hint' }} data-layout="pike-hint" data-testid={`${tid}lucy`}>
-          Lucy waits behind every door ({lucyWord(lucy)}): the hint lady only warns of her.
-        </p>
-      ) : (
-        <Step area="hint" label="Hint: what the lady said, and the door she named">
-          <span className="bf-pike-group">
-            {HINTS.map((x) => (
-              <Choice key={x} on={h.hint === x} testId={`${tid}hint-${x}`} onClick={() => onChange(setHint(h, x))}>
-                {HINT_LABEL[x]}
-              </Choice>
-            ))}
-            <Choice on={!h.hint} testId={`${tid}hint-none`} onClick={() => onChange(setHint(h, null))}>
-              No hint
-            </Choice>
-          </span>
-          {h.hint && (
-            <span className="bf-pike-group" data-testid={`${tid}hint-doors`}>
-              {DOORS.map((d) => (
-                <Choice key={d} on={h.hintDoor === d} testId={`${tid}hint-door-${d}`} onClick={() => onChange({ ...h, hintDoor: d })}>
-                  She named {d} · {DOOR_WORD[d]}
-                </Choice>
-              ))}
-            </span>
-          )}
-        </Step>
-      )}
       <Step area="door" label="Door taken">
         <span className="bf-pike-group">
           {DOORS.map((d) => (
@@ -205,7 +141,11 @@ function HallwayForm({ data, v, n, h, lucy, onChange, opponents, onOpponents, ti
           ))}
         </span>
       </Step>
-      {!lucy && (
+      {lucy ? (
+        <p className="bf-pike-lucy" style={{ gridArea: 'room' }} data-layout="pike-room" data-testid={`${tid}lucy`}>
+          Lucy waits behind every door ({lucyWord(lucy)}).
+        </p>
+      ) : (
         <Step area="room" label={odds ? 'Room found (the chance behind that door, from the odds tool)' : 'Room found'}>
           <span className="bf-pike-rooms">
             {ROOMS.map((r) => (
@@ -247,8 +187,9 @@ function RoomDetail({ data, v, n, h, lucy, onChange, opponents, onOpponents, tid
       </span>,
     )
   if (room === 'status') {
-    const party = h.party as PikeParty
-    const healthy = Math.max(0, party.aliveCount - party.statusCount)
+    // At most the door choice's targets (statusTargets), and the Pokémon free of a status when the party is known.
+    const targets = statusTargets(pikeDoorChoice(n))
+    const healthy = Math.min(targets, h.party ? Math.max(0, h.party.aliveCount - h.party.statusCount) : 3)
     const st = h.status
     return wrap(
       'Status: the attack, and how many it hit',
@@ -335,7 +276,7 @@ function RoomDetail({ data, v, n, h, lucy, onChange, opponents, onOpponents, tid
   // Single, Hard (one trainer, three Pokémon) or Double (two trainers, one each).
   const double = room === 'double'
   const shape = double ? [1, 1] : [3]
-  const trainers: PikeTrainer[] = h.trainers ?? shape.map((k) => ({ mons: Array.from({ length: k }, () => ({ species: null })) }))
+  const trainers: PikeTrainer[] = h.trainers ?? shape.map((k) => ({ mons: Array.from({ length: k }, () => ({})) }))
   const pool = data.trainerPoolForStreak(floorPoolArgs(v.run, n))
   const range = (pool.draws[room === 'hard' ? 1 : 0] ?? pool.draws[0]).idRange
   const inRange = data.trainers().filter((x) => x.id >= range.from && x.id <= range.to)
@@ -351,6 +292,31 @@ function RoomDetail({ data, v, n, h, lucy, onChange, opponents, onOpponents, tid
                 if (j !== mi) return m
                 const out: PikeMon = { ...m, ...patch }
                 if ('setIndex' in patch && patch.setIndex == null) delete out.setIndex
+                return out
+              }),
+            },
+      ),
+    })
+  /**
+   * "Not seen", on a Single or Hard trainer's 2nd and 3rd Pokémon only: the first
+   * always comes out, a Double's two always do. Not seeing one means not seeing
+   * the ones after it (the run ended first): ticking the 2nd ticks the 3rd, and
+   * unticking the 3rd (it was seen) unticks the 2nd.
+   */
+  const setNotSeen = (mi: number, on: boolean) =>
+    onChange({
+      ...h,
+      trainers: trainers.map((t, i) =>
+        i !== 0
+          ? t
+          : {
+              ...t,
+              mons: t.mons.map((m, j) => {
+                if (j === 0 || (on ? j < mi : j > mi)) return m
+                const out: PikeMon = { ...m }
+                if (on) out.species = null
+                else delete out.species
+                delete out.setIndex
                 return out
               }),
             },
@@ -372,15 +338,31 @@ function RoomDetail({ data, v, n, h, lucy, onChange, opponents, onOpponents, tid
     <div className="bf-pike-choices">
       <div className="bf-pike-mons" data-layout="pike-trainer-mons">
         {trainers.flatMap((t, ti) =>
-          t.mons.map((m, mi) => (
-            <SpeciesPicker
-              key={`${ti}-${mi}`}
-              label={double ? `Trainer ${ti + 1}’s Pokémon` : `Pokémon ${mi + 1}`}
-              value={m.species ?? undefined}
-              testId={`${tid}mon-${ti}-${mi}`}
-              onChange={(id) => setMon(ti, mi, { species: id })}
-            />
-          )),
+          t.mons.map((m, mi) => {
+            const notSeen = m.species === null
+            const picker = (
+              <SpeciesPicker
+                label={double ? `Trainer ${ti + 1}’s Pokémon` : `Pokémon ${mi + 1}`}
+                value={m.species ?? undefined}
+                allowUnknown={false}
+                disabled={notSeen}
+                testId={`${tid}mon-${ti}-${mi}`}
+                onChange={(id) => setMon(ti, mi, { species: id })}
+              />
+            )
+            if (double || mi === 0) return <Fragment key={`${ti}-${mi}`}>{picker}</Fragment>
+            return (
+              <div key={`${ti}-${mi}`} className="bf-pike-mon" data-layout="pike-trainer-mon">
+                {picker}
+                <SymbolToggle
+                  label="Not seen"
+                  on={notSeen}
+                  testId={`${tid}mon-${ti}-${mi}-not-seen`}
+                  onClick={() => setNotSeen(mi, !notSeen)}
+                />
+              </div>
+            )
+          }),
         )}
       </div>
       <span className="bf-cap">
@@ -432,7 +414,7 @@ export function PikeAdd({ data, v }: { data: FrontierData; v: RunView }) {
   const open = openHallwayOf(v.run, v.battles)
   const { n } = open
   const lucy = brainAt(data, v.run, n, v.symbolsAtEnd)
-  const h = hallwayOf(open, v.battles, !!lucy)
+  const h = hallwayOf(open, !!lucy)
   const [problem, setProblem] = useState<string | null>(null)
   const [retiring, setRetiring] = useState(false)
   const save = (fn: (o: OpenHallway) => OpenHallway) => {
@@ -449,7 +431,7 @@ export function PikeAdd({ data, v }: { data: FrontierData; v: RunView }) {
     setProblem(refused)
   }
   const losable = h.room != null && LOSABLE.includes(h.room)
-  const areas = ['head', 'party', 'hint', 'door', ...(lucy ? [] : ['room']), ...(h.room ? ['detail'] : []), ...(problem ? ['problem'] : []), 'actions']
+  const areas = ['head', 'door', 'room', ...(h.room ? ['detail'] : []), ...(problem ? ['problem'] : []), 'actions']
   return (
     <div className="bf-pike bf-pyr-open" style={{ gridTemplateAreas: areas.map((a) => `'${a}'`).join(' ') }} data-layout="pike-add" data-testid="pike-add">
       <header className="bf-pyr-head bf-pyr-head-next" style={{ gridArea: 'head' }} data-layout="pike-head">
@@ -497,24 +479,6 @@ export function PikeAdd({ data, v }: { data: FrontierData; v: RunView }) {
         </p>
       )}
       <div className="bf-pyr-actions bf-pike-actions" style={{ gridArea: 'actions' }} data-layout="pike-actions">
-        <label className="bf-field" style={{ gridArea: 'note' }}>
-          <span className="bf-cap">Hallway note (optional)</span>
-          <input
-            className="bf-uf"
-            placeholder="Anything worth remembering about this hallway"
-            data-testid="pike-note"
-            value={open.note ?? ''}
-            onChange={(e) => {
-              const text = e.target.value
-              save((o) => {
-                const next = { ...o }
-                if (text) next.note = text
-                else delete next.note
-                return next
-              })
-            }}
-          />
-        </label>
         <span className="bf-actions bf-pike-end" style={{ gridArea: 'retire' }}>
           {losable && (
             <button type="button" className="bf-ghost" title="The run ends in this room" data-testid="pike-lost" onClick={() => close('L')}>
@@ -548,12 +512,16 @@ function Detail({ b }: { b: Battle }) {
         <Opponents ids={b.opponents} /> <Muted>· {h.healed ?? 0} healed before her</Muted>
       </span>
     )
-  if (h.trainers)
+  if (h.trainers) {
+    const mons = h.trainers.flatMap((t) => t.mons)
+    const unseen = mons.filter((m) => m.species === null).length
     return (
       <span className="bf-pike-met">
-        {h.trainers.flatMap((t, ti) => t.mons.map((m, mi) => <MonCell key={`${ti}-${mi}`} speciesId={m.species ?? undefined} />))}
+        {mons.map((m, i) => (m.species != null ? <MonCell key={i} speciesId={m.species} /> : null))}
+        {unseen > 0 && <Muted>{unseen} not seen</Muted>}
       </span>
     )
+  }
   if (h.room === 'wild')
     return h.wild?.length ? (
       <span className="bf-pike-met">
@@ -569,11 +537,10 @@ function Detail({ b }: { b: Battle }) {
   return <Muted>—</Muted>
 }
 
-const hintText = (h: PikeHallway | undefined) => (h?.hint ? `${HINT_LABEL[h.hint]} → ${h.hintDoor}` : h?.room === 'brain' ? 'Lucy' : '—')
 
 export function PikeLog({ data, v }: { data: FrontierData; v: RunView }) {
   const [editing, setEditing] = useState<string | null>(null)
-  const cols = 8
+  const cols = 7
   const row = (b: Battle) => {
     const h = b.pike
     const brain = v.brains.get(b.id)
@@ -582,7 +549,6 @@ export function PikeLog({ data, v }: { data: FrontierData; v: RunView }) {
         <tr data-battle-n={b.n}>
           <td className="bf-r bf-mono">{b.n}</td>
           <td className="bf-nw">{hallwayLabel(b.n)}</td>
-          <td className="bf-nw" data-testid={`hallway-${b.n}-hint`}>{hintText(h)}</td>
           <td className="bf-r bf-mono">{h?.door ?? '—'}</td>
           <td className="bf-nw" data-testid={`hallway-${b.n}-room`}>
             {brain ? <BrainCell data={data} facility="pike" b={brain} opponents={b.opponents} /> : h ? ROOM_LABEL[h.room] : '—'}
@@ -619,7 +585,6 @@ export function PikeLog({ data, v }: { data: FrontierData; v: RunView }) {
             <tr>
               <th className="bf-r">Room</th>
               <th>Hallway</th>
-              <th>Hint</th>
               <th className="bf-r">Door</th>
               <th>Found</th>
               <th>What happened</th>
@@ -640,15 +605,14 @@ export function PikeLog({ data, v }: { data: FrontierData; v: RunView }) {
 function HallwayEditor({ data, v, b, h, onDone }: { data: FrontierData; v: RunView; b: Battle; h: PikeHallway; onDone: () => void }) {
   const [draft, setDraft] = useState<Partial<PikeHallway>>(h)
   const [opponents, setOpponents] = useState<(number | null)[]>(b.opponents)
-  const [note, setNote] = useState(b.note ?? '')
   const [problem, setProblem] = useState<string | null>(null)
   const lucy = v.brains.get(b.id) ?? null
   const tid = `hallway-${b.n}-`
-  const areas = ['head', 'party', 'hint', 'door', ...(lucy ? [] : ['room']), ...(draft.room ? ['detail'] : []), ...(problem ? ['problem'] : []), 'actions']
+  const areas = ['head', 'door', 'room', ...(draft.room ? ['detail'] : []), ...(problem ? ['problem'] : []), 'actions']
   const save = () => {
     let refused: string | null = null
     trackerDocument.update((d) => {
-      const out = editLoggedHallway(d, data, b.id, draft as PikeHallway, { opponents: lucy ? opponents : undefined, note })
+      const out = editLoggedHallway(d, data, b.id, draft as PikeHallway, { opponents: lucy ? opponents : undefined })
       refused = out.problem
       return out.doc
     })
@@ -668,10 +632,6 @@ function HallwayEditor({ data, v, b, h, onDone }: { data: FrontierData; v: RunVi
         </p>
       )}
       <div className="bf-pyr-actions bf-pike-actions" style={{ gridArea: 'actions' }} data-layout="pike-actions">
-        <label className="bf-field" style={{ gridArea: 'note' }}>
-          <span className="bf-cap">Hallway note (optional)</span>
-          <input className="bf-uf" data-testid={`${tid}note`} value={note} onChange={(e) => setNote(e.target.value)} />
-        </label>
         <span className="bf-actions bf-pike-end" style={{ gridArea: 'retire' }}>
           <button type="button" className="bf-ghost" data-testid={`${tid}save`} onClick={save}>
             Save
@@ -780,8 +740,6 @@ function PikeRunTotals({ v }: { v: RunView }) {
 export function PikeInsights({ view }: { view: TrackerView }) {
   const ins = pikeInsights(view)
   const share = (x: number) => (ins.hallways ? pct(x / ins.hallways) : '–')
-  const hd = ins.hinted
-  const rate = (k: number) => (hd.taken ? pct(k / hd.taken) : '–')
   return (
     <section className="bf-pike-ins" data-layout="insight-pike" data-testid="insight-pike">
       <div data-layout="insight-pike-rooms">
@@ -812,34 +770,7 @@ export function PikeInsights({ view }: { view: TrackerView }) {
         ) : (
           <p className="bf-cap">Nothing logged yet</p>
         )}
-      </div>
-      <div data-layout="insight-pike-hinted">
-        <p className="bf-sec">Pike: the hinted door, when taken</p>
-        <table className="bf-t" data-testid="insight-pike-hinted">
-          <thead>
-            <tr>
-              <th>Taken <span className="bf-mono">{hd.taken}</span></th>
-              <th className="bf-r">Times</th>
-              <th className="bf-r">Observed</th>
-              <th className="bf-r">Expected</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr data-row="heal">
-              <td>A healing room</td>
-              <td className="bf-r bf-mono">{hd.heal}</td>
-              <td className="bf-r bf-mono">{rate(hd.heal)}</td>
-              <td className="bf-r bf-mono">{rate(hd.expectedHeal)}</td>
-            </tr>
-            <tr data-row="wild">
-              <td>The wild room</td>
-              <td className="bf-r bf-mono">{hd.wild}</td>
-              <td className="bf-r bf-mono">{rate(hd.wild)}</td>
-              <td className="bf-r bf-mono">{rate(hd.expectedWild)}</td>
-            </tr>
-          </tbody>
-        </table>
-        <p className="bf-cap">Expected: the odds tool’s chance for each hallway as logged (its party, hint and door), summed.</p>
+        <p className="bf-cap">Expected: the odds tool’s chance behind each door taken, at the party the game most likely left, summed.</p>
       </div>
     </section>
   )

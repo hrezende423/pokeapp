@@ -110,9 +110,12 @@ export interface PikeParty {
   healingDisabled: boolean
 }
 
-/** A trainer's Pokémon (null = Unknown) and, optionally, its Frontier set. */
+/**
+ * A trainer's Pokémon and, optionally, its Frontier set. `species` null = not seen
+ * (the run ended before it came out); absent = not recorded yet.
+ */
 export interface PikeMon {
-  species: number | null
+  species?: number | null
   setIndex?: number
 }
 
@@ -129,7 +132,12 @@ export interface PikeHallway {
   hintDoor?: PikeDoor
   door: PikeDoor
   room: PikeRoomFound
-  party: PikeParty
+  /**
+   * The party at the hallway, when recorded. The panel no longer asks for it (the
+   * owner's review, 2026-12-06): the door and what was behind it are enough. A
+   * stored one is still checked, and the odds use it.
+   */
+  party?: PikeParty
   /** Single and Hard: one trainer; Double: two. Absent = not recorded. */
   trainers?: PikeTrainer[]
   /** Wild: the species met, in order (null = Unknown); empty = none appeared. */
@@ -454,9 +462,10 @@ function pikeParty(x: unknown): PikeParty | undefined {
 function pikeMon(x: unknown): PikeMon | null {
   if (!isObj(x)) return null
   const species = x.species === null ? null : posInt(x.species)
-  if (species === undefined) return null
-  const out = keep(x, ['setIndex']) as unknown as PikeMon
-  out.species = species
+  // Absent = not recorded; present, it must be a species or null.
+  if (species === undefined && x.species !== undefined) return null
+  const out = keep(x, ['species', 'setIndex']) as unknown as PikeMon
+  if (species !== undefined) out.species = species
   const setIndex = int(x.setIndex)
   if (setIndex != null && setIndex >= 0) out.setIndex = setIndex
   return out
@@ -521,11 +530,10 @@ export function pikeProblem(h: PikeHallway, at?: { n: number; lucy: boolean }): 
   if (!oneDoor(h.door)) return 'A hallway has three doors: 1, 2 or 3.'
   if (!PIKE_ROOMS.includes(h.room)) return 'That is not a Battle Pike room.'
   const p = h.party
-  if (!p) return 'Say how many Pokémon can battle and how many have a status.'
-  if (!Number.isInteger(p.statusCount) || p.statusCount < 0 || p.statusCount > Math.max(0, p.aliveCount))
+  if (p && (!Number.isInteger(p.statusCount) || p.statusCount < 0 || p.statusCount > Math.max(0, p.aliveCount)))
     return `A status counts only Pokémon able to battle: 0 to ${Math.max(0, p.aliveCount)}.`
-  const s = pikeStateOf(p)
-  const state = stateProblem(s)
+  const s = p ? pikeStateOf(p) : null
+  const state = s && stateProblem(s)
   if (state) return state
   if (h.hint != null && !HINTS.includes(h.hint)) return 'The hint lady has four hints: People, Whispering, Nostalgia, Pokémon.'
   if ((h.hint == null) !== (h.hintDoor == null)) return 'A hint names its door: pick both, or No hint.'
@@ -533,13 +541,16 @@ export function pikeProblem(h: PikeHallway, at?: { n: number; lucy: boolean }): 
   if (at?.lucy && h.room !== 'brain') return 'Lucy waits behind every door of this hallway.'
   if (at && !at.lucy && h.room === 'brain') return 'Lucy is not due at this hallway.'
   if (h.room === 'brain' && h.hint) return 'Lucy’s hallway has no hint to choose: the lady only warns of her.'
-  if (h.room === 'double' && s.aliveCount < 2) return 'A Double battle needs two Pokémon able to battle: no door holds one with fewer.'
-  if (h.room === 'status' && !s.anyHealthy) return 'The status room needs a Pokémon able to battle with no status: no door holds it otherwise.'
-  if ((h.room === 'heal-full' || h.room === 'heal-part') && s.healingDisabled) return 'With healing rooms off no door holds a healing room.'
+  const heal = h.room === 'heal-full' || h.room === 'heal-part'
+  // Each challenge starts with healing rooms off (BattlePikeCorridor: pike_nohealing TRUE): a fact of the place, party or not.
+  if (heal && at && pikeDoorChoice(at.n) === 1) return 'A challenge’s first hallway never holds a healing room: each challenge starts with healing rooms off.'
+  if (s && h.room === 'double' && s.aliveCount < 2) return 'A Double battle needs two Pokémon able to battle: no door holds one with fewer.'
+  if (s && h.room === 'status' && !s.anyHealthy) return 'The status room needs a Pokémon able to battle with no status: no door holds it otherwise.'
+  if (s && heal && s.healingDisabled) return 'With healing rooms off no door holds a healing room.'
   if (h.hint && h.room !== 'brain') {
     if (h.door === h.hintDoor) {
       if (ROOM_HINT[h.room] !== h.hint) return `The hinted door holds a ${HINT_WORD[h.hint]} room.`
-      if (hintOdds(s)[h.room] === 0) return 'The hinted door never holds that room with this party.'
+      if (s && hintOdds(s)[h.room] === 0) return 'The hinted door never holds that room with this party.'
     } else if (ROOM_HINT[h.room] === h.hint) return `An unhinted door never holds a ${HINT_WORD[h.hint]} room.`
   }
   // Detail belongs to its room.
@@ -552,7 +563,7 @@ export function pikeProblem(h: PikeHallway, at?: { n: number; lucy: boolean }): 
   if (h.status) {
     if (h.room !== 'status') return 'A status belongs to the status room.'
     if (!STATUSES.includes(h.status.kind)) return 'The status room uses Toxic, Freeze, Paralysis, Sleep or Burn.'
-    const healthy = s.aliveCount - p.statusCount
+    const healthy = p ? p.aliveCount - p.statusCount : 3
     if (!Number.isInteger(h.status.hit) || h.status.hit < 0 || h.status.hit > healthy)
       return `The attack hits only Pokémon able to battle with no status: 0 to ${healthy}.`
     if (at) {
@@ -577,7 +588,7 @@ export function pikeProblem(h: PikeHallway, at?: { n: number; lucy: boolean }): 
 /** A stored hallway: every field reads and they fit together, or null (dropped, as a bad Pyramid trainer is). */
 export function pikeHallway(x: unknown): PikeHallway | null {
   const d = pikeDraft(x)
-  if (!d.door || !d.room || !d.party) return null
+  if (!d.door || !d.room) return null
   const h = d as PikeHallway
   return pikeProblem(h) ? null : h
 }

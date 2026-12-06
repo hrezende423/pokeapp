@@ -4,6 +4,14 @@ Branch `feature/frontier-pike-tracker`, based on `preview-all` at `e4f3964`. Tha
 tracker document v2 (S3, `feature/frontier-tracker-games`) and the Pike odds tool #24 (S7, `feature/frontier-pike-odds`);
 neither is merged to main. Nothing pushed or merged.
 
+## Owner review, 2026-12-06: door first, nothing else
+
+The hallway panel keeps only **the door taken**, then **the room found** (with its chance, from the odds tool) and **what happened in it**: the Pokémon battled, the wild ones met, the status, the heal. Removed: the party step, the hint step, the hallway note (open and edit), the log's Hint column and the home's hinted-door table. Consequences, logged:
+- The party is no longer recorded (`PikeHallway.party` is optional). A stored one is still checked. The room chances and the expected frequencies use the party the game most likely left (`partyAt`).
+- Refusals that needed the party (healing off, a Double with one able, the status room with no one free) apply only to a stored party. Party-free ones stay: a heal room in a challenge's first hallway (healing always starts off, `BattlePikeCorridor` line 14), the status room's targets per door, the wild room's species, Lucy, detail in the wrong room. Done-when 3's "odds tool's wording" now holds in the model, for a stored party; the panel can no longer produce that refusal.
+- Hints stay in the model (old data, the hand-computed checks) but are never asked.
+- **"Not seen" is a checkbox** to the right of a Single or Hard trainer's 2nd and 3rd pickers (the first always comes out; a Double's two always do). The trainer pickers offer no "Unknown". Ticking the 2nd ticks the 3rd; unticking the 3rd unticks the 2nd. Stored as `species: null`; a slot not filled yet has no `species`. Lucy's three pickers are unchanged (Unknown stays in their list).
+
 ## What changed
 
 | Area | Change |

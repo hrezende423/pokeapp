@@ -553,10 +553,13 @@ const offTwo = { healingDisabled: true, aliveCount: 2, anyHealthy: true, allHeal
 check('the odds tool\'s wording, from its own stateProblem', PM.stateProblem(offTwo) === 'Healing rooms are off only when the whole party is fully healed: all three able to battle, none with a status.')
 refuse({ door: 1, room: 'single', party: { aliveCount: 2, statusCount: 0, healingDisabled: true } }, 'healing off with two able (the odds tool\'s stateProblem)', PM.stateProblem(offTwo))
 refuse({ door: 1, room: 'single', party: { aliveCount: 0, statusCount: 0, healingDisabled: false } }, 'none able to battle (stateProblem)', 'One to three Pokémon must be able to battle: with none the challenge is over.')
-refuse({ door: 1, room: 'heal-full' }, 'a heal room with healing off', 'With healing rooms off no door holds a healing room.')
+refuse({ door: 1, room: 'heal-full' }, 'a heal room in a challenge first hallway (healing rooms start off), no party given', 'A challenge’s first hallway never holds a healing room: each challenge starts with healing rooms off.')
+refuse({ door: 1, room: 'heal-part', party: { aliveCount: 3, statusCount: 0, healingDisabled: true } }, 'a heal room with a recorded party that has healing off', 'A challenge’s first hallway never holds a healing room: each challenge starts with healing rooms off.')
 refuse({ hint: 'people', hintDoor: 1, door: 1, room: 'npc' }, 'the hinted door outside the hint\'s category', 'The hinted door holds a People room.')
 refuse({ hint: 'pokemon', hintDoor: 2, door: 1, room: 'wild' }, 'an unhinted door of the hint\'s category', 'An unhinted door never holds a Pokémon room.')
-refuse({ hint: 'pokemon', hintDoor: 1, door: 1, room: 'hard' }, 'a Hard battle hinted with healing off (never in the candidate list)', 'The hinted door never holds that room with this party.')
+refuse({ hint: 'pokemon', hintDoor: 1, door: 1, room: 'hard', party: { aliveCount: 3, statusCount: 0, healingDisabled: true } }, 'a Hard battle hinted with healing off (never in the candidate list)', 'The hinted door never holds that room with this party.')
+check('a trainer\'s Pokémon: a species, null (not seen) or nothing yet (not recorded), all kept on read', json(M.pikeHallway({ door: 1, room: 'single', trainers: [{ mons: [{ species: 25 }, { species: null }, {}] }] })?.trainers) === '[{"mons":[{"species":25},{"species":null},{}]}]')
+check('the panel records no party: a hallway without one is valid and kept on read', M.pikeHallway({ door: 2, room: 'npc' }) != null && M.pikeProblem({ door: 1, room: 'status', status: { kind: 'burn', hit: 1 } }, { n: 2, lucy: false }) === null)
 refuse({ door: 1, room: 'double', party: { aliveCount: 1, statusCount: 0, healingDisabled: false } }, 'a Double with one able', 'A Double battle needs two Pokémon able to battle: no door holds one with fewer.')
 refuse({ door: 1, room: 'status', party: { aliveCount: 2, statusCount: 2, healingDisabled: false } }, 'the status room with no Pokémon free of a status', 'The status room needs a Pokémon able to battle with no status: no door holds it otherwise.')
 refuse({ door: 1, room: 'status', status: { kind: 'toxic', hit: 2 } }, 'two hit at door choice 1 (one target)', 'At door choice 1 the attack targets at most 1 Pokémon.')
@@ -615,7 +618,7 @@ check('expected Status = 1/4 + 1/8 + 1/2 = 0.875 (17.5%)', near(ex.status, 0.875
 check('expected Wild = 1/8 + 1 = 1.125 (22.5%); Heal one or two = 1/8 + 1/2 = 0.625', near(ex.wild, 1.125) && near(ex['heal-part'], 0.625), json(ex))
 check('expected Double = 1/4 + 1/8 = 0.375; Hard and Full heal 1/8 each; the eight sum to the 5 hallways', near(ex.double, 0.375) && near(ex.hard, 0.125) && near(ex['heal-full'], 0.125) && near(Object.values(ex).reduce((a, b) => a + b, 0), 5))
 check('the hinted door, taken 3 times: a heal room 1 (expected 0 + 1/2 + 0 = 0.5), the wild room 1 (expected 1)', json([KI.hinted.taken, KI.hinted.heal, KI.hinted.wild]) === '[3,1,1]' && near(KI.hinted.expectedHeal, 0.5) && near(KI.hinted.expectedWild, 1), json(KI.hinted))
-const fresh = K.expectedRoomOdds({ door: 1, room: 'npc', party: P3 })
+const fresh = K.expectedRoomOdds({ door: 1 }, P3)
 check('no hint, first hallway: the door is the hinted one a third of the time; Single = 1/2 / 3 + 2/3 x 7/60 = 11/45, Status = 8/45, Hard = 7/60', near(fresh.single, 11 / 45) && near(fresh.status, 8 / 45) && near(fresh.hard, 7 / 60) && near(fresh['heal-full'], 0), json(fresh))
 
 // ================================================================== PART B
@@ -1380,7 +1383,7 @@ try {
   check('Emerald: the existing tracker, one row per stored run (same ids)', emeraldRuns.length > 0 && JSON.stringify(emeraldRuns) === JSON.stringify(storedRuns), `${emeraldRuns.length} rows, ${storedRuns.length} runs`)
 
   // ---------------------------------------------------------------- the Pike
-  hr('B14. THE BATTLE PIKE: a run hallway by hallway, refusals, Lucy, edit, reload, the odds tool, export -> import, insights')
+  hr('B14. THE BATTLE PIKE: door, then what was behind it; refusals, Lucy, edit, reload, the odds tool, export -> import, insights')
   await page.click('[data-testid="tracker-all-runs"]').catch(() => {})
   await page.waitForSelector('[data-testid="tracker-new-run"]')
   await page.click('[data-testid="tracker-new-run"]')
@@ -1401,50 +1404,46 @@ try {
   const pikeRegions = new Set()
   const collectPike = async () => (await appRegions(page)).forEach((r) => pikeRegions.add(r))
   check('a Pike run opens on its hallway, not the battle row: hallway 1, "Challenge 1 · door 1 of 7 · room 2"', (await page.$('[data-testid="log-add"]')) == null && (await hallN()) === '1' && /^Challenge 1 · door 1 of 7 · room 2 /.test(norm(await appText(page, '[data-testid="pike-hallway-label"]'))), norm(await appText(page, '[data-testid="pike-hallway-label"]')))
-  check('the first hallway starts from the fresh party: 3 able, 0 with a status, healing off', json(await Promise.all(['pike-alive-3', 'pike-status-count-0', 'pike-healing-off', 'pike-hint-none'].map(pressed))) === '["true","true","true","true"]')
+  check('the hallway asks only the door, then the room and what happened in it: no party, hint or note fields', (await page.$('[data-testid^="pike-alive-"], [data-testid^="pike-hint-"], [data-testid="pike-note"], [data-layout="pike-party"], [data-layout="pike-hint"]')) == null && (await page.$('[data-testid="pike-door-1"]')) != null)
 
-  // Hallway 1: People on door 1, door 1 taken, a Single battle, the trainer's three.
-  await ptap('pike-hint-people')
-  await ptap('pike-hint-door-1')
+  // Hallway 1: a heal room is refused (each challenge starts with healing rooms off); then a Single battle.
   await ptap('pike-door-1')
-  check('hint and door chosen: each room shows the odds tool\'s chance behind it (Single battle 100%, a person –)', norm(await appText(page, '[data-testid="pike-room-single"]')) === 'Single battle 100%' && norm(await appText(page, '[data-testid="pike-room-npc"]')) === 'A person, no battle –')
+  check('door chosen: each room shows the odds tool\'s chance behind it (no hint, fresh party: Single 24.4%, Full heal –)', norm(await appText(page, '[data-testid="pike-room-single"]')) === 'Single battle 24.4%' && norm(await appText(page, '[data-testid="pike-room-heal-full"]')) === 'Full heal –', norm(await appText(page, '[data-testid="pike-room-single"]')))
+  await ptap('pike-room-heal-full')
+  await ptap('pike-next')
+  const p1 = norm(await page.waitForSelector('[data-testid="pike-problem"]').then((e) => e.textContent()))
+  check('refused: a heal room in the challenge\'s first hallway; nothing logged, still hallway 1', p1 === 'A challenge’s first hallway never holds a healing room: each challenge starts with healing rooms off.' && (await hallN()) === '1' && (await pikeRows()).length === 0, p1)
+  await collectPike()
+  await page.screenshot({ path: shot('pike-refused-light') })
   await ptap('pike-room-single')
-  await pickSpecies('pike-mon-0-0', 'geng', sp('gengar'))
-  await pickSpecies('pike-mon-0-2', 'swam', sp('swampert'))
+  check('a Single trainer: "Not seen" checkboxes on the 2nd and 3rd Pokémon only (the first is always seen)', (await page.$('[data-testid="pike-mon-0-0-not-seen"]')) == null && (await page.$('[data-testid="pike-mon-0-1-not-seen"]')) != null && (await page.$('[data-testid="pike-mon-0-2-not-seen"]')) != null)
+  await page.click('[data-testid="pike-mon-0-0"]')
+  await page.keyboard.type('geng')
+  await page.waitForSelector('[data-testid="pike-mon-0-0-list"]')
+  check('the trainer\'s picker offers no "Unknown": not seen is the checkbox', (await page.$$('[data-testid="pike-mon-0-0-list"] li[data-species-id="unknown"]')).length === 0)
+  await page.click(`[data-testid="pike-mon-0-0-list"] li[data-species-id="${sp('gengar')}"]`)
+  await ptap('pike-mon-0-1-not-seen')
+  const seen23 = async () => [await pressed('pike-mon-0-1-not-seen'), await pressed('pike-mon-0-2-not-seen'), await page.$eval('[data-testid="pike-mon-0-1"]', (e) => e.disabled), await page.$eval('[data-testid="pike-mon-0-2"]', (e) => e.disabled)]
+  check('ticking the 2nd ticks the 3rd (not seeing one means not seeing the next); both pickers disabled', json(await seen23()) === '["true","true",true,true]', json(await seen23()))
+  await ptap('pike-mon-0-2-not-seen')
+  check('unticking the 3rd (it was seen) unticks the 2nd', json(await seen23()) === '["false","false",false,false]', json(await seen23()))
+  await pickSpecies('pike-mon-0-1', 'swam', sp('swampert'))
+  await ptap('pike-mon-0-2-not-seen')
   await collectPike()
   await page.screenshot({ path: shot('pike-open-light') })
   const o1 = (await readDoc()).runs.find((r) => r.id === pikeId).openHallway
-  check('every tap saves the open hallway on the run: room 2, People -> 1, door 1, Single, Gengar / Unknown / Swampert', o1?.n === 2 && o1.draft.hint === 'people' && o1.draft.hintDoor === 1 && o1.draft.door === 1 && o1.draft.room === 'single' && json(o1.draft.trainers[0].mons.map((m) => m.species)) === json([sp('gengar'), null, sp('swampert')]), json(o1))
+  check('every tap saves the open hallway on the run: room 2, door 1, Single, Gengar / Swampert / not seen; no party stored', o1?.n === 2 && o1.draft.door === 1 && o1.draft.room === 'single' && o1.draft.party == null && json(o1.draft.trainers[0].mons.map((m) => m.species)) === json([sp('gengar'), sp('swampert'), null]), json(o1))
   await reopen(pikeId)
   await page.waitForSelector('[data-testid="pike-add"]')
-  check('after a reload the open hallway is as it was left', (await pressed('pike-room-single')) === 'true' && (await pressed('pike-hint-people')) === 'true' && (await page.$eval('[data-testid="pike-mon-0-0"]', (e) => e.value)) === 'Gengar')
+  check('after a reload the open hallway is as it was left', (await pressed('pike-room-single')) === 'true' && (await pressed('pike-door-1')) === 'true' && (await page.$eval('[data-testid="pike-mon-0-0"]', (e) => e.value)) === 'Gengar' && (await pressed('pike-mon-0-2-not-seen')) === 'true')
   await nextHallway()
-  check('Next hallway logs room 2 (People → 1, door 1, Single battle, its Pokémon, Cleared) and opens hallway 2', (await hallN()) === '2' && norm(await appText(page, '[data-testid="hallway-2-hint"]')) === 'People → 1' && norm(await appText(page, '[data-testid="hallway-2-room"]')) === 'Single battle' && (await page.$$eval('[data-testid="hallway-2-detail"] img.bf-sprite', (e) => e.length)) === 2)
+  check('Next hallway logs room 2 (door 1, Single battle, two sprites and "1 not seen", Cleared) and opens hallway 2', (await hallN()) === '2' && norm(await appText(page, '[data-testid="hallway-2-room"]')) === 'Single battle' && (await page.$$eval('[data-testid="hallway-2-detail"] img.bf-sprite', (e) => e.length)) === 2 && /1 not seen/.test(norm(await appText(page, '[data-testid="hallway-2-detail"]'))))
 
-  // Hallway 2: after a battle healing rooms come on; a full heal.
-  check('after a battle the party defaults to healing on', (await pressed('pike-healing-on')) === 'true')
+  // Hallway 2: a full heal. Hallway 3: the wild room.
   await ptap('pike-door-2')
   await ptap('pike-room-heal-full')
   await nextHallway()
-
-  // Hallway 3: fresh again (healed), so a heal room and a short party are refused, in the odds tool's words.
-  check('after a full heal: healing off again', (await pressed('pike-healing-off')) === 'true')
-  const rowsBefore = (await pikeRows()).length
   await ptap('pike-door-1')
-  await ptap('pike-room-heal-part')
-  await ptap('pike-next')
-  const p1 = norm(await page.waitForSelector('[data-testid="pike-problem"]').then((e) => e.textContent()))
-  check('refused: a heal room with healing off; nothing logged, still hallway 3', p1 === 'With healing rooms off no door holds a healing room.' && (await hallN()) === '3' && (await pikeRows()).length === rowsBefore, p1)
-  await ptap('pike-room-npc')
-  await ptap('pike-alive-2')
-  await ptap('pike-next')
-  const p2 = norm(await page.waitForSelector('[data-testid="pike-problem"]').then((e) => e.textContent()))
-  check('refused with the odds tool\'s own wording (stateProblem): healing off with two able', p2 === api.pikeMath.stateProblem({ healingDisabled: true, aliveCount: 2, anyHealthy: true, allHealthy: true }) && (await pikeRows()).length === rowsBefore, p2)
-  await collectPike()
-  await page.screenshot({ path: shot('pike-refused-light') })
-  await ptap('pike-alive-3')
-  await ptap('pike-hint-pokemon')
-  await ptap('pike-hint-door-1')
   await ptap('pike-room-wild')
   await ptap(`pike-wild-${sp('seviper')}`)
   await ptap(`pike-wild-${sp('milotic')}`)
@@ -1452,8 +1451,19 @@ try {
   await collectPike()
   await nextHallway()
 
-  // Hallways 4-13: a person behind door 1 each time; room 14 completes challenge 1.
-  for (let k = 4; k <= 13; k++) {
+  // Hallway 4: the status room offers 0-2 hit at door choice 4 (statusTargets).
+  await ptap('pike-door-3')
+  await ptap('pike-room-status')
+  await ptap('pike-status-paralysis')
+  check('status room at door choice 4: hit choices 0-2 (two targets)', json(await page.$$eval('[data-testid^="pike-hit-"]', (b) => b.map((x) => x.dataset.testid))) === '["pike-hit-0","pike-hit-1","pike-hit-2"]')
+  await ptap('pike-hit-2')
+  await nextHallway()
+
+  // Hallways 5-13: a person behind door 1 each time; room 14 completes challenge 1.
+  await ptap('pike-door-1')
+  await ptap('pike-room-double')
+  check('a Double: two pickers, no "Not seen" (both Pokémon always come out)', (await page.$$('[data-testid^="pike-mon-"][data-testid$="-not-seen"]')).length === 0 && (await page.$$('[data-layout="pike-trainer-mons"] input')).length === 2)
+  for (let k = 5; k <= 13; k++) {
     await ptap('pike-door-1')
     await ptap('pike-room-npc')
     await nextHallway()
@@ -1463,7 +1473,7 @@ try {
 
   // Hallway 14: Lucy (Silver), from the loader.
   const lucySilver = fd.brains().find((b) => b.facility === 'pike').teams.silver.map((m) => m.species_id)
-  check('hallway 14 is Lucy\'s: no hint or room to choose, "(Silver)"', (await page.$('[data-testid="pike-room-single"]')) == null && /Lucy waits behind every door \(Silver\)/.test(norm(await appText(page, '[data-testid="pike-lucy"]'))))
+  check('hallway 14 is Lucy\'s: no room to choose, "(Silver)"', (await page.$('[data-testid="pike-room-single"]')) == null && /Lucy waits behind every door \(Silver\)/.test(norm(await appText(page, '[data-testid="pike-lucy"]'))))
   await ptap('pike-door-2')
   await ptap('pike-healed-1')
   for (const [i, id] of lucySilver.entries()) await pickSpecies(`pike-lucy-${i}`, api.getSpecies(id).name.slice(0, 4), id)
@@ -1473,7 +1483,7 @@ try {
   const lucyRow = await pikeRows().then((r) => r.find((b) => b.n === 28))
   check('Lucy won: room 28 holds her room, door 2, 1 healed, her three; the log shows her row as Won', lucyRow?.pike?.room === 'brain' && lucyRow.pike.door === 2 && lucyRow.pike.healed === 1 && json(lucyRow.opponents) === json(lucySilver) && norm(await page.$eval('tr[data-battle-n="28"]', (t) => t.lastElementChild.previousElementSibling.textContent)) === 'Won')
   check('the run head counts rooms: 28 cleared, 2 challenges, Silver held', /28 rooms cleared \(2 challenges\) · symbols: Silver/.test(norm(await appText(page, '[data-testid="run-facts"]'))), norm(await appText(page, '[data-testid="run-facts"]')))
-  check('the run\'s totals: rooms by type, battles 2 won 0 lost, Seviper and Milotic met', norm(await appText(page, '[data-testid="pike-totals-wl"]')) === 'Battles: 2 won, 0 lost' && (await page.$$eval('[data-testid="pike-totals-wild"] tr', (r) => r.length)) === 2)
+  check('the run\'s totals: battles 2 won 0 lost, Seviper and Milotic met, Paralysis 2 hits', norm(await appText(page, '[data-testid="pike-totals-wl"]')) === 'Battles: 2 won, 0 lost' && (await page.$$eval('[data-testid="pike-totals-wild"] tr', (r) => r.length)) === 2 && json(await page.$$eval('[data-testid="pike-totals-status"] td', (t) => t.map((x) => x.textContent.trim()))) === '["Paralysis","2"]')
 
   // Edit: hallway 2 (room 4) was a person, not a full heal; an impossible edit is refused.
   await ptap('hallway-4-edit')
@@ -1486,20 +1496,18 @@ try {
   check('edit saved: room 4 is now "A person, no battle"', norm(await appText(page, '[data-testid="hallway-4-room"]')) === 'A person, no battle' && (await pikeRows()).find((b) => b.n === 4).pike.room === 'npc')
   const beforeBad = await page.evaluate(() => localStorage.getItem('pokeapp:frontier-tracker:v1'))
   await ptap('hallway-2-edit')
-  await ptap('hallway-2-alive-2')
+  await ptap('hallway-2-room-heal-part')
+  await ptap('hallway-2-healed-1')
   await ptap('hallway-2-save')
   const p3 = norm(await page.waitForSelector('[data-testid="hallway-2-problem"]').then((e) => e.textContent()))
-  check('an impossible edit is refused with the odds tool\'s wording, nothing written', p3 === api.pikeMath.stateProblem({ healingDisabled: true, aliveCount: 2, anyHealthy: true, allHealthy: true }) && (await page.evaluate(() => localStorage.getItem('pokeapp:frontier-tracker:v1'))) === beforeBad, p3)
+  check('an impossible edit (a heal room in hallway 1) is refused, nothing written', p3 === 'A challenge’s first hallway never holds a healing room: each challenge starts with healing rooms off.' && (await page.evaluate(() => localStorage.getItem('pokeapp:frontier-tracker:v1'))) === beforeBad, p3)
   await ptap('hallway-2-cancel')
 
-  // The odds tool, opened on the open hallway (room 30: challenge 3, door 1).
-  await ptap('pike-healing-on')
-  await ptap('pike-alive-2')
-  await ptap('pike-status-count-1')
+  // The odds tool, opened on the open hallway (room 30: challenge 3, door 1: a fresh party).
   await ptap('pike-odds-link')
   await page.waitForSelector('[data-testid="pike-streak"]')
   const tool = await page.evaluate(() => Object.fromEntries(['pike-streak', 'pike-healing', 'pike-symbols', 'pike-slot-1', 'pike-slot-2', 'pike-slot-3'].map((t) => [t, document.querySelector(`[data-testid="${t}"]`).value])))
-  check('Room odds for this hallway opens tool #24 prefilled: streak 28, healing on, Silver held, healthy / status / fainted', json(tool) === json({ 'pike-streak': '28', 'pike-healing': 'on', 'pike-symbols': '1', 'pike-slot-1': 'healthy', 'pike-slot-2': 'status', 'pike-slot-3': 'fainted' }), json(tool))
+  check('Room odds for this hallway opens tool #24 prefilled: streak 28, healing off, Silver held, three healthy (a challenge\'s first door)', json(tool) === json({ 'pike-streak': '28', 'pike-healing': 'off', 'pike-symbols': '1', 'pike-slot-1': 'healthy', 'pike-slot-2': 'healthy', 'pike-slot-3': 'healthy' }), json(tool))
   await page.screenshot({ path: shot('pike-odds-prefilled') })
   await page.goBack()
   await openTracker(page)
@@ -1513,7 +1521,7 @@ try {
   const kPct = (x) => `${Math.round((x / kIns.hallways) * 1000) / 10}%`
   const insRows = await page.$$eval('[data-testid="insight-pike-rooms"] tbody tr', (rows) => rows.map((r) => [r.dataset.room, ...[...r.children].slice(1).map((c) => c.textContent.trim())]))
   check('home: rooms found over 13 hallways (Lucy left out), each row its count, observed and expected share, as the model computes', kIns.hallways === 13 && insRows.length === 8 && json(insRows) === json(kIns.rooms.map((r) => [r.room, String(r.observed), kPct(r.observed), kPct(r.expected)])), json(insRows))
-  check('...and the hinted door: taken twice (hallways 1 and 3), a heal room 0, the wild room 1', json(await page.$$eval('[data-testid="insight-pike-hinted"] tbody tr', (r) => r.map((x) => x.children[1].textContent.trim()))) === '["0","1"]' && kIns.hinted.taken === 2 && kIns.hinted.wild === 1)
+  check('...and no hinted-door table (no hint is asked)', (await page.$('[data-testid="insight-pike-hinted"]')) == null)
   await collectPike()
   await full('pike-home-light')
   await page.locator('[data-testid="insight-pike"]').screenshot({ path: shot('pike-insights-light') })
@@ -1542,7 +1550,7 @@ try {
   check('...the run reopens on hallway 15 with its 14 logged rows', (await hallN()) === '15' && (await page.$$eval('[data-testid="run-log"] tbody tr[data-battle-n]', (r) => r.length)) === 14)
   await collectPike()
   await full('pike-log-light')
-  const wantPike = ['pike-add', 'pike-head', 'pike-party', 'pike-hint', 'pike-door', 'pike-room', 'pike-detail', 'pike-actions', 'pike-problem', 'pike-wild-picks', 'pike-trainer-mons', 'pike-lucy-team', 'hallway-edit', 'run-log', 'run-totals', 'pike-totals', 'insight-pike', 'insight-pike-rooms', 'insight-pike-hinted']
+  const wantPike = ['pike-add', 'pike-head', 'pike-door', 'pike-room', 'pike-detail', 'pike-actions', 'pike-problem', 'pike-wild-picks', 'pike-trainer-mons', 'pike-lucy-team', 'hallway-edit', 'run-log', 'run-totals', 'pike-totals', 'insight-pike', 'insight-pike-rooms']
   const missingPike = wantPike.filter((r) => !pikeRegions.has(r))
   check('every Pike region is named for ?layout=1', missingPike.length === 0, missingPike.join(', '))
   check('the Pike panel sits in the tracker\'s ScrollArea', await page.$eval('[data-testid="pike-add"]', (e) => !!e.closest('[data-testid="frontier-scroll-area"]')))

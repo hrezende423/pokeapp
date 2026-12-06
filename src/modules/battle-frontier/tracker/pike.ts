@@ -18,7 +18,6 @@ import {
   hintOdds,
   otherDoorOddsByHint,
   unhintedDoorOdds,
-  type PikeHint,
   type PikeRoom,
   type PikeStatus,
   type RoomOdds,
@@ -83,21 +82,19 @@ export function partyAt(battles: Pick<Battle, 'n' | 'result' | 'pike'>[], n: num
   const h = prev?.pike
   if (!h || !prev) return FRESH_PARTY
   if (h.room === 'heal-full' || (h.room === 'hard' && prev.result === 'W')) return FRESH_PARTY
-  if (h.room === 'npc' || (h.room === 'wild' && !h.wild?.length)) return h.party
+  // The party going into the previous hallway: as recorded, else as this same rule left it.
+  const before = h.party ?? partyAt(battles, prev.n)
+  if (h.room === 'npc' || (h.room === 'wild' && !h.wild?.length)) return before
   if (h.room === 'status') {
-    const statusCount = Math.min(h.party.aliveCount, h.party.statusCount + (h.status?.hit ?? 0))
-    return { ...h.party, statusCount, healingDisabled: statusCount === 0 && h.party.healingDisabled }
+    const statusCount = Math.min(before.aliveCount, before.statusCount + (h.status?.hit ?? 0))
+    return { ...before, statusCount, healingDisabled: statusCount === 0 && before.healingDisabled }
   }
-  return { ...h.party, healingDisabled: false }
+  return { ...before, healingDisabled: false }
 }
 
-/**
- * The hallway a draft describes: the party defaulted (partyAt), Lucy's room set when
- * she is due (derived, never typed), a heal count defaulted before her (0).
- */
-export function hallwayOf(open: OpenHallway, battles: Pick<Battle, 'n' | 'result' | 'pike'>[], lucy: boolean): Partial<PikeHallway> {
-  const d = open.draft
-  const h: Partial<PikeHallway> = { ...d, party: d.party ?? partyAt(battles, open.n) }
+/** The hallway a draft describes: Lucy's room set when she is due (derived, never typed). */
+export function hallwayOf(open: OpenHallway, lucy: boolean): Partial<PikeHallway> {
+  const h: Partial<PikeHallway> = { ...open.draft }
   if (lucy) {
     h.room = 'brain'
     delete h.hint
@@ -116,17 +113,6 @@ export function setRoom(d: Partial<PikeHallway>, room: PikeRoomFound): Partial<P
   if (room !== 'wild') delete out.wild
   if (room !== 'status') delete out.status
   if (room !== 'heal-part' && room !== 'brain') delete out.healed
-  return out
-}
-
-/** A draft with the hint chosen (null = No hint): no hint, no hinted door. */
-export function setHint(d: Partial<PikeHallway>, hint: PikeHint | null): Partial<PikeHallway> {
-  const out = { ...d }
-  if (hint) out.hint = hint
-  else {
-    delete out.hint
-    delete out.hintDoor
-  }
   return out
 }
 
@@ -173,7 +159,7 @@ export function closeHallway(
   const battles = battlesOf(doc, runId)
   const open = openHallwayOf(run, battles)
   const lucy = lucyDue(doc, fd, runId, open.n)
-  const h = hallwayOf(open, battles, lucy)
+  const h = hallwayOf(open, lucy)
   if (!h.door) return { doc, problem: 'Pick the door you took.' }
   if (!h.room) return { doc, problem: 'Pick the room you found behind it.' }
   const problem = pikeProblem(h as PikeHallway, { n: open.n, lucy })
@@ -255,8 +241,8 @@ const zero = (): RoomOdds => Object.fromEntries(ROOMS.map((r) => [r, 0])) as Roo
  * (otherDoorOddsByHint); no hint -> the taken door is the hinted one a third of the
  * time (Random() % 3), otherwise an unhinted one (unhintedDoorOdds).
  */
-export function expectedRoomOdds(h: PikeHallway): RoomOdds {
-  const s = pikeStateOf(h.party)
+export function expectedRoomOdds(h: Pick<PikeHallway, 'hint' | 'hintDoor' | 'door'>, party: PikeParty): RoomOdds {
+  const s = pikeStateOf(party)
   if (!h.hint) {
     const hinted = hintOdds(s)
     const other = unhintedDoorOdds(s)
@@ -344,7 +330,8 @@ export function pikeInsights(view: TrackerView): PikeInsights {
       if (h.room === 'brain') continue
       hallways += 1
       observed[h.room] += 1
-      const odds = expectedRoomOdds(h)
+      // The party as recorded, else as the game most likely left it (partyAt).
+      const odds = expectedRoomOdds(h, h.party ?? partyAt(v.battles, b.n))
       for (const r of ROOMS) expected[r] += odds[r]
       if (h.hint && h.door === h.hintDoor) {
         hinted.taken += 1
