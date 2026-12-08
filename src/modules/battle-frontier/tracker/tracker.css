@@ -821,3 +821,27 @@
 .bf-pike-doorrow .bf-pike-choice[aria-pressed='true'] {
   border-bottom: var(--border-width-thick) solid var(--color-border-focus);
 }
+
+/* Narrow: the one-row head, the wide door tabs and the one-row rooms give way, so nothing clips. */
+@container frontier (max-width: 900px) {
+  .bf-run-head.bf-run-head-pike {
+    flex-wrap: wrap;
+    row-gap: var(--space-1);
+  }
+  .bf-run-head-pike > * {
+    white-space: normal;
+  }
+  .bf-run-head-pike > .bf-facts {
+    flex: 1 1 100%;
+    overflow: visible;
+  }
+  .bf-pike-doorrow {
+    flex-wrap: wrap;
+  }
+  .bf-pike-doorrow .bf-pike-choice {
+    min-inline-size: calc(var(--space-12) + var(--space-4));
+  }
+  .bf-pike-rooms {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
