@@ -619,7 +619,7 @@ function RunDetail({ ctx, v }: { ctx: Ctx; v: RunView }) {
   return (
     <div className="bf-page bf-page-one" data-layout="frontier-run">
       <div className="bf-tracker" data-layout="tracker">
-        <header className={`bf-run-head${pyramid || pike ? ' bf-run-head-pyr' : ''}`} data-layout="run-head">
+        <header className={`bf-run-head${pyramid || pike ? ' bf-run-head-pyr' : ''}${pike ? ' bf-run-head-pike' : ''}`} data-layout="run-head">
           <button type="button" className="bf-link bf-backlink" data-testid="tracker-all-runs" onClick={() => go({ kind: 'home' })}>
             All runs
           </button>

@@ -613,13 +613,16 @@
 /* Row 2: the eight rooms, icon over short name (its chance beneath), four across in two lines. */
 .bf-pike-rooms {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   width: 100%;
 }
 .bf-pike-rooms .bf-pike-choice {
   flex-direction: column;
   justify-content: center;
   row-gap: var(--space-1);
+  min-width: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
   min-height: calc(var(--space-12) + var(--space-4));
   border-bottom: var(--border-width-thin) solid var(--color-border-hairline);
 }
@@ -785,4 +788,36 @@
 }
 .bf-uf.bf-g4-num {
   width: calc(var(--space-16) + var(--space-8));
+}
+
+/* The Pike's run head on one row: back, title, facts (they shorten with an ellipsis), totals at the right end. */
+.bf-run-head.bf-run-head-pike {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: baseline;
+  column-gap: var(--space-4);
+  min-width: 0;
+}
+.bf-run-head-pike > * {
+  flex: none;
+  white-space: nowrap;
+}
+.bf-run-head-pike > .bf-facts {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Row 1's three doors: equal tabs, each twice the width of its own label. */
+.bf-pike-doorrow .bf-pike-group {
+  column-gap: 0;
+  flex-wrap: nowrap;
+}
+.bf-pike-doorrow .bf-pike-choice {
+  min-inline-size: 12ch;
+  justify-content: center;
+  border-bottom: var(--border-width-thin) solid var(--color-border-hairline);
+}
+.bf-pike-doorrow .bf-pike-choice[aria-pressed='true'] {
+  border-bottom: var(--border-width-thick) solid var(--color-border-focus);
 }
