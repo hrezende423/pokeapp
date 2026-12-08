@@ -185,7 +185,7 @@ function HallwayForm({ data, v, n, h, lucy, onChange, opponents, onOpponents, ti
             return (
               <Choice key={r} on={h.room === r} testId={`${tid}room-${r}`} title={ROOM_LABEL[r]} onClick={() => onChange(setRoom(h, r))}>
                 <Icon size={20} stroke={1.5} aria-hidden />
-                <span>{ROOM_SHORT[r]}</span>
+                <span>{ROOM_SHORT[r]}</span>{' '}
                 {odds && <span className="bf-mono bf-muted bf-pike-odds" title="The chance behind that door, from the odds tool">{odds[r] ? pct(odds[r]) : '–'}</span>}
               </Choice>
             )
