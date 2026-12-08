@@ -1408,7 +1408,7 @@ try {
 
   // Hallway 1: a heal room is refused (each challenge starts with healing rooms off); then a Single battle.
   await ptap('pike-door-1')
-  check('door chosen: each room shows the odds tool\'s chance behind it (no hint, fresh party: Single 24.4%, Full heal –)', norm(await appText(page, '[data-testid="pike-room-single"]')) === 'Single battle 24.4%' && norm(await appText(page, '[data-testid="pike-room-heal-full"]')) === 'Full heal –', norm(await appText(page, '[data-testid="pike-room-single"]')))
+  check('door chosen: each room shows the odds tool\'s chance behind it (no hint, fresh party: Single 24.4%, Full heal –)', norm(await appText(page, '[data-testid="pike-room-single"]')) === 'Single 24.4%' && norm(await appText(page, '[data-testid="pike-room-heal-full"]')) === 'Full Heal –', norm(await appText(page, '[data-testid="pike-room-single"]')))
   await ptap('pike-room-heal-full')
   await ptap('pike-next')
   const p1 = norm(await page.waitForSelector('[data-testid="pike-problem"]').then((e) => e.textContent()))
@@ -1437,7 +1437,7 @@ try {
   await page.waitForSelector('[data-testid="pike-add"]')
   check('after a reload the open hallway is as it was left', (await pressed('pike-room-single')) === 'true' && (await pressed('pike-door-1')) === 'true' && (await page.$eval('[data-testid="pike-mon-0-0"]', (e) => e.value)) === 'Gengar' && (await pressed('pike-mon-0-2-not-seen')) === 'true')
   await nextHallway()
-  check('Next hallway logs room 2 (door 1, Single battle, two sprites and "1 not seen", Cleared) and opens hallway 2', (await hallN()) === '2' && norm(await appText(page, '[data-testid="hallway-2-room"]')) === 'Single battle' && (await page.$$eval('[data-testid="hallway-2-detail"] img.bf-sprite', (e) => e.length)) === 2 && /1 not seen/.test(norm(await appText(page, '[data-testid="hallway-2-detail"]'))))
+  check('Next hallway logs room 2 (door 1, Single, two sprites and "1 not seen", Cleared) and opens hallway 2', (await hallN()) === '2' && norm(await appText(page, '[data-testid="hallway-2-room"]')) === 'Single' && (await page.$$eval('[data-testid="hallway-2-detail"] img.bf-sprite', (e) => e.length)) === 2 && /1 not seen/.test(norm(await appText(page, '[data-testid="hallway-2-detail"]'))))
 
   // Hallway 2: a full heal. Hallway 3: the wild room.
   await ptap('pike-door-2')
@@ -1481,7 +1481,7 @@ try {
   await page.screenshot({ path: shot('pike-lucy-light') })
   await nextHallway()
   const lucyRow = await pikeRows().then((r) => r.find((b) => b.n === 28))
-  check('Lucy won: room 28 holds her room, door 2, 1 healed, her three; the log shows her row as Won', lucyRow?.pike?.room === 'brain' && lucyRow.pike.door === 2 && lucyRow.pike.healed === 1 && json(lucyRow.opponents) === json(lucySilver) && norm(await page.$eval('tr[data-battle-n="28"]', (t) => t.lastElementChild.previousElementSibling.textContent)) === 'Won')
+  check('Lucy won: room 28 holds her room, door 2, 1 healed, her three; the log shows her row as Won', lucyRow?.pike?.room === 'brain' && lucyRow.pike.door === 2 && lucyRow.pike.healed === 1 && json(lucyRow.opponents) === json(lucySilver) && /Won/.test(norm(await appText(page, '[data-testid="hallway-28-detail"]'))))
   check('the run head counts rooms: 28 cleared, 2 challenges, Silver held', /28 rooms cleared \(2 challenges\) · symbols: Silver/.test(norm(await appText(page, '[data-testid="run-facts"]'))), norm(await appText(page, '[data-testid="run-facts"]')))
   check('the run\'s totals: battles 2 won 0 lost, Seviper and Milotic met, Paralysis 2 hits', norm(await appText(page, '[data-testid="pike-totals-wl"]')) === 'Battles: 2 won, 0 lost' && (await page.$$eval('[data-testid="pike-totals-wild"] tr', (r) => r.length)) === 2 && json(await page.$$eval('[data-testid="pike-totals-status"] td', (t) => t.map((x) => x.textContent.trim()))) === '["Paralysis","2"]')
 
@@ -1493,7 +1493,7 @@ try {
   await page.screenshot({ path: shot('pike-edit-light') })
   await ptap('hallway-4-save')
   await page.waitForSelector('[data-testid="hallway-4-editor"]', { state: 'detached' })
-  check('edit saved: room 4 is now "A person, no battle"', norm(await appText(page, '[data-testid="hallway-4-room"]')) === 'A person, no battle' && (await pikeRows()).find((b) => b.n === 4).pike.room === 'npc')
+  check('edit saved: room 4 is now "No Battle"', norm(await appText(page, '[data-testid="hallway-4-room"]')) === 'No Battle' && (await pikeRows()).find((b) => b.n === 4).pike.room === 'npc')
   const beforeBad = await page.evaluate(() => localStorage.getItem('pokeapp:frontier-tracker:v1'))
   await ptap('hallway-2-edit')
   await ptap('hallway-2-room-heal-part')

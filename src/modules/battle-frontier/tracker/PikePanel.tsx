@@ -603,6 +603,7 @@ export function PikeLog({ data, v }: { data: FrontierData; v: RunView }) {
           <td data-testid={`hallway-${b.n}-detail`}>
             <Detail b={b} />
             {b.result === 'L' && <Muted> · Lost</Muted>}
+            {brain && b.result === 'W' && <Muted> · Won</Muted>}
             {b.note && <span className="bf-cap bf-note">{b.note}</span>}
           </td>
           <td>
