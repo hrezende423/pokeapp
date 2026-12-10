@@ -1,4 +1,18 @@
-import { IconChevronDown, IconChevronRight, IconX } from '@tabler/icons-react'
+import {
+  IconArrowRight,
+  IconBandage,
+  IconBolt,
+  IconChevronDown,
+  IconChevronRight,
+  IconDoor,
+  IconHeartPlus,
+  IconPaw,
+  IconSkull,
+  IconSwords,
+  IconUser,
+  IconUsers,
+  IconX,
+} from '@tabler/icons-react'
 import { Fragment, useState, type ReactNode } from 'react'
 import { useNav } from '../../nav/navContext'
 import { ROOMS, statusTargets, type PikeRoom, type PikeStatus } from '../../tools/pike/pikeMath'
@@ -76,6 +90,31 @@ const STATUS_KINDS: readonly PikeStatus[] = ['toxic', 'freeze', 'paralysis', 'sl
 const DOORS: readonly PikeDoor[] = [1, 2, 3]
 const DOOR_WORD: Record<PikeDoor, string> = { 1: 'Left', 2: 'Center', 3: 'Right' }
 
+/** The room picker's short name and icon, in the owner's order (2026-12-08 mockup). */
+const ROOM_SHORT: Record<PikeRoomFound, string> = {
+  single: 'Single',
+  'heal-full': 'Full Heal',
+  'heal-part': 'Part Heal',
+  npc: 'No Battle',
+  status: 'Status',
+  wild: 'Wild',
+  double: 'Double',
+  hard: 'Hard',
+  brain: 'Lucy',
+}
+const ROOM_ICON: Record<PikeRoomFound, typeof IconSwords> = {
+  single: IconSwords,
+  'heal-full': IconHeartPlus,
+  'heal-part': IconBandage,
+  npc: IconUser,
+  status: IconBolt,
+  wild: IconPaw,
+  double: IconUsers,
+  hard: IconSkull,
+  brain: IconSkull,
+}
+const ROOM_PICKER: readonly PikeRoom[] = ['single', 'heal-full', 'heal-part', 'npc', 'status', 'wild', 'double', 'hard']
+
 const ids = () => ({ battle: newId('b'), line: newId('bp') })
 const pct = (p: number) => `${Math.round(p * 1000) / 10}%`
 const trainerText = (t: FrontierTrainer) => [t.className, t.name].filter(Boolean).join(' ') || t.key
@@ -102,16 +141,6 @@ function Choice({
   )
 }
 
-/** One step of the hallway: its caption, then its choices. */
-function Step({ area, label, children }: { area: string; label: ReactNode; children: ReactNode }) {
-  return (
-    <div className="bf-pike-step" style={{ gridArea: area }} data-layout={`pike-${area}`}>
-      <span className="bf-cap">{label}</span>
-      <div className="bf-pike-choices">{children}</div>
-    </div>
-  )
-}
-
 /* ------------------------------------------------------------------ the hallway's steps (open or reopened) */
 
 interface FormProps {
@@ -125,37 +154,43 @@ interface FormProps {
   opponents?: (number | null)[]
   onOpponents?: (o: (number | null)[]) => void
   tid: string
+  /** The open hallway's Next hallway, at the right end of the door row. */
+  next?: ReactNode
 }
 
-function HallwayForm({ data, v, n, h, lucy, onChange, opponents, onOpponents, tid }: FormProps) {
+function HallwayForm({ data, v, n, h, lucy, onChange, opponents, onOpponents, tid, next }: FormProps) {
   // The chance behind the door taken: the odds tool's, at the party the game most likely left (partyAt).
   const odds = h.door ? expectedRoomOdds(h as PikeHallway, h.party ?? partyAt(v.battles, n)) : null
   return (
     <>
-      <Step area="door" label="Door taken">
+      <div className="bf-pike-doorrow" style={{ gridArea: 'door' }} data-layout="pike-door">
         <span className="bf-pike-group">
           {DOORS.map((d) => (
-            <Choice key={d} on={h.door === d} testId={`${tid}door-${d}`} onClick={() => onChange({ ...h, door: d })}>
-              Door {d} · {DOOR_WORD[d]}
+            <Choice key={d} on={h.door === d} testId={`${tid}door-${d}`} title={`Door ${d}`} onClick={() => onChange({ ...h, door: d })}>
+              <IconDoor size={20} stroke={1.5} aria-hidden />
+              {DOOR_WORD[d]}
             </Choice>
           ))}
         </span>
-      </Step>
+        {next}
+      </div>
       {lucy ? (
         <p className="bf-pike-lucy" style={{ gridArea: 'room' }} data-layout="pike-room" data-testid={`${tid}lucy`}>
           Lucy waits behind every door ({lucyWord(lucy)}).
         </p>
       ) : (
-        <Step area="room" label={odds ? 'Room found (the chance behind that door, from the odds tool)' : 'Room found'}>
-          <span className="bf-pike-rooms">
-            {ROOMS.map((r) => (
-              <Choice key={r} on={h.room === r} testId={`${tid}room-${r}`} onClick={() => onChange(setRoom(h, r))}>
-                <span>{ROOM_LABEL[r]}</span>{' '}
-                {odds && <span className="bf-mono bf-muted">{odds[r] ? pct(odds[r]) : '–'}</span>}
+        <div className="bf-pike-rooms" style={{ gridArea: 'room' }} data-layout="pike-room">
+          {ROOM_PICKER.map((r) => {
+            const Icon = ROOM_ICON[r]
+            return (
+              <Choice key={r} on={h.room === r} testId={`${tid}room-${r}`} title={ROOM_LABEL[r]} onClick={() => onChange(setRoom(h, r))}>
+                <Icon size={20} stroke={1.5} aria-hidden />
+                <span>{ROOM_SHORT[r]}</span>{' '}
+                {odds && <span className="bf-mono bf-muted bf-pike-odds" title="The chance behind that door, from the odds tool">{odds[r] ? pct(odds[r]) : '–'}</span>}
               </Choice>
-            ))}
-          </span>
-        </Step>
+            )
+          })}
+        </div>
       )}
       <RoomDetail data={data} v={v} n={n} h={h} lucy={lucy} onChange={onChange} opponents={opponents} onOpponents={onOpponents} tid={tid} />
     </>
@@ -173,15 +208,15 @@ function RoomDetail({ data, v, n, h, lucy, onChange, opponents, onOpponents, tid
       {children}
     </div>
   )
-  if (room === 'heal-full') return wrap('Full heal', <Muted>Nothing to log: the whole party is healed.</Muted>)
-  if (room === 'npc') return wrap('A person', <Muted>Nothing to log: the person only talks.</Muted>)
+  if (room === 'heal-full') return wrap('Full Heal', <Muted>Nothing to log.</Muted>)
+  if (room === 'npc') return wrap('No Battle', <Muted>Nothing to log.</Muted>)
   if (room === 'heal-part')
     return wrap(
-      'Healed',
+      'Part Heal',
       <span className="bf-pike-group">
         {[1, 2].map((k) => (
           <Choice key={k} on={h.healed === k} testId={`${tid}healed-${k}`} onClick={() => onChange({ ...h, healed: k })}>
-            {k === 1 ? 'One Pokémon' : 'Two Pokémon'}
+            {k === 1 ? 'One healed' : 'Two healed'}
           </Choice>
         ))}
       </span>,
@@ -192,7 +227,7 @@ function RoomDetail({ data, v, n, h, lucy, onChange, opponents, onOpponents, tid
     const healthy = Math.min(targets, h.party ? Math.max(0, h.party.aliveCount - h.party.statusCount) : 3)
     const st = h.status
     return wrap(
-      'Status: the attack, and how many it hit',
+      'Status',
       <div className="bf-pike-choices">
         <span className="bf-pike-group">
           {STATUS_KINDS.map((k) => (
@@ -204,7 +239,7 @@ function RoomDetail({ data, v, n, h, lucy, onChange, opponents, onOpponents, tid
         <span className="bf-pike-group">
           {[0, 1, 2, 3].filter((k) => k <= healthy).map((k) => (
             <Choice key={k} on={st?.hit === k} testId={`${tid}hit-${k}`} onClick={() => onChange({ ...h, status: { kind: st?.kind ?? 'toxic', hit: k } })}>
-              {k} hit
+              {k} hit{k === 1 ? '' : 's'}
             </Choice>
           ))}
         </span>
@@ -215,7 +250,7 @@ function RoomDetail({ data, v, n, h, lucy, onChange, opponents, onOpponents, tid
     const met = h.wild ?? []
     const pool = pikeWildPool(n)
     return wrap(
-      <>Wild Pokémon met <span className="bf-mono">{met.length}</span></>,
+      <>Wild · met <span className="bf-mono">{met.length}</span></>,
       <div className="bf-pike-choices">
         <div className="bf-pyr-picks" data-layout="pike-wild-picks">
           {pool.map((id) => (
@@ -242,7 +277,7 @@ function RoomDetail({ data, v, n, h, lucy, onChange, opponents, onOpponents, tid
             ))}
           </ul>
         ) : (
-          <p className="bf-cap">None met yet: tap one for each encounter, or leave it empty if none appeared.</p>
+          <p className="bf-cap">Tap one per encounter. Leave empty if none.</p>
         )}
       </div>,
     )
@@ -250,7 +285,7 @@ function RoomDetail({ data, v, n, h, lucy, onChange, opponents, onOpponents, tid
   if (room === 'brain') {
     const picks = opponents ?? [null, null, null]
     return wrap(
-      'Lucy: healed before her, then her three',
+      'Lucy',
       <div className="bf-pike-choices">
         <span className="bf-pike-group">
           {[0, 1, 2].map((k) => (
@@ -434,7 +469,7 @@ export function PikeAdd({ data, v }: { data: FrontierData; v: RunView }) {
   const areas = ['head', 'door', 'room', ...(h.room ? ['detail'] : []), ...(problem ? ['problem'] : []), 'actions']
   return (
     <div className="bf-pike bf-pyr-open" style={{ gridTemplateAreas: areas.map((a) => `'${a}'`).join(' ') }} data-layout="pike-add" data-testid="pike-add">
-      <header className="bf-pyr-head bf-pyr-head-next" style={{ gridArea: 'head' }} data-layout="pike-head">
+      <header className="bf-pyr-head" style={{ gridArea: 'head' }} data-layout="pike-head">
         <p className="bf-sec" style={{ gridArea: 'title' }}>
           Hallway <span data-testid="pike-hallway-n">{n / 2}</span>
         </p>
@@ -452,14 +487,9 @@ export function PikeAdd({ data, v }: { data: FrontierData; v: RunView }) {
                 setModule('tool-pike')
               }}
             >
-              Room odds for this hallway
+              Odds
             </button>
           </span>
-        </span>
-        <span className="bf-actions" style={{ gridArea: 'next' }}>
-          <button type="button" className="bf-ghost" title="Left the room: the next hallway opens" data-testid="pike-next" onClick={() => close('W')}>
-            Next hallway
-          </button>
         </span>
       </header>
       <HallwayForm
@@ -469,6 +499,12 @@ export function PikeAdd({ data, v }: { data: FrontierData; v: RunView }) {
         h={h}
         lucy={lucy}
         tid="pike-"
+        next={
+          <button type="button" className="bf-ghost bf-pike-next" title="Left the room: the next hallway opens" data-testid="pike-next" onClick={() => close('W')}>
+            Next hallway
+            <IconArrowRight size={20} stroke={1.5} aria-hidden />
+          </button>
+        }
         onChange={(d) => save((o) => ({ ...o, draft: d }))}
         opponents={open.opponents}
         onOpponents={(o) => save((x) => ({ ...x, opponents: o }))}
@@ -532,7 +568,7 @@ function Detail({ b }: { b: Battle }) {
     ) : (
       <Muted>None met</Muted>
     )
-  if (h.status) return <span>{`${STATUS_LABEL[h.status.kind]} · ${h.status.hit} hit`}</span>
+  if (h.status) return <span>{`${STATUS_LABEL[h.status.kind]} ×${h.status.hit}`}</span>
   if (h.room === 'heal-part' && h.healed) return <span>{h.healed} healed</span>
   return <Muted>—</Muted>
 }
@@ -540,7 +576,7 @@ function Detail({ b }: { b: Battle }) {
 
 export function PikeLog({ data, v }: { data: FrontierData; v: RunView }) {
   const [editing, setEditing] = useState<string | null>(null)
-  const cols = 7
+  const cols = 5
   const row = (b: Battle) => {
     const h = b.pike
     const brain = v.brains.get(b.id)
@@ -548,16 +584,28 @@ export function PikeLog({ data, v }: { data: FrontierData; v: RunView }) {
       <Fragment key={b.id}>
         <tr data-battle-n={b.n}>
           <td className="bf-r bf-mono">{b.n}</td>
-          <td className="bf-nw">{hallwayLabel(b.n)}</td>
-          <td className="bf-r bf-mono">{h?.door ?? '—'}</td>
+          <td title={h ? `Door ${h.door} · ${DOOR_WORD[h.door]}` : undefined}>{h ? DOOR_WORD[h.door][0] : '—'}</td>
           <td className="bf-nw" data-testid={`hallway-${b.n}-room`}>
-            {brain ? <BrainCell data={data} facility="pike" b={brain} opponents={b.opponents} /> : h ? ROOM_LABEL[h.room] : '—'}
+            {brain ? (
+              <BrainCell data={data} facility="pike" b={brain} opponents={b.opponents} />
+            ) : h ? (
+              <span className="bf-pike-found">
+                {(() => {
+                  const Icon = ROOM_ICON[h.room]
+                  return <Icon size={20} stroke={1.5} aria-hidden />
+                })()}
+                {ROOM_SHORT[h.room]}
+              </span>
+            ) : (
+              '—'
+            )}
           </td>
           <td data-testid={`hallway-${b.n}-detail`}>
             <Detail b={b} />
+            {b.result === 'L' && <Muted> · Lost</Muted>}
+            {brain && b.result === 'W' && <Muted> · Won</Muted>}
             {b.note && <span className="bf-cap bf-note">{b.note}</span>}
           </td>
-          <td>{b.result === 'W' ? (brain ? 'Won' : 'Cleared') : 'Lost'}</td>
           <td>
             {h && (
               <button type="button" className="bf-link" aria-expanded={editing === b.id} data-testid={`hallway-${b.n}-edit`} onClick={() => setEditing(editing === b.id ? null : b.id)}>
@@ -583,16 +631,29 @@ export function PikeLog({ data, v }: { data: FrontierData; v: RunView }) {
         <table className="bf-t bf-log bf-pike-log">
           <thead>
             <tr>
-              <th className="bf-r">Room</th>
-              <th>Hallway</th>
-              <th className="bf-r">Door</th>
+              <th className="bf-r">Rm</th>
+              <th>Door</th>
               <th>Found</th>
-              <th>What happened</th>
-              <th>Result</th>
+              <th>Details</th>
               <th aria-label="Edit" />
             </tr>
           </thead>
-          <tbody>{v.battles.map(row)}</tbody>
+          <tbody>
+            {v.battles.map((b, i) => {
+              const c = Math.ceil(b.n / 14)
+              const newChallenge = !i || Math.ceil(v.battles[i - 1].n / 14) !== c
+              return (
+                <Fragment key={b.id}>
+                  {newChallenge && (
+                    <tr className="bf-pike-chrow">
+                      <td colSpan={cols}>Challenge {c}</td>
+                    </tr>
+                  )}
+                  {row(b)}
+                </Fragment>
+              )
+            })}
+          </tbody>
         </table>
       </div>
       {!v.battles.length && <p className="bf-cap">No hallway logged yet.</p>}
