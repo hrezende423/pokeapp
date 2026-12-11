@@ -624,7 +624,7 @@
   text-align: center;
   overflow-wrap: anywhere;
   min-height: calc(var(--space-12) + var(--space-4));
-  border-bottom: var(--border-width-thin) solid var(--color-border-hairline);
+  border-bottom: var(--border-width-thick) solid transparent;
 }
 .bf-pike-rooms .bf-pike-choice[aria-pressed='true'] {
   border-bottom: var(--border-width-thick) solid var(--color-border-focus);
@@ -808,15 +808,24 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* Row 1's three doors: equal tabs, each twice the width of its own label. */
+/* Row 1's three doors sit in the room picker's first three columns, so each door icon is centred over a room icon. */
+.bf-pike-doorrow {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+}
 .bf-pike-doorrow .bf-pike-group {
-  column-gap: 0;
-  flex-wrap: nowrap;
+  grid-column: 1 / 4;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.bf-pike-doorrow .bf-pike-next {
+  grid-column: 6 / 9;
+  justify-self: end;
 }
 .bf-pike-doorrow .bf-pike-choice {
-  min-inline-size: 12ch;
   justify-content: center;
-  border-bottom: var(--border-width-thin) solid var(--color-border-hairline);
+  text-align: center;
+  border-bottom: var(--border-width-thick) solid transparent;
 }
 .bf-pike-doorrow .bf-pike-choice[aria-pressed='true'] {
   border-bottom: var(--border-width-thick) solid var(--color-border-focus);
@@ -836,10 +845,10 @@
     overflow: visible;
   }
   .bf-pike-doorrow {
-    flex-wrap: wrap;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-  .bf-pike-doorrow .bf-pike-choice {
-    min-inline-size: calc(var(--space-12) + var(--space-4));
+  .bf-pike-doorrow .bf-pike-next {
+    grid-column: 1 / -1;
   }
   .bf-pike-rooms {
     grid-template-columns: repeat(4, minmax(0, 1fr));
