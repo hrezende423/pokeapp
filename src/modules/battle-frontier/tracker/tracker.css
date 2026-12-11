@@ -213,6 +213,24 @@
     '. . sout sin sset .'
     '. . note note note retire';
 }
+.bf-addrow-palace {
+  border-bottom: 0;
+}
+/* A picker with its "Not seen" checkbox at its right. */
+.bf-notseen {
+  display: flex;
+  align-items: end;
+  column-gap: var(--space-3);
+}
+.bf-notseen > .bf-picker {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.bf-notseen > .bf-sym {
+  flex: none;
+  min-height: var(--d-field);
+  white-space: nowrap;
+}
 .bf-addrow .bf-retire {
   justify-content: end;
 }

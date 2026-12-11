@@ -256,6 +256,7 @@ export function LogAdd({ data, v }: { data: FrontierData; v: RunView }) {
   const n = (v.battles.at(-1)?.n ?? 0) + 1
   const dome = run.facility === 'dome'
   const factory = run.facility === 'factory'
+  const palace = run.facility === 'palace'
   const draftHere = isSetStart(run, n, v.perSet)
   const current = factory && !draftHere ? (rentalsAt(run, n) ?? []) : []
   const team = run.dome?.team
@@ -270,7 +271,7 @@ export function LogAdd({ data, v }: { data: FrontierData; v: RunView }) {
   const [retiring, setRetiring] = useState(false)
 
   const missing: string[] = []
-  if (opps.some((o) => o === undefined)) missing.push('the three opponents (or Unknown)')
+  if (opps.some((o) => o === undefined)) missing.push(palace ? 'the three opponents (or Not seen for the 2nd and 3rd)' : 'the three opponents (or Unknown)')
   if (dome && !team) missing.push('your three, above')
   if (dome && pair.length !== 2) missing.push('the pair you brought')
   if (draftHere && draft.some((r) => !r)) missing.push('your three rentals')
@@ -287,8 +288,8 @@ export function LogAdd({ data, v }: { data: FrontierData; v: RunView }) {
     trackerDocument.update((d) => logBattle(d, data, run.id, entry, today(), { battle: newId('b'), line: newId('bp') }))
   }
 
-  const variant = dome ? 'bf-addrow-dome' : draftHere ? 'bf-addrow-draft' : factory && n > 1 ? 'bf-addrow-swap' : ''
-  const setOpp = (i: number, id: number | null) => setOpps((o) => o.map((x, j) => (j === i ? id : x)))
+  const variant = dome ? 'bf-addrow-dome' : draftHere ? 'bf-addrow-draft' : factory && n > 1 ? 'bf-addrow-swap' : palace ? 'bf-addrow-palace' : ''
+  const setOpp = (i: number, id: Pick) => setOpps((o) => o.map((x, j) => (j === i ? id : x)))
   const setRental = (i: number, r: Rental | undefined) => setDraft((d) => d.map((x, j) => (j === i ? r : x)))
 
   return (
@@ -300,16 +301,38 @@ export function LogAdd({ data, v }: { data: FrontierData; v: RunView }) {
       <span style={{ gridArea: 'label' }} className="bf-nw">
         {battleLabel(run.facility, n)}
       </span>
-      {[0, 1, 2].map((i) => (
-        <SpeciesPicker
-          key={i}
-          label={`Opponent ${i + 1}`}
-          area={`s${i + 1}`}
-          value={opps[i]}
-          testId={`log-opponent-${i}`}
-          onChange={(id) => setOpp(i, id)}
-        />
-      ))}
+      {[0, 1, 2].map((i) =>
+        palace ? (
+          // Opponent 1 always comes out; 2 and 3 may go unseen (lost before them): a checkbox, not a list entry.
+          <div key={i} className="bf-notseen" style={{ gridArea: `s${i + 1}` }} data-layout="log-opponent">
+            <SpeciesPicker
+              label={`Opponent ${i + 1}`}
+              allowUnknown={false}
+              disabled={opps[i] === null}
+              value={opps[i]}
+              testId={`log-opponent-${i}`}
+              onChange={(id) => setOpp(i, id)}
+            />
+            {i > 0 && (
+              <SymbolToggle
+                label="Not seen"
+                on={opps[i] === null}
+                testId={`log-opponent-${i}-not-seen`}
+                onClick={() => setOpp(i, opps[i] === null ? undefined : null)}
+              />
+            )}
+          </div>
+        ) : (
+          <SpeciesPicker
+            key={i}
+            label={`Opponent ${i + 1}`}
+            area={`s${i + 1}`}
+            value={opps[i]}
+            testId={`log-opponent-${i}`}
+            onChange={(id) => setOpp(i, id)}
+          />
+        ),
+      )}
 
       {dome && (
         <>
