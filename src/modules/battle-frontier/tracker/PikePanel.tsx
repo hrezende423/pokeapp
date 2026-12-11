@@ -99,7 +99,7 @@ const ROOM_SHORT: Record<PikeRoomFound, string> = {
   status: 'Status',
   wild: 'Wild',
   double: 'Double',
-  hard: 'Hard',
+  hard: 'Tough',
   brain: 'Lucy',
 }
 const ROOM_ICON: Record<PikeRoomFound, typeof IconSwords> = {
@@ -113,7 +113,7 @@ const ROOM_ICON: Record<PikeRoomFound, typeof IconSwords> = {
   hard: IconSkull,
   brain: IconSkull,
 }
-const ROOM_PICKER: readonly PikeRoom[] = ['single', 'heal-full', 'heal-part', 'npc', 'status', 'wild', 'double', 'hard']
+const ROOM_PICKER: readonly PikeRoom[] = ['single', 'double', 'hard', 'heal-full', 'heal-part', 'status', 'wild', 'npc']
 
 const ids = () => ({ battle: newId('b'), line: newId('bp') })
 const pct = (p: number) => `${Math.round(p * 1000) / 10}%`
@@ -639,9 +639,9 @@ export function PikeLog({ data, v }: { data: FrontierData; v: RunView }) {
             </tr>
           </thead>
           <tbody>
-            {v.battles.map((b, i) => {
+            {[...v.battles].reverse().map((b, i, list) => {
               const c = Math.ceil(b.n / 14)
-              const newChallenge = !i || Math.ceil(v.battles[i - 1].n / 14) !== c
+              const newChallenge = !i || Math.ceil(list[i - 1].n / 14) !== c
               return (
                 <Fragment key={b.id}>
                   {newChallenge && (
