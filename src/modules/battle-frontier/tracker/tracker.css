@@ -812,6 +812,7 @@
 .bf-pike-doorrow {
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
+  column-gap: 0;
 }
 .bf-pike-doorrow .bf-pike-group {
   grid-column: 1 / 4;

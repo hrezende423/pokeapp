@@ -99,7 +99,7 @@ const ROOM_SHORT: Record<PikeRoomFound, string> = {
   status: 'Status',
   wild: 'Wild',
   double: 'Double',
-  hard: 'Top',
+  hard: 'Tough',
   brain: 'Lucy',
 }
 const ROOM_ICON: Record<PikeRoomFound, typeof IconSwords> = {
