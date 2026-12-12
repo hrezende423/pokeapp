@@ -10,6 +10,7 @@ import { useGameInGeneration } from '../version-group/gameInGeneration'
 import { versionGroupLabel } from '../pokedex/speciesFacts'
 import { useDexSelection, useNav } from '../nav/navContext'
 import { DexPageShell } from './DexPageShell'
+import { EffectText } from './EffectText'
 import { EntityDetailPage, type SpeciesSection } from './EntityDetailPage'
 import { moveEntries } from './entrySources'
 import {
@@ -189,7 +190,7 @@ function MoveDetail({
           Introduced in Generation <span className="num">{move.generation_id ?? '—'}</span>
         </p>
       }
-      description={move.effect ?? move.short_effect ?? 'No effect text in the bundle.'}
+      description={<EffectText move={move.name} text={move.effect ?? move.short_effect ?? 'No effect text in the bundle.'} />}
       sections={sections}
       generation={generation}
       // A learner card is a link to that species: open it in the Pokedex and

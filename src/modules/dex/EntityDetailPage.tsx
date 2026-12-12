@@ -279,9 +279,9 @@ export function EntityDetailPage({
       )}
       {lead}
       {description && (
-        <p className="entity-detail-desc" data-testid="entity-description">
+        <div className="entity-detail-desc" data-testid="entity-description">
           {description}
-        </p>
+        </div>
       )}
     </>
   )
