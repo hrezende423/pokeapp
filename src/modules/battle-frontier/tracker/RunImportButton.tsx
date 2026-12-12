@@ -3,7 +3,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import { listSpecies } from '../../../data'
 import { readFileText } from '../../../store/backupFile'
 import type { FrontierData } from '../data'
-import { applyRunScript, makeResolver, parseRunScript, type ImportLine } from './importRun'
+import { applyRunScript, importIntoRun, makeResolver, parseRunScript, runNumberOfFileName, type ImportLine } from './importRun'
 import { today } from './model'
 import { trackerDocument } from './trackerStore'
 
@@ -13,8 +13,12 @@ type Report = { file: string; errors: string[] } | { file: string; lines: Import
  * The tracker page's "Import run": a text script or JSON file (importRun.ts) added
  * to the tracker. All or nothing: any problem in the file shows here and writes
  * nothing. Returns the button (for the page head) and the result (under it).
+ *
+ * `target` is the run whose page the button is on: the file then REPLACES that run's battles. On the home page
+ * a file whose NAME carries a run number ("run3") does the same for that run of the file's facility; any other
+ * file is added as before.
  */
-export function useRunImport(data: FrontierData): { button: ReactNode; report: ReactNode } {
+export function useRunImport(data: FrontierData, target?: string, label = 'Import run'): { button: ReactNode; report: ReactNode } {
   const input = useRef<HTMLInputElement>(null)
   const [report, setReport] = useState<Report | null>(null)
 
@@ -32,7 +36,11 @@ export function useRunImport(data: FrontierData): { button: ReactNode; report: R
       setReport({ file: file.name, errors: parsed.errors })
       return
     }
-    const result = applyRunScript(trackerDocument.read(), parsed.entries, data, today())
+    const number = runNumberOfFileName(file.name)
+    const result =
+      target || number != null
+        ? importIntoRun(trackerDocument.read(), parsed.entries, data, today(), { target, number })
+        : applyRunScript(trackerDocument.read(), parsed.entries, data, today())
     const bad = result.lines.filter((l) => l.status === 'error')
     if (bad.length) {
       setReport({ file: file.name, errors: bad.map((l) => `${l.label}: ${l.detail}`) })
@@ -46,7 +54,7 @@ export function useRunImport(data: FrontierData): { button: ReactNode; report: R
     <>
       <button type="button" className="bf-ghost" data-testid="tracker-import-run" onClick={() => input.current?.click()}>
         <IconUpload size={20} stroke={1.5} aria-hidden />
-        Import run
+        {label}
       </button>
       <input
         ref={input}

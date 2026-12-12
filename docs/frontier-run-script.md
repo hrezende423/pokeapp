@@ -76,3 +76,10 @@ Gen 4 only sets the facility's streak, raises best, and adds prints (it never lo
 - A run is the battles of one facility/format/level from `n` = 1 up; the next `n` = 1 starts a new run.
 - `result: "?"` is a battle still under way: it is not logged and the run stays ongoing. Import again later with the finished log and the run is extended.
 - The log has no date: runs start on the day of the import. `mons`, `streakBefore`, `emuFrame` and the rest are ignored.
+
+## Into one run (replace)
+
+- **From a run's page:** "Import into this run" **replaces** that run's battles with the file's. The run keeps its start day; the file must hold exactly one run of the same facility, format and level. A closed run (lost, cleared, retired) is refused, and the button is not shown on it.
+- **From the home page, by file name:** a file whose name carries a run number (`run3`, `run 3`, `run-3`, `run_3`, `run#3`: `palace-run3.json`) replaces that run of the file's facility (the number the tracker shows). The file holds one run. No such run, or a closed one, is refused. `E_BF_runlog.json` has no number, so it is added as described above.
+- **A name that disagrees with the page** (`run2` on run 1's page) is refused. Nothing is written on any refusal.
+- A file ending in a loss closes the run. The BP ledger keeps its lines and gains those of newly finished sets.

@@ -626,3 +626,67 @@ export function applyRunScript(doc: TrackerDoc, entries: Entry[], fd: FrontierDa
   }
   return { doc: next, lines }
 }
+
+// ------------------------------------------------------------------ importing into ONE run
+
+/** The run number a file name carries: "run3", "run 3", "run-3", "run_3", "run#3" anywhere in it. */
+export function runNumberOfFileName(name: string): number | null {
+  const m = /run[\s_-]*#?(\d+)/i.exec(name)
+  return m ? Number(m[1]) : null
+}
+
+/**
+ * Replace ONE ongoing run's battles with the file's. The run is named by the page it is imported from
+ * (`target`, a run id) or by the file's name (`number`, the run's position among its facility's runs, as the
+ * tracker shows it); a name that disagrees with the page's run is refused. The file must hold exactly one run
+ * of that run's facility, format and level. The run keeps its id and start date; a closed run is refused.
+ * The BP ledger keeps its lines and gains those of newly finished sets.
+ */
+export function importIntoRun(doc: TrackerDoc, entries: Entry[], fd: FrontierData, at: string, pick: { target?: string; number: number | null }): ApplyResult {
+  const fail = (label: string, detail: string): ApplyResult => ({ doc, lines: [{ label, status: 'error', detail }] })
+  const runs = entries.filter((e): e is RunDraft => e.kind === 'run')
+  if (runs.length !== entries.length) return fail('file', 'a run import takes a run only (no speed or Gen 4 entries)')
+  let cur: Run | undefined
+  let candidates = runs
+  if (pick.target) {
+    cur = doc.runs.find((r) => r.id === pick.target)
+    if (!cur) return fail('run', 'that run is not in the tracker')
+    const k = cur
+    candidates = runs.filter((e) => e.facility === k.facility && e.format === k.format && e.levelMode === k.levelMode)
+  } else {
+    if (runs.length !== 1) return fail('file', `a file named for run ${pick.number} must hold one run, it holds ${runs.length}`)
+    cur = chronological(doc.runs).filter((r) => r.facility === runs[0].facility)[(pick.number ?? 0) - 1]
+    if (!cur) return fail(`${runs[0].facility} · run ${pick.number}`, `there is no ${runs[0].facility} run ${pick.number} in the tracker`)
+  }
+  const number = chronological(doc.runs).filter((r) => r.facility === cur.facility).indexOf(cur) + 1
+  const label = `${cur.facility} · ${cur.format} · ${cur.levelMode} · run ${number}`
+  if (pick.number != null && pick.number !== number) return fail(label, `the file name says run ${pick.number}, but this is run ${number}`)
+  if (candidates.length !== 1) return fail(label, `the file must hold exactly one ${cur.facility} · ${cur.format} · ${cur.levelMode} run, it holds ${candidates.length}`)
+  if (cur.outcome !== 'ongoing') return fail(label, 'this run is closed; only an ongoing run can be replaced from a file')
+  const e = candidates[0]
+  const last = e.battles.at(-1)
+  const outcome: RunOutcome = e.outcome ?? (last?.result === 'L' ? 'lost' : 'ongoing')
+  const run: Run = {
+    ...cur,
+    endedAt: undefined,
+    outcome,
+    ...(outcome !== 'ongoing' ? { endedAt: e.endedAt ?? at } : {}),
+    ...(e.note ? { note: e.note } : {}),
+    ...(e.domeTeam ? { dome: { ...cur.dome, team: e.domeTeam } } : {}),
+    ...(e.drafts.length ? { drafts: e.drafts } : {}),
+    ...(e.swaps.length ? { swaps: e.swaps } : {}),
+  }
+  const battles = e.battles.map((b) => toBattle(run.id, b))
+  const why = unreadable(run, battles)
+  if (why) return fail(label, why)
+  let next: TrackerDoc = { ...doc, runs: doc.runs.map((r) => (r.id === run.id ? run : r)), battles: [...doc.battles.filter((b) => b.runId !== run.id), ...battles] }
+  const done = new Set(next.bp.ledger.filter((l) => l.runId === run.id).map((l) => l.set))
+  const v = deriveTracker(next, fd).runs.get(run.id)
+  const more = (v ? bpLinesForRun(fd, v, at, () => newId('bp')) : []).filter((l) => !done.has(l.set))
+  next = { ...next, bp: { ...next.bp, ledger: [...next.bp.ledger, ...more] } }
+  const was = doc.battles.filter((b) => b.runId === run.id).length
+  return {
+    doc: next,
+    lines: [{ label, status: 'added', detail: `replaced ${was} battle${was === 1 ? '' : 's'} with ${battles.length}, ${outcome}${more.length ? `, ${more.length} BP line${more.length === 1 ? '' : 's'}` : ''}` }],
+  }
+}

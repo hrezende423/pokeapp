@@ -713,6 +713,37 @@ hr('A13. RUN IMPORT (feature/import-run): a text or JSON script becomes a run; n
   const v2 = R.parseRunScript(log([row(0)], { version: 2 }), res)
   const pt = R.parseRunScript(log([row(0)], { game: 'platinum' }), res)
   check('run log: another version or game is refused', !v2.ok && !pt.ok, json([v2.errors, pt.errors]))
+
+  // ---- into ONE run: from the run's page (target) or from a file name carrying the run number
+  check('run number in a file name: "run3", "run 12", "run-2" read; "runlog" and none are not', R.runNumberOfFileName('palace-run3.json') === 3 && R.runNumberOfFileName('Run 12.txt') === 12 && R.runNumberOfFileName('E_run-2.json') === 2 && R.runNumberOfFileName('E_BF_runlog.json') === null && R.runNumberOfFileName('x.json') === null)
+  const runId = la.doc.runs[0].id
+  const rows5 = [0, 1, 2, 3, 4].map((i) => row(i, i === 2 ? { opponents: [1, 2, 3] } : {}))
+  const rep = R.parseRunScript(log(rows5), res)
+  const ia = R.importIntoRun(la.doc, rep.entries, fd, at, { target: runId, number: null })
+  check('from the run\'s page the file REPLACES the run: same run (id, start day), 5 battles, battle 3\'s opponents from the file, still ongoing', ia.lines[0].status === 'added' && ia.doc.runs.length === 1 && ia.doc.runs[0].id === runId && ia.doc.runs[0].startedAt === la.doc.runs[0].startedAt && ia.doc.battles.length === 5 && json(ia.doc.battles.find((b) => b.n === 3).opponents) === '[1,2,3]' && ia.doc.runs[0].outcome === 'ongoing', json(ia.lines))
+  check('the result survives the model\'s own reader unchanged', json(M.normaliseTracker(ia.doc)) === json(ia.doc))
+  const ib = R.importIntoRun(ia.doc, rep.entries, fd, at, { target: runId, number: null })
+  check('the same file again changes nothing in the run (5 battles, same ledger)', ib.doc.battles.length === 5 && json(ib.doc.bp.ledger) === json(ia.doc.bp.ledger) && ib.doc.runs.length === 1)
+  const okName = R.importIntoRun(la.doc, rep.entries, fd, at, { target: runId, number: 1 })
+  const badName = R.importIntoRun(la.doc, rep.entries, fd, at, { target: runId, number: 2 })
+  check('a file name with this run\'s number is accepted; another number is refused and writes nothing', okName.lines[0].status === 'added' && badName.lines[0].status === 'error' && badName.lines[0].detail.includes('run 2') && json(badName.doc) === json(la.doc), json(badName.lines))
+  const home = R.importIntoRun(la.doc, rep.entries, fd, at, { number: 1 })
+  const home2 = R.importIntoRun(la.doc, rep.entries, fd, at, { number: 2 })
+  check('on the home page "run1" in the name replaces run 1 of the file\'s facility; "run2" (none) is refused', home.lines[0].status === 'added' && home.doc.battles.length === 5 && home2.lines[0].status === 'error' && json(home2.doc) === json(la.doc), json([home.lines, home2.lines]))
+  const lostLog = R.parseRunScript(log([0, 1, 2].map((i) => row(i)).concat([row(3, { result: 'L' })])), res)
+  const ic = R.importIntoRun(la.doc, lostLog.entries, fd, at, { target: runId, number: null })
+  check('a file ending in a loss closes the run: lost, ended today', ic.doc.runs[0].outcome === 'lost' && ic.doc.runs[0].endedAt === at && ic.doc.battles.length === 4, json(ic.lines))
+  const closed = R.importIntoRun(ic.doc, rep.entries, fd, at, { target: runId, number: null })
+  const closedHome = R.importIntoRun(ic.doc, rep.entries, fd, at, { number: 1 })
+  check('a closed run is refused, from its page and by file name; nothing written', closed.lines[0].status === 'error' && closed.lines[0].detail.includes('closed') && closedHome.lines[0].status === 'error' && json(closed.doc) === json(ic.doc), json([closed.lines, closedHome.lines]))
+  const tw = R.parseRunScript('run: tower singles lv50 2026-12-10\n1 W Pikachu, Raichu, Vulpix', res)
+  const otherFac = R.importIntoRun(la.doc, tw.entries, fd, at, { target: runId, number: null })
+  check('a file of another facility is refused for this run', otherFac.lines[0].status === 'error' && json(otherFac.doc) === json(la.doc), json(otherFac.lines))
+  const several = R.importIntoRun(la.doc, two.entries, fd, at, { target: runId, number: null })
+  check('a file with two runs of this run\'s kind is refused', several.lines[0].status === 'error' && several.lines[0].detail.includes('exactly one') && json(several.doc) === json(la.doc), json(several.lines))
+  const sp = R.parseRunScript('speed: hill Normal 2026-12-10\n15 12:03.45', res)
+  const mixed = R.importIntoRun(la.doc, sp.entries, fd, at, { target: runId, number: null })
+  check('a speed or Gen 4 file is refused for a run', mixed.lines[0].status === 'error' && json(mixed.doc) === json(la.doc), json(mixed.lines))
 }
 
 // ================================================================== PART B
