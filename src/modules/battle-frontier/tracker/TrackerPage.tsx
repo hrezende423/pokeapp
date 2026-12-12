@@ -41,6 +41,7 @@ import {
   type TrackerView,
 } from './model'
 import { LogAdd, RunTeam, SymbolToggle } from './LogAdd'
+import { useRunImport } from './RunImportButton'
 import { BrainCell, Opponents } from './LogParts'
 import { PikeAdd, PikeInsights, PikeLog, PikeTotalsLine } from './PikePanel'
 import { PyramidAdd, PyramidInsights, PyramidLog, PyramidTotalsLine } from './PyramidPanel'
@@ -118,13 +119,22 @@ function Tracker({ data, screen, go }: { data: FrontierData; screen: Screen; go:
   const doc = trackerDocument.useDocument()
   const view = useMemo(() => deriveTracker(doc, data), [doc, data])
   const ctx: Ctx = { data, doc, view, go }
+  const imp = useRunImport(data)
   if (screen.kind === 'new') return <NewRun ctx={ctx} />
   const run = screen.kind === 'run' ? view.runs.get(screen.runId) : undefined
   if (run) return <RunDetail ctx={ctx} v={run} />
   if (!doc.runs.length) {
     return (
       <div className="bf-page" data-layout="frontier-tracker">
-        <PageHead actions={<NewRunButton go={go} />} />
+        <PageHead
+          actions={
+            <>
+              {imp.button}
+              <NewRunButton go={go} />
+            </>
+          }
+        />
+        {imp.report}
         <p className="bf-notice" data-layout="tracker-empty" data-testid="tracker-empty">
           No runs yet. Start one, or import a tracker file from your saved documents.
         </p>
@@ -138,7 +148,15 @@ function Tracker({ data, screen, go }: { data: FrontierData; screen: Screen; go:
   return (
     <div className="bf-page bf-page-one" data-layout="frontier-tracker">
       <div className="bf-tracker" data-layout="tracker">
-        <PageHead actions={<NewRunButton go={go} />} />
+        <PageHead
+          actions={
+            <>
+              {imp.button}
+              <NewRunButton go={go} />
+            </>
+          }
+        />
+        {imp.report}
         <div
           className="bf-tracker-main"
           data-layout="tracker-main"
