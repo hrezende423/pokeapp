@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phone app mockup 1: shell, Dex list, account sheet</title>
+<style>
+/* Mockup 1 of the phone redesign. Static. Token names and values are the app's
+   (design-system/dist/tokens.css); only the ones used here are repeated.
+   Rules honoured: no box-shadow, no badges (a type is its coloured name),
+   --accent only on the active tab, hairline rows with no row gap. */
+:root{
+  --n-50:#FAFAFA;--n-100:#F2F2F2;--n-200:#E0E0E0;--n-300:#C7C7C7;--n-500:#858585;--n-600:#666;--n-700:#383838;--n-800:#1F1F1F;--n-900:#121212;
+  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--space-8:32px;
+  --font-sans:'IBM Plex Sans',-apple-system,'Segoe UI',Roboto,sans-serif;
+  --font-mono:'Martian Mono','JetBrains Mono',ui-monospace,monospace;
+  --color-accent-default:#C91D1D;
+  --t-grass:#477C27;--t-poison:#A33EA1;--t-fire:#B3550F;--t-water:#2B68EB;--t-electric:#856C05;--t-normal:#75744C;--t-ghost:#735797;--t-dragon:#6F35FC;--t-flying:#7B53ED;
+  --bg-canvas:var(--n-50);--bg-surface:#fff;--bg-subtle:var(--n-100);
+  --text:var(--n-900);--muted:var(--n-600);--hair:var(--n-200);--strong:var(--n-500);
+  --tab-bar:56px;--safe-top:47px;--safe-bottom:34px;--gutter:16px;
+}
+[data-theme=dark]{
+  --bg-canvas:var(--n-900);--bg-surface:var(--n-800);--bg-subtle:var(--n-700);
+  --text:var(--n-50);--muted:#C7C7C7;--hair:var(--n-700);--strong:#A8A8A8;
+  --t-grass:#7AC74C;--t-poison:#C464C2;--t-fire:#EE8130;--t-water:#6390F0;--t-electric:#F7D02C;--t-normal:#A8A77A;--t-ghost:#9780B6;--t-dragon:#9A71FD;--t-flying:#A98FF3;
+}
+*{box-sizing:border-box;margin:0}
+body{font:14px/21px var(--font-sans);letter-spacing:.035em;background:#d9d9d9;color:var(--text);padding:24px;display:flex;gap:32px;flex-wrap:wrap;justify-content:center}
+.cap{font-size:12px;color:#444;margin-bottom:8px;text-align:center}
+/* ---------- the phone ---------- */
+.phone{position:relative;width:390px;height:844px;overflow:hidden;background:var(--bg-canvas);border:1px solid #888;border-radius:44px;display:flex;flex-direction:column}
+.statusbar{height:var(--safe-top);flex:none;display:flex;justify-content:space-between;align-items:flex-end;padding:0 28px 6px;font:600 14px var(--font-sans);background:var(--bg-canvas)}
+.home-ind{position:absolute;left:50%;bottom:8px;width:134px;height:5px;border-radius:3px;background:var(--text);transform:translateX(-50%);opacity:.9;z-index:60}
+/* ---------- screen ---------- */
+.screen{flex:1;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.scroll{flex:1;overflow-y:auto;padding-bottom:calc(var(--tab-bar) + var(--safe-bottom))}
+/* Large title: collapses to a 44px bar on scroll (static here: expanded) */
+.title-row{display:flex;align-items:flex-end;justify-content:space-between;padding:var(--space-2) var(--gutter) var(--space-3)}
+.eyebrow{font:400 9px/13px var(--font-sans);letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+h1{font:400 30px/38px var(--font-sans);letter-spacing:.06em}
+.icon-btn{width:44px;height:44px;display:grid;place-items:center;background:none;border:0;color:var(--text)}
+.icon-btn svg,.tab svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+/* Search: underline field only, 44px tall */
+.search{margin:0 var(--gutter);display:flex;align-items:center;gap:var(--space-2);height:44px;border-bottom:1px solid var(--hair);color:var(--muted)}
+.search svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.5}
+.search span{font-size:14px}
+/* Filters: plain text buttons, horizontally scrollable, no chips */
+.filters{display:flex;gap:var(--space-6);padding:0 var(--gutter);overflow-x:auto;height:44px;align-items:center;border-bottom:1px solid var(--hair);font-size:13px;color:var(--muted);white-space:nowrap}
+.filters b{font-weight:700;color:var(--text)}
+/* The generation context is always visible: it filters the whole app */
+.ctx{display:flex;justify-content:space-between;padding:var(--space-3) var(--gutter);font:400 9px/13px var(--font-sans);letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+/* Rows: 64px, hairline between, no gap */
+.row{display:grid;grid-template-columns:48px 1fr auto;grid-template-areas:'art name num' 'art types num';align-items:center;column-gap:var(--space-3);min-height:64px;padding:var(--space-2) var(--gutter);border-bottom:1px solid var(--hair)}
+.art{grid-area:art;width:48px;height:48px;background:var(--bg-subtle);display:grid;place-items:center;font:400 9px var(--font-mono);color:var(--muted)}
+.name{grid-area:name;font:400 18px/24px var(--font-sans);align-self:end}
+.types{grid-area:types;font-size:12px;line-height:16px;align-self:start}
+.types i{font-style:normal}
+.types i+i::before{content:' · ';color:var(--muted)}
+.num{grid-area:num;font:400 12px var(--font-mono);color:var(--muted)}
+.g{color:var(--t-grass)}.p{color:var(--t-poison)}.f{color:var(--t-fire)}.w{color:var(--t-water)}.e{color:var(--t-electric)}.n{color:var(--t-normal)}.gh{color:var(--t-ghost)}.d{color:var(--t-dragon)}.fl{color:var(--t-flying)}
+/* ---------- bottom tab bar ---------- */
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:calc(var(--tab-bar) + var(--safe-bottom));padding-bottom:var(--safe-bottom);display:grid;grid-template-columns:repeat(4,1fr);background:var(--bg-surface);border-top:1px solid var(--hair);z-index:50}
+.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--muted);font:400 10px/12px var(--font-sans);letter-spacing:.035em;background:none;border:0}
+.tab[aria-selected=true]{color:var(--color-accent-default)}
+/* ---------- sheets (tone-step elevation, no shadow, no scrim shadow) ---------- */
+.dim{position:absolute;inset:0;background:rgba(18,18,18,.4);z-index:30}
+.sheet{position:absolute;left:0;right:0;background:var(--bg-surface);border-top:1px solid var(--hair);z-index:40}
+.sheet.from-bottom{bottom:calc(var(--tab-bar) + var(--safe-bottom))}
+.sheet .grab{width:36px;height:4px;border-radius:2px;background:var(--hair);margin:var(--space-2) auto var(--space-1)}
+.s-label{padding:var(--space-3) var(--gutter) var(--space-1);font:400 9px/13px var(--font-sans);letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+.s-item{display:flex;align-items:center;justify-content:space-between;min-height:52px;padding:0 var(--gutter);border-bottom:1px solid var(--hair);font-size:16px}
+.s-item small{font-size:12px;color:var(--muted)}
+.s-item[aria-current=true]{font-weight:700}
+.seg{display:flex;gap:var(--space-6);font-size:14px;color:var(--muted)}
+.seg b{color:var(--text);font-weight:700}
+.sheet-full{top:var(--safe-top);bottom:0;border-radius:16px 16px 0 0;overflow-y:auto}
+.note{max-width:390px;font-size:12px;line-height:18px;color:#333;margin-top:12px}
+</style>
+</head>
+<body>
+
+<!-- ================= A: Dex list ================= -->
+<section>
+<p class="cap">A · Dex list (home)</p>
+<div class="phone">
+  <div class="statusbar"><span>9:41</span><span>●●● 100%</span></div>
+  <div class="screen">
+    <div class="scroll">
+      <div class="title-row">
+        <div><div class="eyebrow">Poképedia</div><h1>Pokédex</h1></div>
+        <button class="icon-btn" aria-label="Account and generation"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/></svg></button>
+      </div>
+      <div class="search"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg><span>Search species</span></div>
+      <div class="filters"><b>All</b><span>Type</span><span>Stats</span><span>Ability</span><span>Sort: Number</span></div>
+      <div class="ctx"><span>Generation 4</span><span>493 species</span></div>
+      <div class="row"><div class="art">#001</div><div class="name">Bulbasaur</div><div class="types"><i class="g">Grass</i><i class="p">Poison</i></div><div class="num">001</div></div>
+      <div class="row"><div class="art">#004</div><div class="name">Charmander</div><div class="types"><i class="f">Fire</i></div><div class="num">004</div></div>
+      <div class="row"><div class="art">#007</div><div class="name">Squirtle</div><div class="types"><i class="w">Water</i></div><div class="num">007</div></div>
+      <div class="row"><div class="art">#025</div><div class="name">Pikachu</div><div class="types"><i class="e">Electric</i></div><div class="num">025</div></div>
+      <div class="row"><div class="art">#094</div><div class="name">Gengar</div><div class="types"><i class="gh">Ghost</i><i class="p">Poison</i></div><div class="num">094</div></div>
+      <div class="row"><div class="art">#133</div><div class="name">Eevee</div><div class="types"><i class="n">Normal</i></div><div class="num">133</div></div>
+      <div class="row"><div class="art">#143</div><div class="name">Snorlax</div><div class="types"><i class="n">Normal</i></div><div class="num">143</div></div>
+      <div class="row"><div class="art">#149</div><div class="name">Dragonite</div><div class="types"><i class="d">Dragon</i><i class="fl">Flying</i></div><div class="num">149</div></div>
+    </div>
+    <nav class="tabbar" role="tablist">
+      <button class="tab" role="tab" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M3 5.5C5 4.5 8 4.5 12 6c4-1.5 7-1.5 9-.5V19c-2-1-5-1-9 .5-4-1.500-7-1.500-9-.5z"/><path d="M12 6v13.500"/></svg>Poképedia</button>
+      <button class="tab" role="tab"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 19c0-3 2.500-5 6-5s6 2 6 5"/><path d="M16 5.500a3 3 0 010 5.500M18 14.500c1.800.700 3 2.300 3 4.500"/></svg>Team Building</button>
+      <button class="tab" role="tab"><svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 01-8 0z"/><path d="M8 6H4v1a3 3 0 003 3M16 6h4v1a3 3 0 01-3 3M12 13v4M8 20h8"/></svg>Battle Frontier</button>
+      <button class="tab" role="tab"><svg viewBox="0 0 24 24"><path d="M14.500 6.500a4 4 0 005 5L10 21a2.100 2.100 0 01-3-3z"/><path d="M5 5l3 3"/></svg>Tools</button>
+    </nav>
+    <div class="home-ind"></div>
+  </div>
+</div>
+<p class="note">Large title collapses to a 44px bar on scroll. Search and filters stick under it. The generation stays visible on the list because it filters everything. The account button opens sheet C.</p>
+</section>
+
+<!-- ================= B: tab sheet ================= -->
+<section>
+<p class="cap">B · Tap a tab: its entries slide up</p>
+<div class="phone">
+  <div class="statusbar"><span>9:41</span><span>●●● 100%</span></div>
+  <div class="screen">
+    <div class="scroll" style="opacity:.6">
+      <div class="title-row"><div><div class="eyebrow">Poképedia</div><h1>Pokédex</h1></div></div>
+      <div class="search"><span>Search species</span></div>
+    </div>
+    <div class="dim"></div>
+    <div class="sheet from-bottom">
+      <div class="grab"></div>
+      <div class="s-label">Poképedia</div>
+      <div class="s-item" aria-current="true">Pokédex<small>current</small></div>
+      <div class="s-item">Movedex</div>
+      <div class="s-item">Abilitydex</div>
+      <div class="s-item">Itemdex</div>
+      <div class="s-item">Naturedex</div>
+      <div class="s-item">Berrydex</div>
+      <div class="s-item">Trainer Dex</div>
+    </div>
+    <nav class="tabbar" role="tablist">
+      <button class="tab" role="tab" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M3 5.5C5 4.5 8 4.5 12 6c4-1.5 7-1.5 9-.5V19c-2-1-5-1-9 .5-4-1.500-7-1.500-9-.5z"/><path d="M12 6v13.500"/></svg>Poképedia</button>
+      <button class="tab" role="tab"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 19c0-3 2.500-5 6-5s6 2 6 5"/><path d="M16 5.500a3 3 0 010 5.500M18 14.500c1.800.700 3 2.300 3 4.500"/></svg>Team Building</button>
+      <button class="tab" role="tab"><svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 01-8 0z"/><path d="M8 6H4v1a3 3 0 003 3M16 6h4v1a3 3 0 01-3 3M12 13v4M8 20h8"/></svg>Battle Frontier</button>
+      <button class="tab" role="tab"><svg viewBox="0 0 24 24"><path d="M14.500 6.500a4 4 0 005 5L10 21a2.100 2.100 0 01-3-3z"/><path d="M5 5l3 3"/></svg>Tools</button>
+    </nav>
+    <div class="home-ind"></div>
+  </div>
+</div>
+<p class="note">Same four groups as today, now with icons. 52px rows, hairlines, no gaps. Tap outside or swipe down to close. The list names here are examples; the real sheet reads <code>navConfig</code>.</p>
+</section>
+
+<!-- ================= C: account + generation ================= -->
+<section>
+<p class="cap">C · Account sheet: generation, theme, sign-in</p>
+<div class="phone">
+  <div class="statusbar"><span>9:41</span><span>●●● 100%</span></div>
+  <div class="screen">
+    <div class="scroll" style="opacity:.6">
+      <div class="title-row"><div><div class="eyebrow">Poképedia</div><h1>Pokédex</h1></div></div>
+    </div>
+    <div class="dim"></div>
+    <div class="sheet sheet-full">
+      <div class="grab"></div>
+      <div class="s-label">Generation</div>
+      <div class="s-item"><span class="seg"><span>1</span><span>2</span><span>3</span><b>4</b></span><small>Diamond · Pearl · Platinum</small></div>
+      <div class="s-label">Theme</div>
+      <div class="s-item"><span class="seg"><span>Light</span><b>System</b><span>Dark</span></span></div>
+      <div class="s-label">Account</div>
+      <div class="s-item">Sign in with GitHub<small>optional · syncs your teams</small></div>
+      <div class="s-item">Export / import data</div>
+      <div class="s-item">Install app<small>Add to Home Screen</small></div>
+      <div class="s-label">About</div>
+      <div class="s-item">Data sources &amp; credits</div>
+    </div>
+    <div class="home-ind"></div>
+  </div>
+</div>
+<p class="note">Replaces the desktop account menu (which holds the generation selector under the theme switch). Full-height sheet with large rows; the generation row keeps the same four choices.</p>
+</section>
+
+</body>
+</html>
