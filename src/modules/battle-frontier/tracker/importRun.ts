@@ -418,7 +418,10 @@ function parseRunlog(raw: Record<string, unknown>, r: Reader): Entry[] {
     if (x.result === '?') (cur as RunDraft).outcome = 'ongoing'
     else (cur as RunDraft).battles.push({ n, result: x.result, opponents })
   })
-  return runs.filter((d) => d.battles.length > 0)
+  const done = runs.filter((d) => d.battles.length > 0)
+  if (!done.length && !r.errors.length && rows.length)
+    r.err('run log', `${rows.length === 1 ? 'its only battle is' : 'every battle is'} still under way ("?"): nothing finished to log yet. Import again once a battle ends.`)
+  return done
 }
 
 /** A text script or a JSON file (a first "{" says JSON) -> entries, or every problem found. */
