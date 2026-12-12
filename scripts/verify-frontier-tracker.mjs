@@ -50,6 +50,8 @@ function diffAt(a, b) {
   return i >= a.length && i >= b.length ? '' : `@${i}: app "${a.slice(i, i + 60)}" vs mockup "${b.slice(i, i + 60)}"`
 }
 const same = (label, app, mock) => check(label, norm(app) === norm(mock) && norm(mock) !== '', diffAt(norm(app), norm(mock)))
+// The logs list the newest row first; the mockups are oldest first. The head row stays on top.
+const oldestFirst = (rows) => [rows[0], ...rows.slice(1).reverse()]
 const sameList = (label, app, mock) => {
   const a = app.map(norm)
   const m = mock.map(norm)
@@ -785,11 +787,11 @@ try {
   same('your three', await appText(page, '[data-layout="run-team"]'), await mockText(mock, 2, '[data-layout="run-team"]'))
   const fitsDome = await page.$eval('[data-testid="run-log"] .bf-tw', (e) => ({ scroll: e.scrollWidth, client: e.clientWidth }))
   check('at 1440 the Dome log fits its column: no sideways scroll, nothing cut', fitsDome.scroll <= fitsDome.client, json(fitsDome))
-  sameList('the 40 log rows (Dropped, pair, Brain and its known team)', await appTexts(page, '[data-testid="run-log"] tr:not(.bf-lookup-row)'), await mockTexts(mock, 2, '[data-layout="run-log"] tr'))
+  sameList('the 40 log rows (Dropped, pair, Brain and its known team)', oldestFirst(await appTexts(page, '[data-testid="run-log"] tr:not(.bf-lookup-row)')), await mockTexts(mock, 2, '[data-layout="run-log"] tr'))
   same('stats: streaks, Tactics Symbol, next Brain', await appText(page, '[data-layout="tracker-stats"]'), await mockText(mock, 2, '[data-layout="tracker-stats"]'))
   sameList('BP: the 4 newest lines', await appTexts(page, '[data-testid="bp-ledger"] tr'), await mockTexts(mock, 2, '[data-layout="tracker-bp"] tr'))
   const flagged = await page.$$eval('[data-testid="run-log"] tr[data-brain]', (r) => r.map((x) => x.dataset.battleN))
-  check('Brain rows flagged (by the loader) at Dome 20 and 40 only', json(flagged) === '["20","40"]', json(flagged))
+  check('Brain rows flagged (by the loader) at Dome 20 and 40 only', json(flagged) === '["40","20"]', json(flagged))
   const sprites = await page.$$eval('[data-testid="run-log"] tr[data-battle-n="1"] img.bf-sprite', (els) => els.length)
   check('log rows carry the opponents\' sprites (3 on battle 1)', sprites === 3, sprites)
   check('symbols: Silver and Gold pressed, a checkbox icon, semibold label, no accent', (await page.$$eval('[data-testid^="symbol-dome-"]', (els) => els.map((e) => `${e.getAttribute('aria-pressed')}:${e.querySelector('svg') != null}:${getComputedStyle(e).fontWeight}`))).join() === 'true:true:600,true:true:600')
@@ -819,7 +821,7 @@ try {
   await page.click('[data-testid="tracker-run-imp-factory-4"]')
   await page.waitForSelector('[data-testid="run-log"]')
   same('run head', await appText(page, '[data-layout="run-head"]'), await mockText(mock, 3, '[data-layout="run-head"]'))
-  sameList('the log: a draft line at each set, a swap line, 40 battles, Noland at 21', await appTexts(page, '[data-testid="run-log"] tr'), await mockTexts(mock, 3, '[data-layout="run-log"] tr'))
+  sameList('the log: a draft line at each set, a swap line, 40 battles, Noland at 21', oldestFirst(await appTexts(page, '[data-testid="run-log"] tr')), await mockTexts(mock, 3, '[data-layout="run-log"] tr'))
   same('stats: Knowledge Symbol, next Brain', await appText(page, '[data-layout="tracker-stats"]'), await mockText(mock, 3, '[data-layout="tracker-stats"]'))
   const fFlag = await page.$$eval('[data-testid="run-log"] tr[data-brain]', (r) => r.map((x) => x.dataset.battleN))
   check('the Brain row is flagged at battle 21 only', json(fFlag) === '["21"]', json(fFlag))
@@ -1211,7 +1213,7 @@ try {
   await reopen('pyr-70')
   await page.waitForSelector('[data-testid="run-log"] tr[data-battle-n="70"]')
   const brainRows = await page.$$eval('[data-testid="run-log"] tr[data-brain]', (r) => r.map((x) => `${x.dataset.brainAfter}:${x.dataset.brain}`))
-  check('Brandon\'s Brain rows after floors 21 (Silver) and 70 (Gold) only; no floor row carries one', json(brainRows) === '["21:silver","70:gold"]' && (await page.$$('[data-testid="run-log"] tr[data-battle-n][data-brain]')).length === 0, json(brainRows))
+  check('Brandon\'s Brain rows after floors 21 (Silver) and 70 (Gold) only; no floor row carries one', json(brainRows) === '["70:gold","21:silver"]' && (await page.$$('[data-testid="run-log"] tr[data-battle-n][data-brain]')).length === 0, json(brainRows))
   const b21 = await cells(page, '[data-testid="run-log"] tr[data-brain-after="21"]')
   const b70 = await cells(page, '[data-testid="run-log"] tr[data-brain-after="70"]')
   check('... each with the 3-species team comparison: 21 his known Silver team, matches; 70 three Unknowns, differs', /Brandon · Silver.*Known team: .*· matches/.test(b21) && /\| Won \|/.test(b21) && (await page.$$eval('[data-testid="run-log"] tr[data-brain-after="21"] img.bf-sprite', (e) => e.length)) === 3 && /Brandon · Gold.*· differs/.test(b70), `${b21} // ${b70}`)

@@ -801,11 +801,12 @@ function RunLog({ ctx, v }: { ctx: Ctx; v: RunView }) {
             </tr>
           </thead>
           <tbody>
-            {v.battles.map((b) => {
+            {[...v.battles].reverse().map((b) => {
               const draft = factory ? draftAt.get(b.n) : undefined
               const swaps = factory ? swapsAt.get(b.n) : undefined
               return (
                 <Fragment key={b.id}>
+                  {row(b)}
                   {draft && (
                     <tr className="bf-group" data-draft-at={b.n}>
                       <td colSpan={cols}>
@@ -822,7 +823,6 @@ function RunLog({ ctx, v }: { ctx: Ctx; v: RunView }) {
                       </td>
                     </tr>
                   )}
-                  {row(b)}
                 </Fragment>
               )
             })}
