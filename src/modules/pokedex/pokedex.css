@@ -2548,6 +2548,35 @@
   color: var(--text-primary);
 }
 
+/* A move effect's table (EffectText): no hairlines, no fill; the header is the caption size. */
+.entity-detail-desc .effect-prose {
+  display: block;
+}
+.effect-table {
+  height: auto;
+  margin: var(--space-gap-md) 0;
+  border-collapse: collapse;
+  font-size: var(--font-size-label);
+}
+.effect-table tr {
+  height: auto;
+}
+.effect-table th,
+.effect-table td {
+  height: auto;
+  padding: var(--space-1) var(--space-gap-lg) var(--space-1) 0;
+  text-align: left;
+  font-weight: inherit;
+}
+.effect-table th {
+  font-size: var(--font-size-caption);
+  color: var(--text-secondary);
+}
+.effect-table th:last-child,
+.effect-table td:last-child {
+  padding-right: 0;
+}
+
 .entity-detail-facts {
   max-width: 32rem;
   margin-bottom: var(--space-gap-lg);
@@ -4776,9 +4805,40 @@
 */
 .species-page-subnav {
   display: flex;
-  justify-content: flex-end;
+  flex-direction: column;
+  align-items: flex-end;
   margin-top: calc(19 * var(--dp-u));
   min-width: 0;
+}
+
+/* Previous / next species, above the tabs at the right. Page units, like everything here. */
+.species-page-step {
+  display: flex;
+  gap: calc(10 * var(--dp-u));
+  margin-bottom: calc(10 * var(--dp-u));
+}
+.species-page-step-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(44 * var(--dp-u));
+  height: calc(44 * var(--dp-u));
+  padding: 0;
+  color: var(--text-secondary);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.species-page-step-button svg {
+  width: 100%;
+  height: 100%;
+}
+.species-page-step-button:hover:not(:disabled) {
+  color: var(--text-primary);
+}
+.species-page-step-button:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 
 .species-page-subnav .ds-tabs {

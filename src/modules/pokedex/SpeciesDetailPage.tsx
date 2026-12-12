@@ -55,8 +55,9 @@
  * OPEN ITEMS live in SPECIES-PAGE-PUNCH-LIST.md beside this file.
  */
 
-import { IconArrowLeft } from '@tabler/icons-react'
-import { useState } from 'react'
+import { IconArrowLeft, IconChevronLeft, IconChevronRight } from '@tabler/icons-react'
+import { useMemo, useState } from 'react'
+import { speciesEntries } from '../dex/entrySources'
 import { ScrollArea } from '../../components/ScrollArea'
 import { scrollKey } from '../../components/scrollMemory'
 import { Tabs } from '../../components/ds/Navigation'
@@ -81,15 +82,41 @@ export type SpeciesTab = (typeof TABS)[number]
 const defaultVariety = (species: Species) =>
   species.varieties.find((v) => v.is_default) ?? species.varieties[0]
 
+/** A previous/next arrow: the neighbour's number and name on hover, disabled at either end of the dex. */
+function StepButton({ dir, id, onStep }: { dir: 'prev' | 'next'; id: number | null; onStep: (id: number) => void }) {
+  const Icon = dir === 'prev' ? IconChevronLeft : IconChevronRight
+  const word = dir === 'prev' ? 'Previous' : 'Next'
+  const name = id == null ? null : getSpecies(id)?.display_name
+  return (
+    <button
+      type="button"
+      className="species-page-step-button"
+      data-testid={`species-page-${dir}`}
+      disabled={id == null}
+      aria-label={id == null ? `${word} Pokémon` : `${word} Pokémon: #${id} ${name ?? ''}`.trim()}
+      title={id == null ? undefined : `#${id} ${name ?? ''}`.trim()}
+      onClick={() => id != null && onStep(id)}
+    >
+      <Icon size={20} stroke={1.5} aria-hidden focusable="false" />
+    </button>
+  )
+}
+
 export function SpeciesDetailPage({
   speciesId,
+  initialTab = 'Info',
   onBack,
   onSelectSpecies,
+  onStepSpecies,
   onSelectEggGroup,
   onSelectMove,
 }: {
   speciesId: number
+  /** The tab to open on: the arrows carry the one the reader was on, anything else opens on Info. */
+  initialTab?: SpeciesTab
   onBack: () => void
+  /** The previous/next arrows: the neighbour's id and the tab to keep. */
+  onStepSpecies?: (id: number, tab: SpeciesTab) => void
   /** Opening another species from the evolution chart. */
   onSelectSpecies?: (id: number) => void
   /** Cross-navigation into the Breedingdex, from the Info tab's egg groups. */
@@ -97,8 +124,13 @@ export function SpeciesDetailPage({
   /** Cross-navigation into the Movedex, from a move name on the Learnset tab. */
   onSelectMove?: (moveId: number) => void
 }) {
-  const [tab, setTab] = useState<SpeciesTab>('Info')
-  const { generation, versionGroup } = useVersionGroup()
+  const [tab, setTab] = useState<SpeciesTab>(initialTab)
+  const { generation, isAll, versionGroup } = useVersionGroup()
+  const neighbours = useMemo(() => {
+    const ids = speciesEntries({ generation, isAll }).map((s) => s.id).sort((a, b) => a - b)
+    const at = ids.indexOf(speciesId)
+    return at < 0 ? { prev: null, next: null } : { prev: ids[at - 1] ?? null, next: ids[at + 1] ?? null }
+  }, [generation, isAll, speciesId])
   /*
     THE PAGE OWNS THE GAME SCOPE, not the tabs that show it. The Learnset tab's own
     generation control drives it, and the Info tab reads it as the fallback for its
@@ -153,6 +185,11 @@ export function SpeciesDetailPage({
             <SpeciesBanner species={species} variety={variety} generation={generation} />
 
             <div className="species-page-subnav" data-testid="species-page-subnav">
+              {/* The neighbours in the selected generation's dex order, so a reader can walk the dex without going back to the grid. */}
+              <div className="species-page-step" data-layout="species-step">
+                <StepButton dir="prev" id={neighbours.prev} onStep={(id) => onStepSpecies?.(id, tab)} />
+                <StepButton dir="next" id={neighbours.next} onStep={(id) => onStepSpecies?.(id, tab)} />
+              </div>
               <Tabs tabs={[...TABS]} active={tab} onSelect={(t) => setTab(t as SpeciesTab)} />
             </div>
 

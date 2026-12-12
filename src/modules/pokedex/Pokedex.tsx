@@ -1,10 +1,11 @@
+import { useState } from 'react'
 import { useDexSelection, useNav } from '../nav/navContext'
 import { ScrollArea } from '../../components/ScrollArea'
 import { scrollKey } from '../../components/scrollMemory'
 import { useDexQueryBundle, useDexRows } from '../dex/query/dexQueryContext'
 import { DexTitle } from '../dex/DexPageShell'
 import { useVersionGroup } from '../version-group/context'
-import { SpeciesDetailPage } from './SpeciesDetailPage'
+import { SpeciesDetailPage, type SpeciesTab } from './SpeciesDetailPage'
 import { SpeciesList } from './SpeciesList'
 // The grid card's type row is the validated TypeLabel/TypeRow pair, whose styles
 // live in the design-system sheet. Imported here so the Pokedex does not depend
@@ -40,6 +41,8 @@ export function Pokedex() {
   const [selectedId, setSelectedId] = useDexSelection('pokedex')
   const nav = useNav()
   const browsing = selectedId == null
+  // The tab to keep when the reader steps to the next or previous species; any other way in opens on Info.
+  const [stepped, setStepped] = useState<{ id: number; tab: SpeciesTab } | null>(null)
 
   /*
     WHERE THE GRID WAS LEFT, keyed by what the grid was SHOWING.
@@ -122,8 +125,13 @@ export function Pokedex() {
         <SpeciesDetailPage
           key={selectedId}
           speciesId={selectedId}
+          initialTab={stepped?.id === selectedId ? stepped.tab : 'Info'}
           onBack={() => setSelectedId(null)}
           onSelectSpecies={setSelectedId}
+          onStepSpecies={(id, tab) => {
+            setStepped({ id, tab })
+            setSelectedId(id)
+          }}
           onSelectEggGroup={(id) => nav.navigate('breedingdex', id)}
           /* Pokedex > species > move page, which is the flow the back stack was
              built for. `navigate` is the same one-update cross-module jump the
