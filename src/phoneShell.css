@@ -138,3 +138,51 @@
     display: none;
   }
 }
+
+/*
+  PHONE PROTOTYPE 1 (2026-12-12): top bar and species page. Real app, real data.
+
+  Top bar: nothing may wrap. "Sign in" and "Sort/Filter" were breaking onto two
+  lines at 390px; the search field is the one thing allowed to give.
+
+  Species page: the desktop frame is 1860 raw units wide, so at 390px its type came
+  out near 6px. On a phone the frame is 600 raw units wide instead (still ONE unit,
+  --dp-u, so the page's every length keeps scaling together and no px/rem enters).
+  The two columns become two rows: a short hero above, then the banner, tabs and the
+  page's one ScrollArea, which keeps the tabs on screen while the facts scroll.
+*/
+@media (max-width: 639px) {
+  .app-bar button,
+  .app-bar a,
+  .app-controls-cluster,
+  .account-control {
+    white-space: nowrap;
+  }
+
+  .species-page {
+    max-width: none;
+  }
+
+  .species-page-inner {
+    --dp-u: calc(100cqw / 600);
+    padding-left: 0;
+  }
+
+  .species-page-cols {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .species-hero {
+    aspect-ratio: 737 / 560;
+  }
+}
+
+@media (max-width: 639px) {
+  /* Four tabs plus the step arrows can exceed 390px at some species names:
+     the tab row scrolls sideways instead of clipping "Sprites". */
+  .species-page-subnav {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}
