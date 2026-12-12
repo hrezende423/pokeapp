@@ -1080,7 +1080,6 @@ export function PyramidLog({ data, v }: { data: FrontierData; v: RunView }) {
             </tr>
           </thead>
           <tbody>
-            {v.battles.map(row)}
             {retiredOn && (
               <tr data-retired-floor={retiredOn.n}>
                 <td className="bf-r bf-mono">{retiredOn.n}</td>
@@ -1094,6 +1093,7 @@ export function PyramidLog({ data, v }: { data: FrontierData; v: RunView }) {
                 <td />
               </tr>
             )}
+            {[...v.battles].reverse().map(row)}
           </tbody>
         </table>
       </div>
