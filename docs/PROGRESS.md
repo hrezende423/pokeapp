@@ -24,3 +24,4 @@ is `docs/tools/PROGRESS.md`; the current task's result is `docs/status/results.m
 | 2026-11-23 | Frontier S6: Palace/Arena recheck (two Arena label fixes) | `feature/frontier-palace-arena` (`f3f7dbf`) | [#35](https://github.com/hrezende423/pokeapp/pull/35) | gated on the S7 head | not merged |
 | 2026-11-23 | Frontier S7: Battle Pike room odds (#24) | `feature/frontier-pike-odds` (`d3e0115`) | [#36](https://github.com/hrezende423/pokeapp/pull/36) | `check --since main` pass; verify:tools 344/344 | not merged |
 | 2026-12-05 | Frontier: Battle Pike tracker (hallway log, document v3) | `feature/frontier-pike-tracker` (`HEAD`) | — | `check --since preview-all`: frontier-tracker 402/402, store, tools 350/350 pass; verify:app fails as on the base (pre-existing) | not merged |
+| 2026-12-12 | Frontier: Import run (text/JSON run script -> tracker; docs/frontier-run-script.md) | `feature/run-import` | — | frontier-tracker 435/435; `check --since main` run | preview only |

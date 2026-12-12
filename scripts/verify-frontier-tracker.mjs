@@ -106,6 +106,7 @@ const bundled = await build({
       "export * as gen4 from './src/modules/battle-frontier/tracker/gen4.ts'",
       "export * as pyramidData from './src/modules/battle-frontier/tracker/pyramidData.ts'",
       "export * as pike from './src/modules/battle-frontier/tracker/pike.ts'",
+      "export * as runImport from './src/modules/battle-frontier/tracker/importRun.ts'",
       "export * as pikeData from './src/modules/battle-frontier/tracker/pikeData.ts'",
       "export * as pikeMath from './src/modules/tools/pike/pikeMath.ts'",
       "export { itemEntries, speciesEntries } from './src/modules/dex/entrySources.ts'",
@@ -623,6 +624,128 @@ check('the hinted door, taken 3 times: a heal room 1 (expected 0 + 1/2 + 0 = 0.5
 const fresh = K.expectedRoomOdds({ door: 1 }, P3)
 check('no hint, first hallway: the door is the hinted one a third of the time; Single = 1/2 / 3 + 2/3 x 7/60 = 11/45, Status = 8/45, Hard = 7/60', near(fresh.single, 11 / 45) && near(fresh.status, 8 / 45) && near(fresh.hard, 7 / 60) && near(fresh['heal-full'], 0), json(fresh))
 
+hr('A13. RUN IMPORT (feature/import-run): a text or JSON script becomes a run; nothing derived is typed; refusals write nothing')
+{
+  const R = api.runImport
+  const species = Array.from({ length: 493 }, (_, i) => api.getSpecies(i + 1)).filter(Boolean)
+  const res = R.makeResolver(species)
+  const at = '2026-12-12'
+  const E = M.EMPTY_TRACKER
+  const seven = [1, 2, 3, 4, 5, 6, 7].map((n) => `${n} W Pikachu, Raichu, Vulpix`).join('\n')
+  const text = `# a Tower run\nrun: tower singles lv50 2026-12-10\nnumber: 1\n${seven}\n8 L Pikachu - Vulpix | note: lost to a crit\n`
+
+  const p = R.parseRunScript(text, res)
+  check('a text script parses: one run, 8 battles, "-" is an unknown, the last is the loss', p.ok && p.entries.length === 1 && p.entries[0].battles.length === 8 && p.entries[0].battles[7].opponents[1] === null && p.entries[0].battles[7].note === 'lost to a crit', p.ok ? '' : json(p.errors))
+  const a = R.applyRunScript(E, p.entries, fd, at)
+  const run = a.doc.runs[0]
+  const award = fd.bpAward({ facility: 'tower', format: 'singles', completedSets: 1, brain: false })
+  check('applied: one run, 8 battles, outcome lost (from the last battle), ended on its start day, not flagged imported', a.doc.runs.length === 1 && a.doc.battles.length === 8 && run.outcome === 'lost' && run.endedAt === '2026-12-10' && !run.imported, json(a.lines))
+  check('the BP ledger is the app\'s own: one line for the completed set, the points the loader awards, tied to the run', a.doc.bp.ledger.length === 1 && a.doc.bp.ledger[0].delta === award.points && a.doc.bp.ledger[0].runId === run.id && a.doc.bp.ledger[0].set === 1, json(a.doc.bp.ledger))
+  check('the result survives the model\'s own reader unchanged (normalise is the identity)', json(M.normaliseTracker(a.doc)) === json(a.doc))
+
+  const again = R.applyRunScript(a.doc, p.entries, fd, at)
+  check('the same file again is skipped, by its run number, and the document is untouched', again.lines[0].status === 'skipped' && json(again.doc) === json(a.doc), json(again.lines))
+  const noNumber = R.parseRunScript(text.replace('number: 1\n', ''), res)
+  const again2 = R.applyRunScript(a.doc, noNumber.entries, fd, at)
+  check('without a run number it is still caught: same facility, format, level and battles', again2.lines[0].status === 'skipped' && json(again2.doc) === json(a.doc), json(again2.lines))
+  const other = R.parseRunScript(text.replace('number: 1', 'number: 2').replace('8 L', '8 W'), res)
+  const again3 = R.applyRunScript(a.doc, other.entries, fd, at)
+  check('a different run is added beside it (another number, other battles): 2 runs', again3.lines[0].status === 'added' && again3.doc.runs.length === 2 && again3.doc.runs[1].outcome === 'ongoing')
+
+  const js = JSON.stringify({ runs: [{ facility: 'tower', format: 'singles', levelMode: 'lv50', startedAt: '2026-12-10', battles: [1, 2, 3].map((n) => ({ n, result: 'W', opponents: ['Pikachu', 26, null] })) }] })
+  const pj = R.parseRunScript(js, res)
+  check('JSON reads names, ids and null the same way: opponents [25, 26, null]', pj.ok && json(pj.entries[0].battles[0].opponents) === '[25,26,null]', pj.ok ? '' : json(pj.errors))
+
+  const bad = (label, src, needle) => {
+    const r = R.parseRunScript(src, res)
+    check(label, !r.ok && r.errors.some((e) => e.includes(needle)), r.ok ? 'parsed' : json(r.errors))
+  }
+  bad('two opponents are refused, naming the line', 'run: tower singles lv50 2026-12-10\n1 W Pikachu Raichu', 'line 2')
+  bad('an unknown species is refused by name', 'run: tower singles lv50 2026-12-10\n1 W Pikachu, Raichu, Notamon', 'Notamon')
+  bad('a loss that is not the last battle is refused', 'run: tower singles lv50 2026-12-10\n1 L - - -\n2 W - - -', 'last battle')
+  bad('an unknown facility is refused', 'run: casino singles lv50 2026-12-10', 'facility')
+  bad('text outside a block is refused', '1 W - - -', 'outside any block')
+  bad('bad JSON is refused', '{ nope', 'JSON')
+  bad('a bad speed time is refused', 'speed: hill Normal\n15 12:99.00', 'time')
+
+  const dome = R.parseRunScript('run: dome singles lv50 2026-12-10\ndome: Metagross, Salamence, Gengar\n4 W Pikachu, Raichu, Vulpix | pair Metagross + Gengar | dropped 2', res)
+  const da = R.applyRunScript(E, dome.entries, fd, at)
+  check('the Dome: the three, the pair and the opponent\'s dropped slot are kept', da.doc.runs[0].dome.team.join() === '376,373,94' && da.doc.battles[0].dome.pair.join() === '376,94' && da.doc.battles[0].dome.dropped === 2, json(da.lines))
+
+  const fac = R.parseRunScript('run: factory singles lv50 2026-12-10\ndraft 1: Pikachu, Raichu#2, Vulpix\nswap 5: Pikachu > Gengar\n1 W - - -', res)
+  const fa = R.applyRunScript(E, fac.entries, fd, at)
+  check('the Factory: a draft at battle 1 (with a set index) and a swap at battle 5', fa.doc.runs[0].drafts[0].rentals[1].setIndex === 2 && fa.doc.runs[0].swaps[0].in.species === 94, json(fa.lines))
+
+  const sp1 = R.parseRunScript('speed: hill Normal 2026-12-10\n15 12:03.45\n20 20:00.00 2026-12-11', res)
+  const sa = R.applyRunScript(E, sp1.entries, fd, at)
+  const sb = R.applyRunScript(sa.doc, sp1.entries, fd, at)
+  check('Trainer Hill: 2 attempts added (time in centiseconds); the same file again adds none', sa.doc.games.emerald.hill.Normal.attempts.length === 2 && sa.doc.games.emerald.hill.Normal.attempts[0].timeCs === 72345 && sb.lines[0].status === 'skipped' && sb.doc.games.emerald.hill.Normal.attempts.length === 2, json(sa.lines))
+
+  const g4 = R.parseRunScript('gen4: platinum tower streak 12 best 30 silver', res)
+  const ga = R.applyRunScript(E, g4.entries, fd, at)
+  const gb = R.applyRunScript(ga.doc, g4.entries, fd, at)
+  check('Platinum: streak 12, best 30, silver print; again is "already up to date"', json(ga.doc.games.platinum.facilities.tower) === '{"streak":12,"best":30,"silver":true}' && gb.lines[0].status === 'skipped', json(ga.doc.games.platinum))
+
+  const badPike = R.parseRunScript(JSON.stringify({ runs: [{ facility: 'pike', format: 'singles', levelMode: 'lv50', startedAt: '2026-12-10', battles: [{ n: 2, result: 'W', opponents: [null, null, null], pike: { door: 9, room: 'single' } }] }] }), res)
+  const pk = R.applyRunScript(E, badPike.entries, fd, at)
+  check('a Pike hallway the game rules refuse is an error line, and the run is not added', pk.lines[0].status === 'error' && pk.doc.runs.length === 0, json(pk.lines))
+
+  // ---- the emulator's run log (schema pokeapp-bf-runlog)
+  const opp = [[246,303,104],[175,339,116],[102,158,7],[280,360,33],[371,58,111],[360,349,278],[237,288,219],[132,296,322]]
+  const row = (i, extra = {}) => ({ facility: 'palace', format: 'singles', levelMode: 'lv50', n: i + 1, result: 'W', kind: 'trainer', opponents: opp[i], streakBefore: i, emuFrame: 1000 + i, mons: [{ species: opp[i][0], name: 'x' }], ...extra })
+  const log = (rows, over = {}) => JSON.stringify({ schema: 'pokeapp-bf-runlog', version: 1, game: 'emerald', battles: rows, ...over })
+  const full = log([0, 1, 2, 3, 4, 5, 6].map((i) => row(i)).concat([row(7, { n: 8, result: '?' })]))
+  const pl = R.parseRunScript(full, res)
+  check('run log: 8 rows, the last still "?": one run of 7 battles, ongoing, opponents as ids', pl.ok && pl.entries.length === 1 && pl.entries[0].battles.length === 7 && pl.entries[0].outcome === 'ongoing' && json(pl.entries[0].battles[0].opponents) === '[246,303,104]', pl.ok ? '' : json(pl.errors))
+  const la = R.applyRunScript(E, pl.entries, fd, at)
+  const pAward = fd.bpAward({ facility: 'palace', format: 'singles', completedSets: 1, brain: false })
+  check('run log applied: a Palace run, 7 battles, ongoing, one BP line from the loader', la.doc.runs.length === 1 && la.doc.battles.length === 7 && la.doc.runs[0].outcome === 'ongoing' && la.doc.bp.ledger.length === 1 && la.doc.bp.ledger[0].delta === pAward.points, json(la.lines))
+  const lb = R.applyRunScript(la.doc, pl.entries, fd, at)
+  check('the same run log again: skipped, document untouched', lb.lines[0].status === 'skipped' && json(lb.doc) === json(la.doc), json(lb.lines))
+  const part = R.parseRunScript(log([0, 1, 2].map((i) => row(i))), res)
+  const pa = R.applyRunScript(E, part.entries, fd, at)
+  const pb = R.applyRunScript(pa.doc, pl.entries, fd, at)
+  check('a longer log extends the ongoing run (3 -> 7 battles, still one run, its BP line added once)', pa.doc.battles.length === 3 && pb.doc.runs.length === 1 && pb.doc.battles.length === 7 && pb.doc.bp.ledger.length === 1 && pb.lines[0].status === 'added', json(pb.lines))
+  const pc = R.applyRunScript(pb.doc, part.entries, fd, at)
+  check('and a shorter log after that is skipped', pc.lines[0].status === 'skipped' && json(pc.doc) === json(pb.doc), json(pc.lines))
+  const two = R.parseRunScript(log([row(0), row(1, { result: 'L' }), row(0, { n: 1 }), row(1)]), res)
+  check('run log with two runs (n restarts at 1): two runs, the first lost', two.ok && two.entries.length === 2 && two.entries[0].battles.at(-1).result === 'L' && two.entries[1].battles.length === 2, two.ok ? '' : json(two.errors))
+  const v2 = R.parseRunScript(log([row(0)], { version: 2 }), res)
+  const pt = R.parseRunScript(log([row(0)], { game: 'platinum' }), res)
+  check('run log: another version or game is refused', !v2.ok && !pt.ok, json([v2.errors, pt.errors]))
+
+  // ---- into ONE run: from the run's page (target) or from a file name carrying the run number
+  check('run number in a file name: "run3", "run 12", "run-2" read; "runlog" and none are not', R.runNumberOfFileName('palace-run3.json') === 3 && R.runNumberOfFileName('Run 12.txt') === 12 && R.runNumberOfFileName('E_run-2.json') === 2 && R.runNumberOfFileName('E_BF_runlog.json') === null && R.runNumberOfFileName('x.json') === null)
+  const runId = la.doc.runs[0].id
+  const rows5 = [0, 1, 2, 3, 4].map((i) => row(i, i === 2 ? { opponents: [1, 2, 3] } : {}))
+  const rep = R.parseRunScript(log(rows5), res)
+  const ia = R.importIntoRun(la.doc, rep.entries, fd, at, { target: runId, number: null })
+  check('from the run\'s page the file REPLACES the run: same run (id, start day), 5 battles, battle 3\'s opponents from the file, still ongoing', ia.lines[0].status === 'added' && ia.doc.runs.length === 1 && ia.doc.runs[0].id === runId && ia.doc.runs[0].startedAt === la.doc.runs[0].startedAt && ia.doc.battles.length === 5 && json(ia.doc.battles.find((b) => b.n === 3).opponents) === '[1,2,3]' && ia.doc.runs[0].outcome === 'ongoing', json(ia.lines))
+  check('the result survives the model\'s own reader unchanged', json(M.normaliseTracker(ia.doc)) === json(ia.doc))
+  const ib = R.importIntoRun(ia.doc, rep.entries, fd, at, { target: runId, number: null })
+  check('the same file again changes nothing in the run (5 battles, same ledger)', ib.doc.battles.length === 5 && json(ib.doc.bp.ledger) === json(ia.doc.bp.ledger) && ib.doc.runs.length === 1)
+  const okName = R.importIntoRun(la.doc, rep.entries, fd, at, { target: runId, number: 1 })
+  const badName = R.importIntoRun(la.doc, rep.entries, fd, at, { target: runId, number: 2 })
+  check('a file name with this run\'s number is accepted; another number is refused and writes nothing', okName.lines[0].status === 'added' && badName.lines[0].status === 'error' && badName.lines[0].detail.includes('run 2') && json(badName.doc) === json(la.doc), json(badName.lines))
+  const home = R.importIntoRun(la.doc, rep.entries, fd, at, { number: 1 })
+  const home2 = R.importIntoRun(la.doc, rep.entries, fd, at, { number: 2 })
+  check('on the home page "run1" in the name replaces run 1 of the file\'s facility; "run2" (none) is refused', home.lines[0].status === 'added' && home.doc.battles.length === 5 && home2.lines[0].status === 'error' && json(home2.doc) === json(la.doc), json([home.lines, home2.lines]))
+  const lostLog = R.parseRunScript(log([0, 1, 2].map((i) => row(i)).concat([row(3, { result: 'L' })])), res)
+  const ic = R.importIntoRun(la.doc, lostLog.entries, fd, at, { target: runId, number: null })
+  check('a file ending in a loss closes the run: lost, ended today', ic.doc.runs[0].outcome === 'lost' && ic.doc.runs[0].endedAt === at && ic.doc.battles.length === 4, json(ic.lines))
+  const closed = R.importIntoRun(ic.doc, rep.entries, fd, at, { target: runId, number: null })
+  const closedHome = R.importIntoRun(ic.doc, rep.entries, fd, at, { number: 1 })
+  check('a closed run is refused, from its page and by file name; nothing written', closed.lines[0].status === 'error' && closed.lines[0].detail.includes('closed') && closedHome.lines[0].status === 'error' && json(closed.doc) === json(ic.doc), json([closed.lines, closedHome.lines]))
+  const tw = R.parseRunScript('run: tower singles lv50 2026-12-10\n1 W Pikachu, Raichu, Vulpix', res)
+  const otherFac = R.importIntoRun(la.doc, tw.entries, fd, at, { target: runId, number: null })
+  check('a file of another facility is refused for this run', otherFac.lines[0].status === 'error' && json(otherFac.doc) === json(la.doc), json(otherFac.lines))
+  const several = R.importIntoRun(la.doc, two.entries, fd, at, { target: runId, number: null })
+  check('a file with two runs of this run\'s kind is refused', several.lines[0].status === 'error' && several.lines[0].detail.includes('exactly one') && json(several.doc) === json(la.doc), json(several.lines))
+  const sp = R.parseRunScript('speed: hill Normal 2026-12-10\n15 12:03.45', res)
+  const mixed = R.importIntoRun(la.doc, sp.entries, fd, at, { target: runId, number: null })
+  check('a speed or Gen 4 file is refused for a run', mixed.lines[0].status === 'error' && json(mixed.doc) === json(la.doc), json(mixed.lines))
+}
+
 // ================================================================== PART B
 const TRIGGER = '[data-testid="nav-tab-battle-frontier"]'
 const DROPDOWN = '[data-testid="nav-dropdown-battle-frontier"]'
@@ -638,6 +761,8 @@ const ready = (page) => page.waitForSelector(`${ROOT_SEL}[data-status="ready"]`,
 const mockTexts = (page, n, sel) => page.evaluate(([n, sel]) => [...document.querySelectorAll('section.state')[n - 1].querySelectorAll(sel)].map((e) => e.textContent), [n, sel])
 const appTexts = (page, sel) => page.evaluate((sel) => [...document.querySelectorAll(sel)].map((e) => e.textContent), sel)
 const appText = async (page, sel) => (await appTexts(page, sel))[0] ?? ''
+/** The page head without the importer's button, which the mockup (drawn before it) does not have. */
+const headText = async (page) => (await appText(page, '[data-layout="page-head"]')).replace('Import run', '')
 /** A table row's cells, ' | '-joined (textContent runs cells together). */
 const cells = (page, sel) => page.$eval(sel, (tr) => [...tr.children].map((td) => td.textContent.replace(/\s+/g, ' ').trim()).join(' | ').trim())
 const mockText = async (page, n, sel) => (await mockTexts(page, n, sel))[0] ?? ''
@@ -746,7 +871,7 @@ try {
   hr('B2. EMPTY: no runs yet')
   await selectGeneration(page, 3)
   await ready(page)
-  same('state 6 (empty): page head with New run', await appText(page, '[data-layout="page-head"]'), await mockText(mock, 6, '[data-layout="page-head"]'))
+  same('state 6 (empty): page head with New run', await headText(page), await mockText(mock, 6, '[data-layout="page-head"]'))
   same('state 6: the empty notice', await appText(page, '[data-layout="tracker-empty"]'), await mockText(mock, 6, '[data-layout="tracker-empty"]'))
   await regionsMatch('state 6', page, mock, 6)
   await page.screenshot({ path: shot('empty') })
@@ -766,7 +891,7 @@ try {
 
   // ---------------------------------------------------------------- home
   hr('B4. HOME AFTER THE IMPORT (state 1)')
-  same('page head', await appText(page, '[data-layout="page-head"]'), await mockText(mock, 1, '[data-layout="page-head"]'))
+  same('page head', await headText(page), await mockText(mock, 1, '[data-layout="page-head"]'))
   sameList('runs, newest first: every row', await appTexts(page, '[data-layout="tracker-runs"] tr'), await mockTexts(mock, 1, '[data-layout="tracker-runs"] tr'))
   sameList('run history', await appTexts(page, '[data-layout="insight-history"] tr'), await mockTexts(mock, 1, '[data-layout="insight-history"] tr'))
   sameList('most-seen opponents', await appTexts(page, '[data-layout="insight-species"] tr'), await mockTexts(mock, 1, '[data-layout="insight-species"] tr'))

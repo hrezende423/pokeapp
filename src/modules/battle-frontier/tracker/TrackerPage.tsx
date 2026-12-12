@@ -41,6 +41,7 @@ import {
   type TrackerView,
 } from './model'
 import { LogAdd, RunTeam, SymbolToggle } from './LogAdd'
+import { useRunImport } from './RunImportButton'
 import { BrainCell, Opponents } from './LogParts'
 import { PikeAdd, PikeInsights, PikeLog, PikeTotalsLine } from './PikePanel'
 import { PyramidAdd, PyramidInsights, PyramidLog, PyramidTotalsLine } from './PyramidPanel'
@@ -118,13 +119,22 @@ function Tracker({ data, screen, go }: { data: FrontierData; screen: Screen; go:
   const doc = trackerDocument.useDocument()
   const view = useMemo(() => deriveTracker(doc, data), [doc, data])
   const ctx: Ctx = { data, doc, view, go }
-  if (screen.kind === 'new') return <NewRun ctx={ctx} />
   const run = screen.kind === 'run' ? view.runs.get(screen.runId) : undefined
-  if (run) return <RunDetail ctx={ctx} v={run} />
+  const imp = useRunImport(data, run?.run.id, run ? 'Import into this run' : 'Import run')
+  if (screen.kind === 'new') return <NewRun ctx={ctx} />
+  if (run) return <RunDetail ctx={ctx} v={run} imp={imp} />
   if (!doc.runs.length) {
     return (
       <div className="bf-page" data-layout="frontier-tracker">
-        <PageHead actions={<NewRunButton go={go} />} />
+        <PageHead
+          actions={
+            <>
+              {imp.button}
+              <NewRunButton go={go} />
+            </>
+          }
+        />
+        {imp.report}
         <p className="bf-notice" data-layout="tracker-empty" data-testid="tracker-empty">
           No runs yet. Start one, or import a tracker file from your saved documents.
         </p>
@@ -138,7 +148,15 @@ function Tracker({ data, screen, go }: { data: FrontierData; screen: Screen; go:
   return (
     <div className="bf-page bf-page-one" data-layout="frontier-tracker">
       <div className="bf-tracker" data-layout="tracker">
-        <PageHead actions={<NewRunButton go={go} />} />
+        <PageHead
+          actions={
+            <>
+              {imp.button}
+              <NewRunButton go={go} />
+            </>
+          }
+        />
+        {imp.report}
         <div
           className="bf-tracker-main"
           data-layout="tracker-main"
@@ -602,7 +620,7 @@ function StatsPanel({ ctx, k }: { ctx: Ctx; k: KeyView }) {
 
 /* ------------------------------------------------------------------ a run */
 
-function RunDetail({ ctx, v }: { ctx: Ctx; v: RunView }) {
+function RunDetail({ ctx, v, imp }: { ctx: Ctx; v: RunView; imp: { button: ReactNode; report: ReactNode } }) {
   const { data, view, go } = ctx
   const k = keyViewFor(view, v.run)
   const done = v.setsCompleted
@@ -615,6 +633,7 @@ function RunDetail({ ctx, v }: { ctx: Ctx; v: RunView }) {
     ...(v.run.outcome === 'ongoing' ? ['add'] : []),
     'log',
     ...(last ? ['undo'] : []),
+    'import',
   ]
   return (
     <div className="bf-page bf-page-one" data-layout="frontier-run">
@@ -670,6 +689,10 @@ function RunDetail({ ctx, v }: { ctx: Ctx; v: RunView }) {
               </button>
             </p>
           )}
+          <div style={{ gridArea: 'import' }} data-layout="run-import">
+            {v.run.outcome === 'ongoing' && imp.button}
+            {imp.report}
+          </div>
         </div>
         <aside className="bf-tracker-side" data-layout="tracker-side">
           <StatsPanel ctx={ctx} k={k} />
