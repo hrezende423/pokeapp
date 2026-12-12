@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phone app mockup 2: species page, Team Library, Team Display</title>
+<style>
+/* Mockup 2 of the phone redesign. Static. Same tokens and rules as mockup 1:
+   no box-shadow, no badges (a type is its coloured name), --accent only on the
+   active tab, hairline rows with no row gap. Signed-off screens are not
+   redesigned: their frozen parts appear as labelled placeholders at their
+   frozen sizes. */
+:root{
+  --n-50:#FAFAFA;--n-100:#F2F2F2;--n-200:#E0E0E0;--n-500:#858585;--n-600:#666;--n-700:#383838;--n-800:#1F1F1F;--n-900:#121212;
+  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;
+  --font-sans:'IBM Plex Sans',-apple-system,'Segoe UI',Roboto,sans-serif;
+  --font-mono:'Martian Mono','JetBrains Mono',ui-monospace,monospace;
+  --color-accent-default:#C91D1D;
+  --t-ground:#8A6B1A;--t-dragon:#6F35FC;--t-water:#2B68EB;--t-ghost:#735797;--t-poison:#A33EA1;--t-fire:#B3550F;--t-flying:#7B53ED;--t-steel:#6E6E9C;--t-psychic:#E0084A;--t-rock:#7F7026;--t-dark:#705746;--t-fighting:#C22E28;--t-normal:#75744C;--t-grass:#477C27;
+  --bg-canvas:var(--n-50);--bg-surface:#fff;--bg-subtle:var(--n-100);
+  --text:var(--n-900);--muted:var(--n-600);--hair:var(--n-200);--strong:var(--n-500);
+  --tab-bar:56px;--safe-top:47px;--safe-bottom:34px;--gutter:16px;
+  --tb-compact-card:127px; /* frozen: Team Library card width */
+  --tb-slot-card:260px;    /* frozen: Team Display card width */
+}
+*{box-sizing:border-box;margin:0}
+body{font:14px/21px var(--font-sans);letter-spacing:.035em;background:#d9d9d9;color:var(--text);padding:24px;display:flex;gap:32px;flex-wrap:wrap;justify-content:center}
+.cap{font-size:12px;color:#444;margin-bottom:8px;text-align:center}
+.note{max-width:390px;font-size:12px;line-height:18px;color:#333;margin-top:12px}
+.phone{position:relative;width:390px;height:844px;overflow:hidden;background:var(--bg-canvas);border:1px solid #888;border-radius:44px;display:flex;flex-direction:column}
+.statusbar{height:var(--safe-top);flex:none;display:flex;justify-content:space-between;align-items:flex-end;padding:0 28px 6px;font:600 14px var(--font-sans)}
+.home-ind{position:absolute;left:50%;bottom:8px;width:134px;height:5px;border-radius:3px;background:var(--text);transform:translateX(-50%);z-index:60}
+.screen{flex:1;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.scroll{flex:1;overflow-y:auto;padding-bottom:calc(var(--tab-bar) + var(--safe-bottom))}
+svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.eyebrow{font:400 9px/13px var(--font-sans);letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+h1{font:400 30px/38px var(--font-sans);letter-spacing:.06em}
+/* Top bar of a detail screen: back, title, one action. 44px targets. */
+.topbar{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;height:44px;padding:0 var(--space-1);border-bottom:1px solid var(--hair)}
+.topbar b{font-weight:400;text-align:center;font-size:16px}
+.ib{width:44px;height:44px;display:grid;place-items:center;background:none;border:0;color:var(--text)}
+/* Tabs: text + underline; the selected tab is the screen's accent use */
+.tabs{display:flex;gap:var(--space-6);padding:0 var(--gutter);border-bottom:1px solid var(--hair);height:44px;align-items:stretch;font-size:14px;color:var(--muted)}
+.tabs span{display:flex;align-items:center;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs .sel{color:var(--color-accent-default);font-weight:700;border-bottom-color:var(--color-accent-default)}
+/* Hero */
+.hero{display:grid;grid-template-columns:132px 1fr;gap:var(--space-4);padding:var(--space-4) var(--gutter);border-bottom:1px solid var(--hair);align-items:center}
+.art{aspect-ratio:1;background:var(--bg-subtle);display:grid;place-items:center;font:400 10px var(--font-mono);color:var(--muted);text-align:center}
+.hero h2{font:400 24px/32px var(--font-sans);letter-spacing:.06em}
+.types{font-size:14px}.types i{font-style:normal}.types i+i::before{content:' · ';color:var(--muted)}
+.fg{color:var(--t-fighting)}.dr{color:var(--t-dragon)}.gr{color:var(--t-ground)}.st{color:var(--t-steel)}.ro{color:var(--t-rock)}.da{color:var(--t-dark)}.no{color:var(--t-normal)}.fi{color:var(--t-fire)}.fl{color:var(--t-flying)}.gh{color:var(--t-ghost)}.po{color:var(--t-poison)}.wa{color:var(--t-water)}.ps{color:var(--t-psychic)}
+.kv{font-size:12px;line-height:18px;color:var(--muted)}.kv b{font-weight:400;color:var(--text)}
+/* Sections: label, then hairline rows */
+.sec{padding:var(--space-4) var(--gutter) var(--space-1)}
+.kvrow{display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 var(--gutter);border-bottom:1px solid var(--hair)}
+.kvrow span:first-child{color:var(--muted)}
+/* Base stat table: the one graphic. Label | value | bar */
+.stat{display:grid;grid-template-columns:72px 40px 1fr;align-items:center;gap:var(--space-3);min-height:40px;padding:0 var(--gutter);border-bottom:1px solid var(--hair)}
+.stat .v{font:400 12px var(--font-mono);text-align:right}
+.bar{height:8px;background:var(--hair)}.bar i{display:block;height:100%;background:var(--strong)}
+.stat.total{color:var(--muted)}
+/* Learnset: rows, not a 9-column table */
+.lrow{display:grid;grid-template-columns:1fr auto;grid-template-areas:'name pw' 'meta pw';min-height:60px;align-items:center;padding:var(--space-2) var(--gutter);border-bottom:1px solid var(--hair);column-gap:var(--space-3)}
+.lrow .n{grid-area:name;font-size:16px}
+.lrow .m{grid-area:meta;font-size:12px;color:var(--muted)}
+.lrow .pw{grid-area:pw;font:400 12px/18px var(--font-mono);text-align:right;color:var(--muted)}
+.lrow .m i{font-style:normal}
+.how{display:flex;gap:var(--space-6);padding:0 var(--gutter);height:44px;align-items:center;border-bottom:1px solid var(--hair);font-size:13px;color:var(--muted)}
+.how b{color:var(--text);font-weight:700}
+.ctx{display:flex;justify-content:space-between;padding:var(--space-3) var(--gutter);font:400 9px/13px var(--font-sans);letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+/* Team Library: frozen 127px cards, two per row at 390 */
+.team{padding:var(--space-4) 0 var(--space-2);border-bottom:1px solid var(--hair)}
+.team-head{display:flex;justify-content:space-between;align-items:baseline;padding:0 var(--gutter) var(--space-3)}
+.team-head b{font:400 18px/24px var(--font-sans)}
+.team-head small{font-size:12px;color:var(--muted)}
+.strip{scroll-padding-left:var(--gutter);display:flex;gap:var(--space-2);padding:0 var(--gutter);overflow-x:auto;scroll-snap-type:x mandatory}
+.mini{flex:none;width:var(--tb-compact-card);scroll-snap-align:start;background:var(--bg-surface);border:1px solid var(--hair);padding:var(--space-2) 5px;text-align:center}
+.mini .art{margin-bottom:var(--space-2);aspect-ratio:1.1}
+.mini b{display:block;font:400 14px/20px var(--font-sans)}
+.mini .types{font-size:9.5px;line-height:15px;white-space:nowrap;text-transform:uppercase;letter-spacing:.035em}
+.fab{position:absolute;right:var(--gutter);bottom:calc(var(--tab-bar) + var(--safe-bottom) + var(--space-4));height:48px;padding:0 var(--space-6);display:flex;align-items:center;gap:var(--space-2);background:var(--n-900);color:#fff;border:0;font:400 14px var(--font-sans);letter-spacing:.035em;z-index:20}
+/* Team Display: frozen card, one at a time, snap pager */
+.dots{display:flex;justify-content:center;gap:var(--space-2);padding:var(--space-3) 0}
+.dots i{width:6px;height:6px;background:var(--hair);border-radius:50%}.dots i.on{background:var(--text)}
+.pager{display:flex;gap:var(--space-3);overflow-x:auto;padding:var(--space-2) calc((390px - var(--tb-slot-card)) / 2);scroll-snap-type:x mandatory}
+.slot{flex:none;width:var(--tb-slot-card);height:420px;scroll-snap-align:center;border:1px dashed var(--strong);background:var(--bg-surface);display:grid;place-items:center;text-align:center;font-size:12px;line-height:18px;color:var(--muted);padding:var(--space-4)}
+.rail{display:flex;justify-content:center;gap:var(--space-2);padding:var(--space-2) var(--gutter)}
+.rail div{width:48px;height:48px;background:var(--bg-subtle);display:grid;place-items:center;font:400 9px var(--font-mono);color:var(--muted)}
+.rail .on{border-bottom:2px solid var(--text)}
+/* tab bar, as in mockup 1 */
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:calc(var(--tab-bar) + var(--safe-bottom));padding-bottom:var(--safe-bottom);display:grid;grid-template-columns:repeat(4,1fr);background:var(--bg-surface);border-top:1px solid var(--hair);z-index:50}
+.tb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--muted);font:400 10px/12px var(--font-sans);background:none;border:0}
+.tb[aria-selected=true]{color:var(--color-accent-default)}
+</style>
+</head>
+<body>
+
+<!-- ============ D: species page, Info ============ -->
+<section>
+<p class="cap">D · Species page, Info tab (Generation 4)</p>
+<div class="phone">
+  <div class="statusbar"><span>9:41</span><span>●●● 100%</span></div>
+  <div class="screen">
+    <div class="topbar">
+      <button class="ib" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <b>#445</b>
+      <button class="ib" aria-label="More"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r=".8"/><circle cx="12" cy="12" r=".8"/><circle cx="19" cy="12" r=".8"/></svg></button>
+    </div>
+    <div class="tabs"><span class="sel">Info</span><span>Learnset</span><span>Description</span><span>Sprites</span></div>
+    <div class="scroll">
+      <div class="hero">
+        <div class="art">sprite<br>(Garchomp)</div>
+        <div>
+          <h2>Garchomp</h2>
+          <div class="types"><i class="dr">Dragon</i><i class="gr">Ground</i></div>
+          <div class="kv" style="margin-top:var(--space-2)">Mach Pokémon<br>Height <b>1.9 m</b> · Weight <b>95.0 kg</b></div>
+        </div>
+      </div>
+      <div class="sec eyebrow">Abilities</div>
+      <div class="kvrow"><span>Ability</span><span>Sand Veil</span></div>
+      <div class="sec eyebrow">Base stats</div>
+      <div class="stat"><span>HP</span><span class="v">108</span><div class="bar"><i style="width:42%"></i></div></div>
+      <div class="stat"><span>Attack</span><span class="v">130</span><div class="bar"><i style="width:50.5%"></i></div></div>
+      <div class="stat"><span>Defense</span><span class="v">95</span><div class="bar"><i style="width:37%"></i></div></div>
+      <div class="stat"><span>Sp. Atk</span><span class="v">80</span><div class="bar"><i style="width:31%"></i></div></div>
+      <div class="stat"><span>Sp. Def</span><span class="v">85</span><div class="bar"><i style="width:33%"></i></div></div>
+      <div class="stat"><span>Speed</span><span class="v">102</span><div class="bar"><i style="width:40%"></i></div></div>
+      <div class="stat total"><span>Total</span><span class="v">600</span><span></span></div>
+      <div class="sec eyebrow">Locations · all games</div>
+      <div class="kvrow"><span>Loads when this section is on screen</span></div>
+    </div>
+    <nav class="tabbar" role="tablist">
+      <button class="tb" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M3 5.5C5 4.5 8 4.5 12 6c4-1.5 7-1.5 9-.5V19c-2-1-5-1-9 .5-4-1.5-7-1.5-9-.5z"/><path d="M12 6v13.5"/></svg>Poképedia</button>
+      <button class="tb"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 19c0-3 2.5-5 6-5s6 2 6 5"/><path d="M16 5.5a3 3 0 010 5.5M18 14.5c1.8.7 3 2.3 3 4.5"/></svg>Team Building</button>
+      <button class="tb"><svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 01-8 0z"/><path d="M8 6H4v1a3 3 0 003 3M16 6h4v1a3 3 0 01-3 3M12 13v4M8 20h8"/></svg>Battle Frontier</button>
+      <button class="tb"><svg viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 005 5L10 21a2.1 2.1 0 01-3-3z"/><path d="M5 5l3 3"/></svg>Tools</button>
+    </nav>
+    <div class="home-ind"></div>
+  </div>
+</div>
+<p class="note">Back replaces the desktop "All species" control position. The tab row sits under the top bar and stays put while the page scrolls. Stats are the one graphic. The desktop page scales its Figma frame proportionally; on a phone this is a plain single column instead, since a 1860-unit frame at 390px would be unreadable. No hidden-ability row: Generation 4 has none. Locations stay lazy.</p>
+</section>
+
+<!-- ============ E: species page, Learnset ============ -->
+<section>
+<p class="cap">E · Species page, Learnset tab</p>
+<div class="phone">
+  <div class="statusbar"><span>9:41</span><span>●●● 100%</span></div>
+  <div class="screen">
+    <div class="topbar">
+      <button class="ib"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <b>Garchomp</b><span></span>
+    </div>
+    <div class="tabs"><span>Info</span><span class="sel">Learnset</span><span>Description</span><span>Sprites</span></div>
+    <div class="scroll">
+      <div class="how"><b>TM / HM</b><span>Level up</span><span>Egg</span><span>Tutor</span></div>
+      <div class="ctx"><span>Platinum</span><span>sample rows</span></div>
+      <div class="lrow"><div class="n">Dragon Claw</div><div class="m"><i class="dr">Dragon</i> · Physical · TM02</div><div class="pw">80<br>100%</div></div>
+      <div class="lrow"><div class="n">Earthquake</div><div class="m"><i class="gr">Ground</i> · Physical · TM26</div><div class="pw">100<br>100%</div></div>
+      <div class="lrow"><div class="n">Stone Edge</div><div class="m"><i class="ro">Rock</i> · Physical · TM71</div><div class="pw">100<br>80%</div></div>
+      <div class="lrow"><div class="n">Swords Dance</div><div class="m"><i class="no">Normal</i> · Status · TM75</div><div class="pw">—<br>—</div></div>
+    </div>
+    <nav class="tabbar" role="tablist">
+      <button class="tb" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M3 5.5C5 4.5 8 4.5 12 6c4-1.5 7-1.5 9-.5V19c-2-1-5-1-9 .5-4-1.5-7-1.5-9-.5z"/><path d="M12 6v13.5"/></svg>Poképedia</button>
+      <button class="tb"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 19c0-3 2.5-5 6-5s6 2 6 5"/><path d="M16 5.5a3 3 0 010 5.5M18 14.5c1.8.7 3 2.3 3 4.5"/></svg>Team Building</button>
+      <button class="tb"><svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 01-8 0z"/><path d="M8 6H4v1a3 3 0 003 3M16 6h4v1a3 3 0 01-3 3M12 13v4M8 20h8"/></svg>Battle Frontier</button>
+      <button class="tb"><svg viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 005 5L10 21a2.1 2.1 0 01-3-3z"/><path d="M5 5l3 3"/></svg>Tools</button>
+    </nav>
+    <div class="home-ind"></div>
+  </div>
+</div>
+<p class="note">The desktop learnset is a wide table. Here each move is a two-line row: name, then type · category · how learned, with power and accuracy on the right. The method filter replaces columns. The rows are illustrative: moves and numbers are not read from the bundle yet. Tapping a move opens the Movedex, as on desktop.</p>
+</section>
+
+<!-- ============ F: Team Library ============ -->
+<section>
+<p class="cap">F · Team Building › Team Library</p>
+<div class="phone">
+  <div class="statusbar"><span>9:41</span><span>●●● 100%</span></div>
+  <div class="screen">
+    <div class="scroll">
+      <div style="padding:var(--space-2) var(--gutter) var(--space-3)">
+        <div class="eyebrow">Team Building</div><h1>Team Library</h1>
+      </div>
+      <div class="team">
+        <div class="team-head"><b>Platinum run</b><small>6 members</small></div>
+        <div class="strip">
+          <div class="mini"><div class="art">#445</div><b>Garchomp</b><div class="types"><i class="dr">Dragon</i> <i class="gr">Ground</i></div></div>
+          <div class="mini"><div class="art">#392</div><b>Infernape</b><div class="types"><i class="fi">Fire</i> <i class="fg">Fighting</i></div></div>
+          <div class="mini"><div class="art">#395</div><b>Empoleon</b><div class="types"><i class="wa">Water</i> <i class="st">Steel</i></div></div>
+          <div class="mini"><div class="art">#94</div><b>Gengar</b><div class="types"><i class="gh">Ghost</i> <i class="po">Poison</i></div></div>
+        </div>
+      </div>
+      <div class="team">
+        <div class="team-head"><b>Nuzlocke attempt 2</b><small>3 members</small></div>
+        <div class="strip">
+          <div class="mini"><div class="art">#448</div><b>Lucario</b><div class="types"><i class="fg">Fighting</i> <i class="st">Steel</i></div></div>
+          <div class="mini"><div class="art">#65</div><b>Alakazam</b><div class="types"><i class="ps">Psychic</i></div></div>
+        </div>
+      </div>
+    </div>
+    <button class="fab"><svg viewBox="0 0 24 24" style="width:20px;height:20px"><path d="M12 5v14M5 12h14"/></svg>New team</button>
+    <nav class="tabbar" role="tablist">
+      <button class="tb"><svg viewBox="0 0 24 24"><path d="M3 5.5C5 4.5 8 4.5 12 6c4-1.5 7-1.5 9-.5V19c-2-1-5-1-9 .5-4-1.5-7-1.5-9-.5z"/><path d="M12 6v13.5"/></svg>Poképedia</button>
+      <button class="tb" aria-selected="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 19c0-3 2.5-5 6-5s6 2 6 5"/><path d="M16 5.5a3 3 0 010 5.5M18 14.5c1.8.7 3 2.3 3 4.5"/></svg>Team Building</button>
+      <button class="tb"><svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 01-8 0z"/><path d="M8 6H4v1a3 3 0 003 3M16 6h4v1a3 3 0 01-3 3M12 13v4M8 20h8"/></svg>Battle Frontier</button>
+      <button class="tb"><svg viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 005 5L10 21a2.1 2.1 0 01-3-3z"/><path d="M5 5l3 3"/></svg>Tools</button>
+    </nav>
+    <div class="home-ind"></div>
+  </div>
+</div>
+<p class="note">The card keeps its frozen 127px width. One team is a row of cards that swipes sideways and snaps; tapping a card opens that team's Team Display. "New team" is a button at the thumb, not a menu entry. This is a new arrangement around the frozen card, not a change to it. The teams and members are sample data.</p>
+</section>
+
+<!-- ============ G: Team Display ============ -->
+<section>
+<p class="cap">G · Team Display, one card at a time</p>
+<div class="phone">
+  <div class="statusbar"><span>9:41</span><span>●●● 100%</span></div>
+  <div class="screen">
+    <div class="topbar">
+      <button class="ib"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <b>Platinum run</b>
+      <button class="ib" aria-label="Coverage"><svg viewBox="0 0 24 24"><path d="M12 3l8 4v5c0 4.500-3.500 8-8 9-4.500-1-8-4.500-8-9V7z"/></svg></button>
+    </div>
+    <div class="scroll">
+      <div class="rail"><div class="on">#445</div><div>#392</div><div>#395</div><div>#94</div><div>—</div><div>—</div></div>
+      <div class="pager">
+        <div class="slot">Frozen Team Display card<br>260px wide, seven lines in the owner's order.<br><br>Content untouched; only its container changes.</div>
+        <div class="slot">Next member</div>
+      </div>
+      <div class="dots"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="how"><b>Coverage</b><span>Weaknesses</span><span>Moves</span></div>
+    </div>
+    <nav class="tabbar" role="tablist">
+      <button class="tb"><svg viewBox="0 0 24 24"><path d="M3 5.5C5 4.5 8 4.5 12 6c4-1.5 7-1.5 9-.5V19c-2-1-5-1-9 .5-4-1.5-7-1.5-9-.5z"/><path d="M12 6v13.5"/></svg>Poképedia</button>
+      <button class="tb" aria-selected="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 19c0-3 2.5-5 6-5s6 2 6 5"/><path d="M16 5.5a3 3 0 010 5.5M18 14.5c1.8.7 3 2.3 3 4.5"/></svg>Team Building</button>
+      <button class="tb"><svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 01-8 0z"/><path d="M8 6H4v1a3 3 0 003 3M16 6h4v1a3 3 0 01-3 3M12 13v4M8 20h8"/></svg>Battle Frontier</button>
+      <button class="tb"><svg viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 005 5L10 21a2.1 2.1 0 01-3-3z"/><path d="M5 5l3 3"/></svg>Tools</button>
+    </nav>
+    <div class="home-ind"></div>
+  </div>
+</div>
+<p class="note"><b>Decision needed.</b> Desktop shows the team as a 2 × 3 grid of 260px cards, which cannot fit at 390px. This sketch shows one frozen card at a time with a swipe pager and a six-slot rail above it. The card itself is a labelled placeholder: I am not redrawing a signed-off screen. Coverage and weakness panels become the row beneath it, opening as sheets. The Build Form (also frozen) is not mocked; it needs its own decision.</p>
+</section>
+
+</body>
+</html>
