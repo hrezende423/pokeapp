@@ -238,9 +238,12 @@ try {
       gen3: v.defaultGameOfGeneration(3, g.isFrontierTabGame)?.name,
       gen4: v.defaultGameOfGeneration(4, g.isFrontierTabGame)?.name,
       exportsNotice: 'NO_FRONTIER' in g,
+      tracker: ['emerald', 'firered-leafgreen', 'platinum', 'heartgold-soulsilver'].filter(g.isTrackerGame),
+      facilityCounts: ['emerald', 'firered-leafgreen', 'platinum', 'heartgold-soulsilver'].map((vg) => g.facilitiesOfGame(vg).length),
     }
   })
   check('Ruby/Sapphire and Diamond/Pearl are never offered; their generation falls back to Emerald / HeartGold-SoulSilver; no dead "no Frontier" notice', fallback.offered.length === 0 && fallback.gen3 === 'emerald' && fallback.gen4 === 'heartgold-soulsilver' && !fallback.exportsNotice, JSON.stringify(fallback))
+  check('Tracker: only games with a Frontier are offered (FireRed/LeafGreen dropped), derived from the facility lists (7 / 0 / 5 / 5)', JSON.stringify(fallback.tracker) === JSON.stringify(['emerald', 'platinum', 'heartgold-soulsilver']) && JSON.stringify(fallback.facilityCounts) === JSON.stringify([7, 0, 5, 5]), JSON.stringify(fallback))
   check('HGSS: the five Gen 4 facilities, in order', JSON.stringify(fs4.ids) === JSON.stringify(['tower', 'factory', 'hall', 'castle', 'arcade']), fs4.ids.join(','))
   check('HGSS: the scope tag names the game', fs4.scope === 'HeartGold and SoulSilver · Gen 4', fs4.scope)
   const flag = await page.$eval('[data-testid="frontier-hgss-flag"]', (e) => e.textContent).catch(() => null)
