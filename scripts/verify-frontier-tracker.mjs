@@ -290,7 +290,8 @@ const frozen = changed.filter(
     f === 'src/data/trainers.ts' ||
     f.startsWith('supabase/') ||
     f === 'scripts/mockups/frontier.mjs' ||
-    f.startsWith('public/mockups/'),
+    // The tracker's own mockups; the other Frontier screens' (frontier-redesign-*) are verify:frontier-reference's.
+    (f.startsWith('public/mockups/') && !f.startsWith('public/mockups/frontier-redesign-')),
 )
 check(`git diff since ${base}: no change to the loader, the Trainer Dex, the mockup or Supabase`, frozen.length === 0, frozen.join(', '))
 const css = read('src/modules/battle-frontier/tracker/tracker.css')

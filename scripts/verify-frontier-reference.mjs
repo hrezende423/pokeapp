@@ -43,12 +43,6 @@ function diffAt(a, b) {
   return i >= a.length && i >= b.length ? '' : `@${i}: app "${a.slice(i, i + 50)}" vs mockup "${b.slice(i, i + 50)}"`
 }
 const same = (label, app, mock) => check(label, norm(app) === norm(mock) && norm(mock) !== '', diffAt(norm(app), norm(mock)))
-const sameList = (label, app, mock) => {
-  const a = app.map(norm)
-  const m = mock.map(norm)
-  const bad = m.findIndex((x, i) => x !== a[i])
-  check(label, a.length === m.length && bad < 0 && m.length > 0, `app ${a.length} vs mockup ${m.length}${bad >= 0 ? ` · row ${bad}: ${diffAt(a[bad] ?? '', m[bad])}` : ''}`)
-}
 
 // ------------------------------------------------------------------ helpers in the page
 
@@ -105,9 +99,6 @@ const accentUses = (page) =>
     return outer.map((el) => `${el.tagName.toLowerCase()}${el.dataset.testid ? `[${el.dataset.testid}]` : ''}:${el.textContent.trim().slice(0, 24)}`)
   })
 
-/** The mockup's text for a selector, inside state n (1-based) of a mockup page. */
-const mockTexts = (page, n, sel) =>
-  page.evaluate(([n, sel]) => [...document.querySelectorAll('section.state')[n - 1].querySelectorAll(sel)].map((e) => e.textContent), [n, sel])
 const appTexts = (page, sel) => page.evaluate((sel) => [...document.querySelectorAll(sel)].map((e) => e.textContent), sel)
 
 // ------------------------------------------------------------------ 0. browser-free (feature/frontier-speed)
