@@ -290,7 +290,8 @@ const frozen = changed.filter(
     f === 'src/data/trainers.ts' ||
     f.startsWith('supabase/') ||
     f === 'scripts/mockups/frontier.mjs' ||
-    f.startsWith('public/mockups/'),
+    // The tracker's own mockups; the other Frontier screens' (frontier-redesign-*) are verify:frontier-reference's.
+    (f.startsWith('public/mockups/') && !f.startsWith('public/mockups/frontier-redesign-')),
 )
 check(`git diff since ${base}: no change to the loader, the Trainer Dex, the mockup or Supabase`, frozen.length === 0, frozen.join(', '))
 const css = read('src/modules/battle-frontier/tracker/tracker.css')
@@ -1506,17 +1507,10 @@ try {
 
   await selectGeneration(page, 3)
   await openTracker(page)
-  await page.waitForSelector(ROOT_SEL)
-  await pickGame('firered-leafgreen')
-  s4 = await g4()
-  check('FireRed/LeafGreen: a notice pointing to Trainer Hill & Tower', s4.status === 'not-in-game' && s4.notice === 'FireRed and LeafGreen have no Battle Frontier. Log Trainer Tower climbs under Trainer Hill & Tower.', json(s4))
-  await page.screenshot({ path: shot('s3-frlg-notice-light') })
-  await page.evaluate(() => (document.documentElement.dataset.theme = 'dark'))
-  await page.screenshot({ path: shot('s3-frlg-notice-dark') })
-  await page.evaluate(() => (document.documentElement.dataset.theme = 'light'))
+  await ready(page)
   const row3 = await page.$$eval('[data-testid="frontier-game-row"] button', (bs) => bs.map((b) => b.dataset.testid.replace('frontier-game-row-', '')))
-  check('Gen 3 tracker: the game row offers Emerald and FireRed/LeafGreen only (no Ruby/Sapphire)', JSON.stringify(row3) === '["emerald","firered-leafgreen"]', json(row3))
-  await pickGame('emerald')
+  const game3 = await page.$eval(ROOT_SEL, (e) => e.dataset.game)
+  check('Gen 3 tracker: FireRed/LeafGreen (no Frontier) is not offered, so Emerald is the only game and the row is not drawn', row3.length === 0 && game3 === 'emerald', json({ row3, game3 }))
   await ready(page)
   const emeraldRuns = await page.$$eval('[data-testid="tracker-runs"] tr[data-run-id]', (rows) => rows.map((r) => r.dataset.runId).sort())
   const storedRuns = await page.evaluate(() => (JSON.parse(localStorage.getItem('pokeapp:frontier-tracker:v1') ?? '{}').runs ?? []).map((r) => r.id).sort())

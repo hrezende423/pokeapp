@@ -1,11 +1,11 @@
 import { Brains } from './Brains'
 import { Facilities } from './Facilities'
 import { Gen4Brains } from './Gen4Brains'
-import { Gen4Facilities, TrainerTowerFacilities } from './OtherFacilities'
+import { Gen4Facilities } from './OtherFacilities'
 import { FrontierShell } from './parts'
 import { SetsTrainers } from './SetsTrainers'
 import { SpeedFacilityView } from './SpeedFacilities'
-import { speedNotice } from './reference/games'
+import { facilitiesNotice, speedNotice } from './reference/games'
 import { TRAINER_HILL, TRAINER_TOWER } from './reference/speed'
 import './frontier.css'
 
@@ -20,13 +20,8 @@ export function FacilitiesPage() {
     <FrontierShell
       page="facilities"
       title="Facilities"
-      other={(game) =>
-        game === 'firered-leafgreen' ? (
-          <TrainerTowerFacilities refData={TRAINER_TOWER} />
-        ) : game === 'emerald' ? null : (
-          <Gen4Facilities game={game} />
-        )
-      }
+      gameText={facilitiesNotice}
+      other={(game) => (game === 'platinum' || game === 'heartgold-soulsilver' ? <Gen4Facilities game={game} /> : null)}
     >
       {(data) => <Facilities data={data} />}
     </FrontierShell>

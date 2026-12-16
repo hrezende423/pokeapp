@@ -1,0 +1,23 @@
+# Battle Frontier
+
+Module rules; the root `CLAUDE.md` still applies. Layout source: the redesign mockups
+`public/mockups/frontier-redesign-*.html` (owner, approved as drawn 2026-12-15).
+
+- **Facilities is an index, an article per facility, and the shared rules one click
+  down** (`article.tsx`, `useFacilityView.ts`). The open view is module-local state, never
+  a back-stack step; picking the nav entry again returns to the index (`moduleNonce`).
+  Trainer Hill is not a Frontier facility: it lives under Trainer Hill & Tower only.
+- **Every team is a Team Library card** through `team-builder/ui/FrontierMemberCardV2`,
+  which draws the signed-off `MemberCard variant="compact"` unchanged inside the Library's
+  own `.tb .tb-team-members` host (`FrontierCards.tsx`). Never restyle the card from here
+  beyond `.bf-cards` (row wrap, the selected card's line). The selected card's item, moves
+  and EVs go in the strip below it.
+- **Brain teams carry no ability slot** in the bundle, so their cards show the nature alone.
+  Do not fill one in.
+- **Facility images are Bulbapedia's fair-use game screenshots**, not CC: each drawn image
+  carries its credit line. They are hosted as the `frontier-art` release of
+  `hrezende423/pokeapp-sprites` and runtime-cached by the artwork rule, never precached and
+  never hotlinked (`reference/facilityImages.ts`). Add one by uploading to that release, then
+  listing it there; the suite asserts every URL answers 200.
+- **No animated image on these screens** (owner, 2026-11-23): the cards' artwork is static;
+  `frontier-art` is the only pokeapp-sprites release a Frontier screen may request.

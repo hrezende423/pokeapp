@@ -53,6 +53,30 @@ export const SET_TEXT: Record<StreakUnit, (f: FrontierFacility) => string> = {
   floor: (f) => `${f.perSet} floors per challenge; the streak counts floors cleared`,
 }
 
+/**
+ * A BP table (index = completed sets - 1) in one line. A table that climbs by
+ * one to a cap reads "1 for set 1, +1 each set, 15 from set 15 on"; any other
+ * shape is its runs of equal awards, "Sets 1–2 → 1 · 3–4 → 2 · … · 29 on → 15".
+ */
+export function bpSummary(table: readonly number[], unit: 'set' | 'tournament'): string {
+  let k = 0
+  while (k < table.length - 1 && table[k + 1] === table[k] + 1) k++
+  if (k >= 1 && table.slice(k).every((v) => v === table[k]))
+    return `${table[0]} for ${unit} 1, +1 each ${unit}, ${table[k]} from ${unit} ${k + 1} on`
+  const runs: { from: number; to: number; v: number }[] = []
+  table.forEach((v, i) => {
+    const last = runs.at(-1)
+    if (last?.v === v) last.to = i + 1
+    else runs.push({ from: i + 1, to: i + 1, v })
+  })
+  const text = runs
+    .map((r, i) =>
+      i === runs.length - 1 ? `${r.from} on → ${r.v}` : r.from === r.to ? `${r.from} → ${r.v}` : `${r.from}–${r.to} → ${r.v}`,
+    )
+    .join(' · ')
+  return `${unit === 'set' ? 'Sets' : 'Tournaments'} ${text}`
+}
+
 /** The label a battle number gets, counted as the owner's log counts it. */
 export function battleLabel(facility: FacilityId, n: number): string {
   if (facility === 'dome')

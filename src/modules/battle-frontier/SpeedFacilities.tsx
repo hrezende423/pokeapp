@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from 'react'
-import { trainerLabel, type FacilityPokemon, type FacilityTrainer } from '../../data/trainers'
+import { trainerLabel, type FacilityTrainer } from '../../data/trainers'
 import { deepLink } from '../../lib/entities'
 import { followLink } from '../../lib/entities/appContext'
 import { useNav } from '../nav/navContext'
-import { itemName, moveNames, natureName } from './names'
-import { SpeedFacilitySection } from './OtherFacilities'
-import { Evs, MonCell, Muted, Num } from './parts'
+import { Article } from './article'
+import { FacilityArt, TeamCards } from './FrontierCards'
+import { Kv, Muted, Num } from './parts'
 import { modeFloors, type ModeFloors, type SpeedFacilityRef } from './reference/speed'
 import { useTrainerPartition } from './reference/useTrainerPartition'
 import { dateText, newId, speedModesOf, today, updateSpeedModes } from './tracker/model'
@@ -25,10 +25,11 @@ import './tracker/tracker.css'
 
 /**
  * Trainer Hill & Tower: Emerald's Trainer Hill or FireRed/LeafGreen's Trainer
- * Tower, a speed climb rather than a streak. The facility's rules (the
- * Facilities section, reused), your record per mode, then one mode at a time
- * (a view tab: the screen's second accent, the nav tab is the first): its log
- * and its floors, each trainer with the FIXED team the Trainer Dex holds.
+ * Tower, a speed climb rather than a streak, as an article (the redesign
+ * mockup's frontier-redesign-speed): the rules and prizes beside an infobox,
+ * your record per mode, then one mode at a time (a view tab: the screen's second
+ * accent, the nav tab is the first): its log and its floors, each trainer with
+ * the FIXED team the Trainer Dex holds, as Team Library cards.
  *
  * The modes, floors and teams are the Trainer Dex partition's own facility
  * (`modeFloors`); the record lives in the Challenge Tracker's document
@@ -45,50 +46,70 @@ export function SpeedFacilityView({ refData }: { refData: SpeedFacilityRef }) {
   const logs = speedModesOf(doc, refData.id)
   const [picked, setPicked] = useState<string | null>(null)
   const current = modes.find((m) => m.mode === picked) ?? modes[0]
+  const [prizeNote, ...prizes] = refData.reward
+  const game = refData.versionGroup
+  const status =
+    load.status === 'loading' ? (
+      <p className="bf-notice">Loading the Trainer Dex…</p>
+    ) : load.status === 'error' ? (
+      <p className="bf-notice" role="alert">
+        Could not load the Trainer Dex: {load.message}.{' '}
+        <button type="button" className="bf-link" onClick={load.retry}>
+          Try again
+        </button>
+      </p>
+    ) : !current ? (
+      <p className="bf-notice">No trainers in the Trainer Dex for the {refData.name}.</p>
+    ) : null
   return (
     <div className="bf-speed" data-layout="speed" data-facility={refData.id}>
-      <SpeedFacilitySection refData={refData} area="facts" />
-      {load.status === 'loading' && (
-        <p className="bf-notice" style={{ gridArea: 'modes' }}>
-          Loading the Trainer Dex…
-        </p>
-      )}
-      {load.status === 'error' && (
-        <p className="bf-notice" role="alert" style={{ gridArea: 'modes' }}>
-          Could not load the Trainer Dex: {load.message}.{' '}
-          <button type="button" className="bf-link" onClick={load.retry}>
-            Try again
-          </button>
-        </p>
-      )}
-      {load.status === 'ready' && !current && (
-        <p className="bf-notice" style={{ gridArea: 'modes' }}>
-          No trainers in the Trainer Dex for the {refData.name}.
-        </p>
-      )}
-      {current && (
-        <>
-          <Record modes={modes} logs={logs} />
-          <div className="bf-stack bf-speed-mode" data-layout="speed-mode" data-mode={current.mode} style={{ gridArea: 'modes' }}>
-            <div className="bf-vtabs" role="tablist" data-layout="speed-views" style={{ gridArea: 'views' }}>
-              {modes.map((m) => (
-                <button
-                  key={m.mode}
-                  type="button"
-                  role="tab"
-                  aria-selected={m === current}
-                  data-testid={`speed-mode-${slug(m.mode)}`}
-                  onClick={() => setPicked(m.mode)}
-                >
-                  {m.mode}
-                </button>
-              ))}
-            </div>
-            <ModeLog key={current.mode} refData={refData} mode={current} attempts={logs[current.mode]?.attempts ?? []} />
-            <Floors refData={refData} mode={current} />
-          </div>
-        </>
-      )}
+      <Article
+        id={refData.id}
+        layout="speed-article"
+        title={refData.name}
+        main={
+          <>
+            <p className="bf-lead">{refData.rule}</p>
+            <section data-layout="speed-prize" aria-label="Prize">
+              <h3 className="bf-section-title">Prize</h3>
+              {prizeNote && <p className="bf-lead">{prizeNote[1]}</p>}
+              <Kv rows={prizes} layout="speed-prize-rows" />
+            </section>
+          </>
+        }
+        infobox={
+          <>
+            <FacilityArt game={game} facility={refData.id} size="infobox" />
+            <Kv rows={[['Entry', refData.entry], ...refData.facts]} layout="facility-facts" />
+          </>
+        }
+        brain={
+          status ?? (
+            current && (
+              <div className="bf-stack bf-speed-mode" data-layout="speed-mode" data-mode={current.mode}>
+                <Record modes={modes} logs={logs} />
+                <h3 className="bf-section-title">Trainers by floor</h3>
+                <div className="bf-vtabs" role="tablist" data-layout="speed-views">
+                  {modes.map((m) => (
+                    <button
+                      key={m.mode}
+                      type="button"
+                      role="tab"
+                      aria-selected={m === current}
+                      data-testid={`speed-mode-${slug(m.mode)}`}
+                      onClick={() => setPicked(m.mode)}
+                    >
+                      {m.mode}
+                    </button>
+                  ))}
+                </div>
+                <ModeLog key={current.mode} refData={refData} mode={current} attempts={logs[current.mode]?.attempts ?? []} />
+                <Floors key={`floors-${current.mode}`} refData={refData} mode={current} />
+              </div>
+            )
+          )
+        }
+      />
     </div>
   )
 }
@@ -126,7 +147,7 @@ function CurrentText({ attempts, floors }: { attempts: SpeedAttempt[]; floors: n
 /** Every mode's best clear and current run, at a glance. */
 function Record({ modes, logs }: { modes: ModeFloors[]; logs: SpeedModes }) {
   return (
-    <section className="bf-speed-record" data-layout="speed-record" style={{ gridArea: 'record' }} aria-label="Your record">
+    <section className="bf-speed-record" data-layout="speed-record" aria-label="Your record">
       <p className="bf-sec">Your record</p>
       <div className="bf-tw">
         <table className="bf-t" data-testid="speed-record">
@@ -182,7 +203,7 @@ function ModeLog({ refData, mode, attempts }: { refData: SpeedFacilityRef; mode:
   const remove = (id: string) =>
     trackerDocument.update((d) => updateSpeedModes(d, refData.id, (m) => deleteAttempt(m, mode.mode, id)))
   return (
-    <section className="bf-speed-log" data-layout="speed-log" style={{ gridArea: 'log' }} aria-label={`${mode.mode} attempts`}>
+    <section className="bf-speed-log" data-layout="speed-log" aria-label={`${mode.mode} attempts`}>
       <form className="bf-speed-form" data-layout="speed-form" onSubmit={save} noValidate>
         <label className="bf-field" style={{ gridArea: 'floors' }}>
           <span className="bf-cap">Floors cleared (of {n})</span>
@@ -257,14 +278,25 @@ function ModeLog({ refData, mode, attempts }: { refData: SpeedFacilityRef; mode:
 
 function Floors({ refData, mode }: { refData: SpeedFacilityRef; mode: ModeFloors }) {
   return (
-    <div className="bf-speed-floors" data-layout="speed-floors" style={{ gridArea: 'floors' }}>
-      {mode.floors.map((f) => (
-        <section key={f.floor} className="bf-speed-floor" data-layout="speed-floor" data-floor={f.floor} aria-label={`Floor ${f.floor}`}>
-          <p className="bf-sec">Floor {f.floor}</p>
-          {f.trainers.map((t) => (
-            <Trainer key={t.key} t={t} versionGroup={refData.versionGroup} />
-          ))}
-        </section>
+    <div className="bf-speed-floors" data-layout="speed-floors">
+      {mode.floors.map((f, i) => (
+        <details
+          key={f.floor}
+          className="bf-disclosure bf-speed-floor"
+          data-layout="speed-floor"
+          data-floor={f.floor}
+          open={i < 2}
+        >
+          <summary data-testid={`speed-floor-${f.floor}`}>
+            <span>Floor {f.floor}</span>{' '}
+            <span className="bf-muted">{f.trainers.map((t) => t.name).join(' · ')}</span>
+          </summary>
+          <div className="bf-speed-floor-body">
+            {f.trainers.map((t) => (
+              <Trainer key={t.key} t={t} versionGroup={refData.versionGroup} />
+            ))}
+          </div>
+        </details>
       ))}
     </div>
   )
@@ -299,51 +331,10 @@ function Trainer({ t, versionGroup }: { t: FacilityTrainer; versionGroup: string
         )}
       </header>
       {t.party?.length ? (
-        <PartyTable party={t.party} versionGroup={versionGroup} />
+        <TeamCards team={t.party} generation={3} testId="speed-team" />
       ) : (
         <Muted>No fixed team in the Trainer Dex</Muted>
       )}
-    </div>
-  )
-}
-
-/** The Brains' team table (Brains.tsx), with the game's own sprites. */
-function PartyTable({ party, versionGroup }: { party: FacilityPokemon[]; versionGroup: string }) {
-  return (
-    <div className="bf-tw">
-      <table className="bf-t bf-team" data-layout="speed-team">
-        <colgroup>
-          <col style={{ width: '18%' }} />
-          <col style={{ width: '14%' }} />
-          <col style={{ width: '10%' }} />
-          <col style={{ width: '26%' }} />
-          <col style={{ width: '32%' }} />
-        </colgroup>
-        <thead>
-          <tr>
-            <th>Pokémon</th>
-            <th>Item</th>
-            <th>Nature</th>
-            <th>EVs</th>
-            <th>Moves</th>
-          </tr>
-        </thead>
-        <tbody>
-          {party.map((m, i) => (
-            <tr key={i} data-species-id={m.species_id}>
-              <td className="bf-nw">
-                <MonCell speciesId={m.species_id} pokemonId={m.pokemon_id} versionGroup={versionGroup} />
-              </td>
-              <td className="bf-nw">{itemName(m.item_id)}</td>
-              <td>{natureName(m.nature_id)}</td>
-              <td>
-                <Evs evs={m.evs} />
-              </td>
-              <td>{moveNames(m.moves)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </div>
   )
 }
