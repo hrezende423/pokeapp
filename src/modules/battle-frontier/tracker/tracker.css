@@ -213,7 +213,8 @@
     '. . sout sin sset .'
     '. . note note note retire';
 }
-.bf-addrow-palace {
+/* A row with "Not seen" checkboxes draws no hairline (the Palace's, owner review). */
+.bf-addrow-notseen {
   border-bottom: 0;
 }
 /* A picker with its "Not seen" checkbox at its right. */

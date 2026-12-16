@@ -10,7 +10,8 @@ import {
 import { itemName, speciesName } from '../names'
 import { Joined, MonCell, MonSprite, Muted, Num } from '../parts'
 import { StreakLookup } from '../StreakLookup'
-import { SetSelect, SpeciesPicker } from './LogAdd'
+import { OpponentPicks, SetSelect, SpeciesPicker } from './LogAdd'
+import { picksFromStored } from './notSeen'
 import { BrainCell, ItemSprite, Opponents } from './LogParts'
 import {
   brainAt,
@@ -198,11 +199,9 @@ function BrainPick({
   brain: BrainAppearance
 }) {
   const name = data.brains().find((b) => b.facility === 'pyramid')?.name ?? 'The Brain'
-  const [picks, setPicks] = useState<(number | null | undefined)[]>(
-    open.opponents ?? [undefined, undefined, undefined],
-  )
-  const choose = (i: number, id: number | null) => {
-    const next = picks.map((p, j) => (j === i ? id : p))
+  // Brandon battles a Single: his first always comes out, the 2nd and 3rd can go unseen.
+  const [picks, setPicks] = useState<(number | null | undefined)[]>(() => picksFromStored(open.opponents, 1))
+  const choose = (next: (number | null | undefined)[]) => {
     setPicks(next)
     trackerDocument.update((d) =>
       editOpenFloor(d, v.run.id, (o) => ({ ...o, opponents: next.map((p) => p ?? null) })),
@@ -218,16 +217,14 @@ function BrainPick({
       <p className="bf-sec" style={{ gridArea: 'title' }}>
         {name} · {brain.symbol === 'silver' ? 'Silver' : 'Gold'} · at the top, after this floor
       </p>
-      {[0, 1, 2].map((i) => (
-        <SpeciesPicker
-          key={i}
-          label={`${name}’s Pokémon ${i + 1}`}
-          area={`s${i + 1}`}
-          value={picks[i]}
-          testId={`pyramid-brain-${i}`}
-          onChange={(id) => choose(i, id)}
-        />
-      ))}
+      <OpponentPicks
+        values={picks}
+        seen={1}
+        onChange={choose}
+        label={(i) => `${name}’s Pokémon ${i + 1}`}
+        testId={(i) => `pyramid-brain-${i}`}
+        areas
+      />
       <span className="bf-actions" style={{ gridArea: 'lost' }}>
         <button
           type="button"
@@ -1144,18 +1141,14 @@ function FloorEditor({ data, v, b }: { data: FrontierData; v: RunView; b: Battle
           <p className="bf-sec" style={{ gridArea: 'title' }}>
             {name} · {brain.symbol === 'silver' ? 'Silver' : 'Gold'} · at the top, after this floor
           </p>
-          {[0, 1, 2].map((i) => (
-            <SpeciesPicker
-              key={i}
-              label={`${name}’s Pokémon ${i + 1}`}
-              area={`s${i + 1}`}
-              value={b.opponents[i]}
-              testId={`${tid}brain-${i}`}
-              onChange={(id) =>
-                save((x) => ({ ...x, opponents: x.opponents.map((o, j) => (j === i ? id : o)) }))
-              }
-            />
-          ))}
+          <OpponentPicks
+            values={picksFromStored(b.opponents, 1)}
+            seen={1}
+            onChange={(next) => save((x) => ({ ...x, opponents: next.map((p) => p ?? null) }))}
+            label={(i) => `${name}’s Pokémon ${i + 1}`}
+            testId={(i) => `${tid}brain-${i}`}
+            areas
+          />
         </div>
       )}
       <label className="bf-field" style={{ gridArea: 'note' }}>

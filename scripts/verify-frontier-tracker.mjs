@@ -966,7 +966,7 @@ try {
   same('an imported Unknown (Factory run 2 battle 3) reads as the mockup\'s example', unk, mockUnk)
 
   // ---------------------------------------------------------------- logging
-  hr('B7. LOGGING A BATTLE (state 4): the picker, an Unknown, persistence')
+  hr('B7. LOGGING A BATTLE (state 4): the picker, Not seen, persistence')
   await page.click('[data-testid="tracker-all-runs"]')
   await page.click('[data-testid="tracker-run-imp-factory-5"]')
   await page.waitForSelector('[data-testid="log-add"]')
@@ -974,15 +974,17 @@ try {
   await page.click('[data-testid="log-opponent-0"]')
   await page.keyboard.type('ma')
   await page.waitForSelector('[data-testid="log-opponent-0-list"]')
-  sameList('typing "ma": Unknown first, then Gen 3 matches in Pokédex order', await appTexts(page, '[data-testid="log-opponent-0-list"] li'), await mockTexts(mock, 4, '[data-layout="species-picker"] li'))
+  // A Factory Single: the first opponent always comes out, so its list has no Unknown (2026-12-16; the mockup predates it).
+  sameList('typing "ma": the Gen 3 matches in Pokédex order, no Unknown entry', await appTexts(page, '[data-testid="log-opponent-0-list"] li'), (await mockTexts(mock, 4, '[data-layout="species-picker"] li')).filter((x) => !/^Unknown/.test(x)))
   check('the first option is the active one (semibold)', (await page.$eval('[data-testid="log-opponent-0-list"] li', (e) => `${e.getAttribute('aria-selected')}:${getComputedStyle(e).fontWeight}`)) === 'true:600')
   await regionsMatch('state 4', page, mock, 4)
   await page.screenshot({ path: shot('logging-picker-light') })
   const caps = await appTexts(page, '[data-testid="log-add"] .bf-cap')
   const wantCaps = await mockTexts(mock, 4, '[data-layout="log-add"] .cap')
   check('the mockup\'s fields are all there (Opponent 1-3, Note), plus the set\'s rentals', wantCaps.every((c) => caps.map(norm).includes(norm(c))) && caps.some((c) => /Set 2 rental 1/.test(c)), caps.join(' | '))
-  await page.keyboard.press('Enter') // Unknown
-  check('Enter takes the active option: Unknown', (await page.$eval('[data-testid="log-opponent-0"]', (e) => e.value)) === 'Unknown')
+  await page.keyboard.press('Enter')
+  const firstMa = await page.$eval('[data-testid="log-opponent-0"]', (e) => e.value)
+  check('Enter takes the active option: the first match', firstMa === api.getSpecies(sp('mankey')).display_name, firstMa)
   const pickSpecies = async (testId, text, id) => {
     await page.click(`[data-testid="${testId}"]`)
     await page.keyboard.type(text)
@@ -1002,17 +1004,29 @@ try {
   await page.click('[data-testid="log-won"]')
   await page.waitForSelector('[data-testid="run-log"] tr[data-battle-n="8"]')
   const row8 = await cells(page, '[data-testid="run-log"] tr[data-battle-n="8"]')
-  check('battle 8 logged: Unknown, Machamp, Magneton, the note, Won', row8 === '8 | Set 2 · battle 1 | Unknown · Machamp · Magnetona test note | Won |', row8)
+  check('battle 8 logged: Mankey, Machamp, Magneton, the note, Won', row8 === '8 | Set 2 · battle 1 | Mankey · Machamp · Magnetona test note | Won |', row8)
   check('its draft line: Set 2 rentals with the chosen set index', norm(await appText(page, '[data-draft-at="8"]')) === `Set 2 rentals: Espeon#${setOpts[1]}, Heracross, Milotic`, norm(await appText(page, '[data-draft-at="8"]')))
   check('the next row is 9, inside the set: a swap, not a draft', norm(await appText(page, '[data-testid="log-add-n"]')) === '9' && (await page.$('[data-testid="log-swap-out"]')) != null && (await page.$('[data-testid="log-rental-0"]')) == null)
   // A same-species swap: Espeon (its set) out, Espeon on another set in.
   await page.selectOption('[data-testid="log-swap-out"]', '0')
   await pickSpecies('log-swap-in', 'esp', sp('espeon'))
   await page.selectOption('[data-testid="log-swap-in-set"]', setOpts[2])
-  for (const i of [0, 1, 2]) {
-    await page.click(`[data-testid="log-opponent-${i}"]`)
-    await page.click(`[data-testid="log-opponent-${i}-list"] li[data-species-id="unknown"]`)
-  }
+  // Not seen (2026-12-16): Tower, Palace, Arena and Factory, the 2nd and 3rd of a Single.
+  const isOn = (id) => page.$eval(`[data-testid="${id}"]`, (e) => e.getAttribute('aria-pressed'))
+  const notSeen = async () => [await isOn('log-opponent-1-not-seen'), await isOn('log-opponent-2-not-seen'), await page.$eval('[data-testid="log-opponent-1"]', (e) => e.disabled), await page.$eval('[data-testid="log-opponent-2"]', (e) => e.disabled)]
+  check('a Factory Single: "Not seen" on opponents 2 and 3 only, and no Unknown in any list', (await page.$('[data-testid="log-opponent-0-not-seen"]')) == null && (await page.$('[data-testid="log-opponent-1-not-seen"]')) != null && (await page.$('[data-testid="log-opponent-2-not-seen"]')) != null)
+  await pickSpecies('log-opponent-0', 'mank', sp('mankey'))
+  await page.click('[data-testid="log-opponent-1-not-seen"]')
+  check('ticking the 2nd ticks the 3rd too (sent out in order), both pickers locked', json(await notSeen()) === '["true","true",true,true]', json(await notSeen()))
+  const wonTitle = await page.$eval('[data-testid="log-won"]', (e) => ({ d: e.disabled, t: e.title }))
+  check('... and Won is refused: a win means all three were seen; Lost is open', wonTitle.d && wonTitle.t === 'A win means all three were seen' && !(await page.$eval('[data-testid="log-lost"]', (e) => e.disabled)), json(wonTitle))
+  await page.click('[data-testid="log-opponent-2-not-seen"]')
+  check('unticking the 3rd unticks the 2nd', json(await notSeen()) === '["false","false",false,false]', json(await notSeen()))
+  await page.click('[data-testid="log-opponent-2-not-seen"]')
+  check('ticking the 3rd alone leaves the 2nd to pick', json(await notSeen()) === '["false","true",false,true]', json(await notSeen()))
+  await page.click('[data-testid="log-opponent-2-not-seen"]')
+  await pickSpecies('log-opponent-1', 'mach', sp('machamp'))
+  await pickSpecies('log-opponent-2', 'mag', sp('magneton'))
   await page.click('[data-testid="log-won"]')
   await page.waitForSelector('[data-swap-at="9"]')
   const swapRow = norm(await appText(page, '[data-swap-at="9"]'))
@@ -1349,10 +1363,9 @@ try {
   check('floor 21 of a run with no symbol: Brandon\'s three are picked in the strip', (await floorN()) === '21' && /Brandon · Silver · at the top, after this floor/.test(norm(await appText(page, '[data-testid="pyramid-brain"]'))))
   await collect()
   await full('pyramid-brain-floor-light')
-  for (const i of [0, 1, 2]) {
-    await page.click(`[data-testid="pyramid-brain-${i}"]`)
-    await page.click(`[data-testid="pyramid-brain-${i}-list"] li[data-species-id="unknown"]`)
-  }
+  // Brandon's first always comes out: no Unknown; Not seen on his 2nd and 3rd (2026-12-16).
+  check('Brandon: "Not seen" on his 2nd and 3rd only, no Unknown in the first list', (await page.$('[data-testid="pyramid-brain-0-not-seen"]')) == null && (await page.$('[data-testid="pyramid-brain-1-not-seen"]')) != null && (await page.$('[data-testid="pyramid-brain-2-not-seen"]')) != null)
+  for (const [i, id] of silverTeam.entries()) await pickSpecies(`pyramid-brain-${i}`, api.getSpecies(id).name.slice(0, 4), id)
   await page.click('[data-testid="pyramid-next-floor"]')
   await page.waitForSelector('[data-testid="run-log"] tr[data-brain-after="21"]')
   check('Next floor records the win over him: his row after floor 21, Won', /\| Won \|/.test(await cells(page, '[data-testid="run-log"] tr[data-brain-after="21"]')))
@@ -1603,6 +1616,7 @@ try {
   check('hallway 14 is Lucy\'s: no room to choose, "(Silver)"', (await page.$('[data-testid="pike-room-single"]')) == null && /Lucy waits behind every door \(Silver\)/.test(norm(await appText(page, '[data-testid="pike-lucy"]'))))
   await ptap('pike-door-2')
   await ptap('pike-healed-1')
+  check('Lucy: "Not seen" on her 2nd and 3rd only, no Unknown in the first list (2026-12-16)', (await page.$('[data-testid="pike-lucy-0-not-seen"]')) == null && (await page.$('[data-testid="pike-lucy-1-not-seen"]')) != null && (await page.$('[data-testid="pike-lucy-2-not-seen"]')) != null)
   for (const [i, id] of lucySilver.entries()) await pickSpecies(`pike-lucy-${i}`, api.getSpecies(id).name.slice(0, 4), id)
   await collectPike()
   await page.screenshot({ path: shot('pike-lucy-light') })

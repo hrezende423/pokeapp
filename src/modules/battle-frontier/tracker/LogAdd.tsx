@@ -17,6 +17,7 @@ import {
   type Rental,
   type RunView,
 } from './model'
+import { alwaysSeen } from './notSeen'
 import { trackerDocument } from './trackerStore'
 
 /**
@@ -161,6 +162,63 @@ export function SpeciesPicker({
   )
 }
 
+/* ------------------------------------------------------------------ the opponents' three */
+
+/**
+ * Three opponent pickers. The ones that always come out (`seen`) are plain
+ * pickers; each later one has a "Not seen" checkbox at its right instead of an
+ * Unknown entry in its list (the Palace's and the Pike's pattern). Not seen runs
+ * forward: ticking one ticks the ones after it, unticking one unticks the ones
+ * before it, because a trainer sends its Pokémon out in order.
+ */
+export function OpponentPicks({
+  values,
+  seen,
+  onChange,
+  label,
+  testId,
+  areas = false,
+}: {
+  values: Pick[]
+  seen: number
+  onChange: (next: Pick[]) => void
+  label: (i: number) => string
+  testId: (i: number) => string
+  /** Place each in grid area s1..s3 (the log row, the Pyramid's Brain). */
+  areas?: boolean
+}) {
+  const toggle = (i: number) =>
+    onChange(
+      values[i] === null
+        ? values.map((v, j) => (j >= seen && j <= i && v === null ? undefined : v))
+        : values.map((v, j) => (j >= i ? null : v)),
+    )
+  return (
+    <>
+      {[0, 1, 2].map((i) => (
+        <div
+          key={i}
+          className="bf-notseen"
+          style={areas ? { gridArea: `s${i + 1}` } : undefined}
+          data-layout="log-opponent"
+        >
+          <SpeciesPicker
+            label={label(i)}
+            allowUnknown={false}
+            disabled={values[i] === null}
+            value={values[i]}
+            testId={testId(i)}
+            onChange={(id) => onChange(values.map((v, j) => (j === i ? id : v)))}
+          />
+          {i >= seen && (
+            <SymbolToggle label="Not seen" on={values[i] === null} testId={`${testId(i)}-not-seen`} onClick={() => toggle(i)} />
+          )}
+        </div>
+      ))}
+    </>
+  )
+}
+
 /** A rental's (or a Pyramid trainer's) set, optional: any of that species' Frontier sets the level mode can draw. */
 export function SetSelect({
   data,
@@ -256,7 +314,8 @@ export function LogAdd({ data, v }: { data: FrontierData; v: RunView }) {
   const n = (v.battles.at(-1)?.n ?? 0) + 1
   const dome = run.facility === 'dome'
   const factory = run.facility === 'factory'
-  const palace = run.facility === 'palace'
+  // How many always come out; null (the Dome) keeps the Unknown entry instead of Not seen.
+  const seen = alwaysSeen(run.facility, run.format)
   const draftHere = isSetStart(run, n, v.perSet)
   const current = factory && !draftHere ? (rentalsAt(run, n) ?? []) : []
   const team = run.dome?.team
@@ -271,7 +330,12 @@ export function LogAdd({ data, v }: { data: FrontierData; v: RunView }) {
   const [retiring, setRetiring] = useState(false)
 
   const missing: string[] = []
-  if (opps.some((o) => o === undefined)) missing.push(palace ? 'the three opponents (or Not seen for the 2nd and 3rd)' : 'the three opponents (or Unknown)')
+  if (opps.some((o) => o === undefined))
+    missing.push(
+      seen == null ? 'the three opponents (or Unknown)' : `the three opponents (or Not seen after the ${seen === 1 ? '1st' : '2nd'})`,
+    )
+  // A win means every one of the three was beaten, so seen.
+  const unseen = seen != null && opps.some((o) => o === null)
   if (dome && !team) missing.push('your three, above')
   if (dome && pair.length !== 2) missing.push('the pair you brought')
   if (draftHere && draft.some((r) => !r)) missing.push('your three rentals')
@@ -288,7 +352,10 @@ export function LogAdd({ data, v }: { data: FrontierData; v: RunView }) {
     trackerDocument.update((d) => logBattle(d, data, run.id, entry, today(), { battle: newId('b'), line: newId('bp') }))
   }
 
-  const variant = dome ? 'bf-addrow-dome' : draftHere ? 'bf-addrow-draft' : factory && n > 1 ? 'bf-addrow-swap' : palace ? 'bf-addrow-palace' : ''
+  const variant = [
+    dome ? 'bf-addrow-dome' : draftHere ? 'bf-addrow-draft' : factory && n > 1 ? 'bf-addrow-swap' : '',
+    seen != null ? 'bf-addrow-notseen' : '',
+  ].join(' ')
   const setOpp = (i: number, id: Pick) => setOpps((o) => o.map((x, j) => (j === i ? id : x)))
   const setRental = (i: number, r: Rental | undefined) => setDraft((d) => d.map((x, j) => (j === i ? r : x)))
 
@@ -301,28 +368,8 @@ export function LogAdd({ data, v }: { data: FrontierData; v: RunView }) {
       <span style={{ gridArea: 'label' }} className="bf-nw">
         {battleLabel(run.facility, n)}
       </span>
-      {[0, 1, 2].map((i) =>
-        palace ? (
-          // Opponent 1 always comes out; 2 and 3 may go unseen (lost before them): a checkbox, not a list entry.
-          <div key={i} className="bf-notseen" style={{ gridArea: `s${i + 1}` }} data-layout="log-opponent">
-            <SpeciesPicker
-              label={`Opponent ${i + 1}`}
-              allowUnknown={false}
-              disabled={opps[i] === null}
-              value={opps[i]}
-              testId={`log-opponent-${i}`}
-              onChange={(id) => setOpp(i, id)}
-            />
-            {i > 0 && (
-              <SymbolToggle
-                label="Not seen"
-                on={opps[i] === null}
-                testId={`log-opponent-${i}-not-seen`}
-                onClick={() => setOpp(i, opps[i] === null ? undefined : null)}
-              />
-            )}
-          </div>
-        ) : (
+      {seen == null ? (
+        [0, 1, 2].map((i) => (
           <SpeciesPicker
             key={i}
             label={`Opponent ${i + 1}`}
@@ -331,7 +378,16 @@ export function LogAdd({ data, v }: { data: FrontierData; v: RunView }) {
             testId={`log-opponent-${i}`}
             onChange={(id) => setOpp(i, id)}
           />
-        ),
+        ))
+      ) : (
+        <OpponentPicks
+          values={opps}
+          seen={seen}
+          onChange={setOpps}
+          label={(i) => `Opponent ${i + 1}`}
+          testId={(i) => `log-opponent-${i}`}
+          areas
+        />
       )}
 
       {dome && (
@@ -456,8 +512,10 @@ export function LogAdd({ data, v }: { data: FrontierData; v: RunView }) {
         <button
           type="button"
           className="bf-ghost"
-          disabled={!ready}
-          title={ready ? undefined : `Still to fill in: ${missing.join(', ')}`}
+          disabled={!ready || unseen}
+          title={
+            !ready ? `Still to fill in: ${missing.join(', ')}` : unseen ? 'A win means all three were seen' : undefined
+          }
           data-testid="log-won"
           onClick={() => log('W')}
         >
