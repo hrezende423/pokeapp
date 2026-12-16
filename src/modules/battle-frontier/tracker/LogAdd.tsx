@@ -17,7 +17,7 @@ import {
   type Rental,
   type RunView,
 } from './model'
-import { alwaysSeen } from './notSeen'
+import { alwaysSeen, picksFromStored } from './notSeen'
 import { trackerDocument } from './trackerStore'
 
 /**
@@ -216,6 +216,40 @@ export function OpponentPicks({
         </div>
       ))}
     </>
+  )
+}
+
+/** A Brain's three as saved on the run (Lucy, Brandon): OpponentPicks holding its own picks, saving each change. */
+export function StoredOpponentPicks({
+  stored,
+  open,
+  onSave,
+  label,
+  testId,
+  areas = false,
+}: {
+  stored: readonly (number | null)[] | undefined
+  /** The record is still being filled in (see picksFromStored). */
+  open: boolean
+  onSave: (opponents: (number | null)[]) => void
+  label: (i: number) => string
+  testId: (i: number) => string
+  areas?: boolean
+}) {
+  // A Brain battles a Single: the first always comes out, the 2nd and 3rd can go unseen.
+  const [picks, setPicks] = useState<Pick[]>(() => picksFromStored(stored, 1, open))
+  return (
+    <OpponentPicks
+      values={picks}
+      seen={1}
+      onChange={(next) => {
+        setPicks(next)
+        onSave(next.map((p) => p ?? null))
+      }}
+      label={label}
+      testId={testId}
+      areas={areas}
+    />
   )
 }
 

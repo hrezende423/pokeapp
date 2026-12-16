@@ -10,8 +10,7 @@ import {
 import { itemName, speciesName } from '../names'
 import { Joined, MonCell, MonSprite, Muted, Num } from '../parts'
 import { StreakLookup } from '../StreakLookup'
-import { OpponentPicks, SetSelect, SpeciesPicker } from './LogAdd'
-import { picksFromStored } from './notSeen'
+import { SetSelect, SpeciesPicker, StoredOpponentPicks } from './LogAdd'
 import { BrainCell, ItemSprite, Opponents } from './LogParts'
 import {
   brainAt,
@@ -199,14 +198,8 @@ function BrainPick({
   brain: BrainAppearance
 }) {
   const name = data.brains().find((b) => b.facility === 'pyramid')?.name ?? 'The Brain'
-  // Brandon battles a Single: his first always comes out, the 2nd and 3rd can go unseen.
-  const [picks, setPicks] = useState<(number | null | undefined)[]>(() => picksFromStored(open.opponents, 1))
-  const choose = (next: (number | null | undefined)[]) => {
-    setPicks(next)
-    trackerDocument.update((d) =>
-      editOpenFloor(d, v.run.id, (o) => ({ ...o, opponents: next.map((p) => p ?? null) })),
-    )
-  }
+  const choose = (next: (number | null)[]) =>
+    trackerDocument.update((d) => editOpenFloor(d, v.run.id, (o) => ({ ...o, opponents: next })))
   return (
     <div
       className="bf-pyr-brain"
@@ -217,10 +210,10 @@ function BrainPick({
       <p className="bf-sec" style={{ gridArea: 'title' }}>
         {name} · {brain.symbol === 'silver' ? 'Silver' : 'Gold'} · at the top, after this floor
       </p>
-      <OpponentPicks
-        values={picks}
-        seen={1}
-        onChange={choose}
+      <StoredOpponentPicks
+        stored={open.opponents}
+        open
+        onSave={choose}
         label={(i) => `${name}’s Pokémon ${i + 1}`}
         testId={(i) => `pyramid-brain-${i}`}
         areas
@@ -1141,10 +1134,10 @@ function FloorEditor({ data, v, b }: { data: FrontierData; v: RunView; b: Battle
           <p className="bf-sec" style={{ gridArea: 'title' }}>
             {name} · {brain.symbol === 'silver' ? 'Silver' : 'Gold'} · at the top, after this floor
           </p>
-          <OpponentPicks
-            values={picksFromStored(b.opponents, 1)}
-            seen={1}
-            onChange={(next) => save((x) => ({ ...x, opponents: next.map((p) => p ?? null) }))}
+          <StoredOpponentPicks
+            stored={b.opponents}
+            open={false}
+            onSave={(next) => save((x) => ({ ...x, opponents: next }))}
             label={(i) => `${name}’s Pokémon ${i + 1}`}
             testId={(i) => `${tid}brain-${i}`}
             areas

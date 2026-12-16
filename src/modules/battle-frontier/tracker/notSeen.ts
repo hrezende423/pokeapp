@@ -19,15 +19,18 @@ export function alwaysSeen(facility: FacilityId, format: FrontierFormat): number
 }
 
 /**
- * A stored three (null = unknown or not seen) as the pickers' picks. A null after
- * a recorded first Pokémon, with only nulls after it, reads as Not seen; any other
- * null is a picker not filled in yet.
+ * A stored three (null = unknown or not seen) as the pickers' picks. The store
+ * keeps one null for both, so an OPEN record (a hallway or floor still being
+ * filled in) reads every null as not filled yet. A LOGGED one reads a null after a
+ * recorded first Pokémon, with only nulls after it, as Not seen; any other null as
+ * not filled. The pickers hold their own picks while open (OpponentPicks' callers),
+ * so a tick survives until the page reloads.
  */
-export function picksFromStored(stored: readonly (number | null)[] | undefined, seen: number): Pick[] {
+export function picksFromStored(stored: readonly (number | null)[] | undefined, seen: number, open: boolean): Pick[] {
   const s = stored ?? [null, null, null]
   return [0, 1, 2].map((i) => {
     const v = s[i] ?? null
     if (v != null) return v
-    return i >= seen && s[0] != null && s.slice(i).every((x) => x == null) ? null : undefined
+    return !open && i >= seen && s[0] != null && s.slice(i).every((x) => x == null) ? null : undefined
   })
 }
