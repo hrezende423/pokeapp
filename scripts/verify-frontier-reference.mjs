@@ -208,23 +208,78 @@ try {
   check('no Frontier data was requested under Gen 2 or All', frontierRequests.length === 0, frontierRequests.join(', '))
   await page.screenshot({ path: shot('notice') })
 
-  // ================================================================ 2b. OTHER GAMES (feature/frontier-facility-reference)
-  hr('2b. OTHER GAMES: Trainer Tower, the Gen 4 Frontier; Ruby/Sapphire and Diamond/Pearl are not offered')
+  // ================================================================ 2b. OTHER GAMES (feature/frontier-facility-reference, redesign 2026-12-15)
+  hr('2b. OTHER GAMES: the Gen 4 Frontier as an index and articles; FireRed/LeafGreen points to Trainer Hill & Tower')
   const facState = () =>
     page.$eval('[data-testid="frontier-facilities"]', (root) => ({
       status: root.dataset.status,
       game: root.dataset.game ?? null,
+      view: root.querySelector('[data-layout="facilities"]')?.dataset.view ?? null,
       notice: root.querySelector('[data-testid="frontier-notice"]')?.textContent ?? null,
       scope: root.querySelector('.bf-scope')?.textContent ?? null,
       row: [...root.querySelectorAll('[data-testid="frontier-game-row"] button')].map((b) => b.dataset.testid.replace('frontier-game-row-', '')),
-      ids: [...root.querySelectorAll('[data-layout="facility"]')].map((e) => e.dataset.facility),
+      ids: [...root.querySelectorAll('[data-layout="facility-entry"]')].map((e) => e.dataset.facility),
     }))
   const pickGame = async (vg) => {
     await page.click(`[data-testid="frontier-game-row-${vg}"]`)
     await page.waitForFunction((vg) => document.querySelector('.bf[data-game]')?.dataset.game === vg, vg)
   }
-  const kvOf = (facility) =>
-    page.$$eval(`[data-facility="${facility}"] .bf-kv > div`, (rows) => Object.fromEntries(rows.map((r) => [r.querySelector('dt').textContent, r.querySelector('dd').textContent])))
+  /** Every key-value row of an open article (infobox facts, BP rows, prize rows), and its prose. */
+  const articleOf = (sel = '[data-layout="facility-detail"]') =>
+    page.$eval(sel, (a) => ({
+      id: a.dataset.facility,
+      title: a.querySelector('.bf-article-title')?.textContent ?? null,
+      lead: a.querySelector('[data-layout="facility-main"] .bf-lead, [data-layout="speed-article"] .bf-lead')?.textContent ?? null,
+      kv: Object.fromEntries([...a.querySelectorAll('.bf-kv > div')].filter((r) => !r.closest('[data-layout="member-detail"]')).map((r) => [r.querySelector('dt').textContent, r.querySelector('dd').textContent])),
+      when: a.querySelector('[data-layout="brain-appearances"]')?.textContent.replace(/\s*All Brains$/, '') ?? null,
+      credit: a.querySelector('[data-layout="facility-image"] figcaption')?.textContent ?? null,
+      generated: a.querySelector('[data-layout="brain-generated"]')?.textContent ?? null,
+    }))
+  /** The species on each team-card row of a region, in order. */
+  const teamsOf = (sel) =>
+    page.$$eval(`${sel} [data-layout="team-cards"]`, (blocks) =>
+      blocks.map((b) => [...b.querySelectorAll('[data-tb="member-card"]')].map((c) => Number(c.dataset.speciesId))),
+    )
+  const openFacility = async (id) => {
+    await page.click(`[data-testid="facility-open-${id}"]`)
+    await page.waitForSelector(`[data-layout="facility-detail"][data-facility="${id}"]`)
+  }
+  const backToIndex = async () => {
+    await page.click('[data-testid="facility-back"]')
+    await page.waitForSelector('[data-layout="facility-index"]')
+  }
+  /** Every <img> under a root loaded (closed disclosures opened, lazy ones made eager). */
+  const imagesUnder = (sel) =>
+    page.$eval(sel, async (root) => {
+      root.querySelectorAll('details').forEach((d) => (d.open = true))
+      const imgs = [...root.querySelectorAll('img')]
+      await Promise.all(
+        imgs.map((img) => {
+          img.loading = 'eager'
+          return img.complete && img.naturalWidth > 0
+            ? null
+            : new Promise((done) => {
+                img.addEventListener('load', done, { once: true })
+                img.addEventListener('error', done, { once: true })
+                setTimeout(done, 20000)
+              })
+        }),
+      )
+      return imgs.map((img) => ({ src: img.currentSrc || img.src, w: img.naturalWidth }))
+    })
+  const allLoad = (label, imgs) => {
+    const broken = [...new Set(imgs.filter((i) => !(i.w > 0)).map((i) => i.src))]
+    check(`${label}: every image loads`, imgs.length > 0 && broken.length === 0, `${imgs.length} images, ${broken.length} broken: ${broken.slice(0, 3).join(' ')}`)
+  }
+  /** The shared view at one section, then back to the index. */
+  const sharedRegion = async (focus, fn) => {
+    await page.click(`[data-testid="shared-open-${focus}"]`)
+    await page.waitForSelector(`[data-layout="frontier-shared"] [data-layout="${focus}"]`)
+    const out = await page.$eval(`[data-layout="${focus}"]`, fn)
+    await backToIndex()
+    return out
+  }
+
   await selectGeneration(page, 4)
   await openEntry(page, 'frontier-facilities')
   await ready(page, 'facilities')
@@ -241,50 +296,73 @@ try {
     }
   })
   check('Ruby/Sapphire and Diamond/Pearl are never offered; their generation falls back to Emerald / HeartGold-SoulSilver; no dead "no Frontier" notice', fallback.offered.length === 0 && fallback.gen3 === 'emerald' && fallback.gen4 === 'heartgold-soulsilver' && !fallback.exportsNotice, JSON.stringify(fallback))
-  check('HGSS: the five Gen 4 facilities, in order', JSON.stringify(fs4.ids) === JSON.stringify(['tower', 'factory', 'hall', 'castle', 'arcade']), fs4.ids.join(','))
+  check('HGSS: the index opens first, the five Gen 4 facilities in order', fs4.view === 'index' && JSON.stringify(fs4.ids) === JSON.stringify(['tower', 'factory', 'hall', 'castle', 'arcade']), JSON.stringify(fs4))
   check('HGSS: the scope tag names the game', fs4.scope === 'HeartGold and SoulSilver · Gen 4', fs4.scope)
   const flag = await page.$eval('[data-testid="frontier-hgss-flag"]', (e) => e.textContent).catch(() => null)
   check('HGSS: the "reuses Platinum, unconfirmed" flag is shown', /rules are Platinum’s/.test(flag ?? '') && /unconfirmed/.test(flag ?? ''), flag)
-  const hgssBanned = await page.$eval('[data-layout="frontier-banned"]', (e) => ({ head: e.querySelector('.bf-sec').textContent, links: e.querySelectorAll('.bf-link').length, text: e.textContent, names: [...e.querySelectorAll('.bf-link')].map((l) => l.textContent) }))
+  const idx4 = await page.$$eval('[data-layout="facility-entry"]', (els) => els.map((e) => ({ id: e.dataset.facility, img: e.querySelector('[data-layout="facility-image"] img')?.getAttribute('src') ?? null })))
+  check('HGSS index: every facility has its image (the Tower its own game’s; the rest shared)', idx4.every((e) => e.img?.includes('/pokeapp-sprites/releases/download/frontier-art/')) && idx4[0].img.endsWith('heartgold-soulsilver-tower.png'), JSON.stringify(idx4))
+  allLoad('HGSS index', await imagesUnder('[data-layout="facility-index"]'))
+  const credit4 = await page.$eval('[data-layout="facility-credit"]', (e) => e.textContent).catch(() => null)
+  check('the index credits its images (Bulbapedia, fair use)', /Bulbapedia/.test(credit4 ?? '') && /fair use/.test(credit4 ?? ''), credit4)
+  const hgssBanned = await sharedRegion('frontier-banned', (e) => ({ head: e.querySelector('.bf-sec').textContent, links: e.querySelectorAll('.bf-link').length, text: e.textContent, names: [...e.querySelectorAll('.bf-link')].map((l) => l.textContent) }))
   check('Gen 4 banned species are named in Gen 4 (Dialga, Arceus), never "Species #"', hgssBanned.names.includes('Dialga') && hgssBanned.names.includes('Arceus') && !hgssBanned.names.some((n) => /#/.test(n)), hgssBanned.names.join(', '))
   check('HGSS: 18 banned species plus Spiky-eared Pichu (pokeheartgold IsPokemonBannedFromBattleFrontier)', hgssBanned.head === 'Banned species (19)' && hgssBanned.links === 18 && hgssBanned.text.includes('Spiky-eared Pichu'), JSON.stringify(hgssBanned))
-  const tower4 = await kvOf('tower')
-  const hall4 = await kvOf('hall')
+  await openFacility('tower')
+  const tower4 = await articleOf()
+  await page.click('[data-testid="facility-switch-hall"]')
+  await page.waitForSelector('[data-layout="facility-detail"][data-facility="hall"]')
+  const hall4 = await articleOf()
+  await page.click('[data-testid="facility-switch-factory"]')
+  await page.waitForSelector('[data-layout="facility-detail"][data-facility="factory"]')
+  const factory4 = await articleOf()
+  await page.click('[data-testid="facility-switch-arcade"]')
+  await page.waitForSelector('[data-layout="facility-detail"][data-facility="arcade"]')
+  const arcade4 = await articleOf()
+  await page.click('[data-testid="facility-switch-castle"]')
+  await page.waitForSelector('[data-layout="facility-detail"][data-facility="castle"]')
+  const castle4 = await articleOf()
   // Spot checks against pokeplatinum @ 485c400 (reference/gen4.ts header).
-  check('Tower: Palmer at battles 21 and 49, Single only (battle_tower_trainers.c)', tower4['Silver Print'] === 'battle 21' && tower4['Gold Print'] === 'battle 49' && tower4.Brain === 'Tower Tycoon Palmer · Single Battle streaks only', JSON.stringify(tower4))
-  check('Tower: party 3 / 4 / 2 / 3 by mode (BattleTower_GetPartySizeForChallengeMode)', tower4.Party === 'Single 3 · Double 4 · Multi 2 · Wi-Fi 3', tower4.Party)
-  check('Tower: BP 3,3,4,4,5,5,7 for Single, Double and NPC Multi; 20 for Palmer’s set (BattleTower_GiveBattlePointsReward)', tower4['BP · Single, Double, Multi'] === 'Sets 1–2 → 3 · 3–4 → 4 · 5–6 → 5 · 7 on → 7; the set that beats Palmer pays 20 instead (Single only)', tower4['BP · Single, Double, Multi'])
-  const factory4 = await kvOf('factory')
-  const arcade4 = await kvOf('arcade')
-  check('Factory: 5,5,5,5,7,7,8,9 (BattleFactory_GetEarnedBP), Thorton’s sets 20; Double party 3', factory4['BP · Single, Double'] === 'Sets 1–4 → 5 · 5–6 → 7 · 7 → 8 · 8 on → 9; sets 3 and 7 (Thorton) pay 20 instead (Single only)' && factory4.Party.startsWith('Single, Double: 3'), JSON.stringify(factory4))
-  check('Hall: Single/Double 18-entry table ending 12; link Multi always 12 (BattleHall_GetEarnedBP)', /^Sets 1–3 → 1 · 4–6 → 2 · 7–9 → 3 · 10–11 → 4 · 12–13 → 6 · 14–15 → 8 · 16–17 → 10 · 18 on → 12; sets 5 and 17/.test(hall4['BP · Single, Double']) && hall4['BP · Multi'] === 'Always 12', JSON.stringify(hall4))
-  check('Arcade: Multi 7,8,9,10,13,14,16,17 (BattleArcade_GetEarnedBP)', arcade4['BP · Multi'] === 'Sets 1 → 7 · 2 → 8 · 3 → 9 · 4 → 10 · 5 → 13 · 6 → 14 · 7 → 16 · 8 on → 17', arcade4['BP · Multi'])
-  check('Hall: 10 battles per set, Argenta at 50 and 170 (HALL_BATTLES_PER_ROUND, HALL_STREAK_*)', hall4.Challenge.startsWith('10 battles per set') && hall4['Silver Print'] === 'battle 50' && hall4['Gold Print'] === 'battle 170', JSON.stringify(hall4))
-  const hallRule = await page.$eval('[data-facility="hall"] .bf-rule', (e) => e.textContent)
-  check('Hall: 17 type panels in Gen 4 (no Fairy): 17 × rank 10 = 170', /17 panels/.test(hallRule) && !/18/.test(hallRule), hallRule)
+  check('Tower: Palmer at battles 21 and 49, Single only (battle_tower_trainers.c)', tower4.when === 'Silver Print at battle 21. Gold Print at battle 49. Single Battle streaks only.' && tower4.kv.Brain === 'Tower Tycoon Palmer', JSON.stringify(tower4))
+  check('Tower: party 3 / 4 / 2 / 3 by mode (BattleTower_GetPartySizeForChallengeMode)', tower4.kv.Party === 'Single 3 · Double 4 · Multi 2 · Wi-Fi 3', tower4.kv.Party)
+  check('Tower: BP 3,3,4,4,5,5,7 for Single, Double and NPC Multi; 20 for Palmer’s set (BattleTower_GiveBattlePointsReward)', tower4.kv['Single, Double, Multi'] === 'Sets 1–2 → 3 · 3–4 → 4 · 5–6 → 5 · 7 on → 7; the set that beats Palmer pays 20 instead (Single only)', tower4.kv['Single, Double, Multi'])
+  check('Factory: 5,5,5,5,7,7,8,9 (BattleFactory_GetEarnedBP), Thorton’s sets 20; Double party 3', factory4.kv['Single, Double'] === 'Sets 1–4 → 5 · 5–6 → 7 · 7 → 8 · 8 on → 9; sets 3 and 7 (Thorton) pay 20 instead (Single only)' && factory4.kv.Party.startsWith('Single, Double: 3'), JSON.stringify(factory4.kv))
+  check('Hall: Single/Double 18-entry table ending 12; link Multi always 12 (BattleHall_GetEarnedBP)', /^Sets 1–3 → 1 · 4–6 → 2 · 7–9 → 3 · 10–11 → 4 · 12–13 → 6 · 14–15 → 8 · 16–17 → 10 · 18 on → 12; sets 5 and 17/.test(hall4.kv['Single, Double']) && hall4.kv.Multi === 'Always 12', JSON.stringify(hall4.kv))
+  check('Arcade: Multi 7,8,9,10,13,14,16,17 (BattleArcade_GetEarnedBP)', arcade4.kv.Multi === 'Sets 1 → 7 · 2 → 8 · 3 → 9 · 4 → 10 · 5 → 13 · 6 → 14 · 7 → 16 · 8 on → 17', arcade4.kv.Multi)
+  check('Hall: 10 battles per set, Argenta at 50 and 170 (HALL_BATTLES_PER_ROUND, HALL_STREAK_*)', hall4.kv.Challenge.startsWith('10 battles per set') && hall4.when === 'Silver Print at battle 50. Gold Print at battle 170.', JSON.stringify(hall4))
+  check('Hall: 17 type panels in Gen 4 (no Fairy): 17 × rank 10 = 170', /17 panels/.test(hall4.lead) && !/18/.test(hall4.lead), hall4.lead)
+  check('Castle: its Castle Points section, and Darach’s two print teams of six sets as cards', /10 CP when a streak starts/.test(await page.$eval('[data-layout="facility-mechanic"]', (e) => e.textContent)) && JSON.stringify((await teamsOf('[data-layout="facility-brain"]')).map((t) => t.length)) === '[6,6]')
+  check('every Gen 4 article credits its image', [tower4, hall4, factory4, arcade4, castle4].every((a) => /^Image: Bulbapedia, .+ · game screenshot, fair use$/.test(a.credit ?? '')), [tower4, hall4, factory4, arcade4, castle4].map((a) => a.credit).join(' | '))
+  const untraced = await page.$$eval('[data-layout="facility-detail"] dd', (dds) => dds.filter((d) => /not traced/i.test(d.textContent)).length)
+  check('every Gen 4 BP table is traced: no "not traced" row left', untraced === 0, untraced)
   const gap = await page.$eval('.bf-page', (p) => getComputedStyle(p).gridTemplateAreas)
   check('the page grid has a game track only when the row is shown', /game/.test(gap), gap)
-  const untraced = await page.$$eval('[data-layout="facility"] dd', (dds) => dds.filter((d) => /not traced/i.test(d.textContent)).length)
-  check('every Gen 4 BP table is traced: no "not traced" row left', untraced === 0, untraced)
   check('Gen 4: no Emerald Frontier data requested', frontierRequests.length === 0, frontierRequests.join(', '))
-  await page.screenshot({ path: shot('s1-hgss-light'), fullPage: true })
+  await page.screenshot({ path: shot('s1-hgss-castle-light') })
   await page.evaluate(() => (document.documentElement.dataset.theme = 'dark'))
-  await page.screenshot({ path: shot('s1-hgss-dark'), fullPage: true })
+  await page.screenshot({ path: shot('s1-hgss-castle-dark') })
   await page.evaluate(() => (document.documentElement.dataset.theme = 'light'))
+  await backToIndex()
   await pickGame('platinum')
   fs4 = await facState()
-  const ptBanned = await page.$eval('[data-layout="frontier-banned"] .bf-sec', (e) => e.textContent)
-  check('Platinum: no HGSS flag, 18 banned species', (await page.$('[data-testid="frontier-hgss-flag"]')) == null && ptBanned === 'Banned species (18)' && fs4.scope === 'Platinum · Gen 4', `${ptBanned} ${fs4.scope}`)
+  const ptIdx = await page.$eval('[data-layout="facility-entry"][data-facility="tower"] img', (i) => i.getAttribute('src'))
+  const ptBanned = await sharedRegion('frontier-banned', (e) => e.querySelector('.bf-sec').textContent)
+  check('Platinum: no HGSS flag, 18 banned species, Platinum’s own Tower image', (await page.$('[data-testid="frontier-hgss-flag"]')) == null && ptBanned === 'Banned species (18)' && fs4.scope === 'Platinum · Gen 4' && ptIdx.endsWith('platinum-tower.png'), `${ptBanned} ${fs4.scope} ${ptIdx}`)
   await page.setViewportSize({ width: 390, height: 844 })
   await page.waitForTimeout(300)
-  const fit4 = await page.evaluate(() => {
+  const fitIdx4 = await page.evaluate(() => {
     const area = document.querySelector('[data-testid="frontier-scroll-area"]').getBoundingClientRect()
-    return [...document.querySelectorAll('[data-layout="facility"], [data-layout="frontier-shared"]')].filter((e) => e.getBoundingClientRect().right > area.right + 1).length
+    return [...document.querySelectorAll('[data-layout="facility-entry"], [data-layout="frontier-shared-links"]')].filter((e) => e.getBoundingClientRect().right > area.right + 1).length
   })
-  check('390 px Platinum: no facility section runs past the scroll area', fit4 === 0, fit4)
-  await page.screenshot({ path: shot('s1-platinum-narrow') })
+  await openFacility('castle')
+  const fitArt4 = await page.evaluate(() => {
+    const area = document.querySelector('[data-testid="frontier-scroll-area"]').getBoundingClientRect()
+    return [...document.querySelectorAll('[data-layout="facility-detail"] *')].filter((e) => !e.closest('.bf-tw') && e.getBoundingClientRect().width && e.getBoundingClientRect().right > area.right + 1).length
+  })
+  check('390 px Platinum: no index entry or article part runs past the scroll area', fitIdx4 === 0 && fitArt4 === 0, `${fitIdx4} / ${fitArt4}`)
+  await page.screenshot({ path: shot('s1-platinum-castle-narrow') })
   await page.setViewportSize({ width: 1440, height: 1000 })
-  await pickGame('platinum')
+  await backToIndex()
   for (const [id, screen, title] of [['frontier-brains', 'brains', 'Brains'], ['frontier-sets', 'sets', 'Sets & Trainers']]) {
     await openEntry(page, id)
     await page.waitForSelector(`[data-testid="frontier-${screen}"][data-game="platinum"]`)
@@ -292,39 +370,42 @@ try {
     if (screen === 'sets') check(`Platinum ${screen}: a notice, not a blank`, st.status === 'not-in-game' && st.notice === `${title} covers Emerald only.`, JSON.stringify(st))
     else check(`Platinum ${screen}: a screen or a notice, never a blank`, st.status === 'ready' || (st.status === 'not-in-game' && !!st.notice), JSON.stringify(st))
   }
-  // ================================================================ 2d. GEN 4 BRAINS (feature/frontier-brains-gen4)
-  hr('2d. GEN 4 BRAINS: Palmer, Thorton, Argenta, Darach, Dahlia, with their prints and the disassembly teams')
+
+  // ================================================================ 2d. GEN 4 BRAINS (feature/frontier-brains-gen4, redesign 2026-12-15)
+  hr('2d. GEN 4 BRAINS: a rail of Palmer, Thorton, Argenta, Darach, Dahlia; each one’s prints and disassembly teams as cards')
   await selectGeneration(page, 4)
   await openEntry(page, 'frontier-brains')
   await page.waitForSelector('[data-testid="frontier-brains"][data-game="platinum"][data-status="ready"]')
   await page.waitForSelector('[data-layout="brain-list"][data-game="platinum"]', { timeout: 60000 })
-  const b4 = await page.$$eval('[data-layout="brain"]', (els) =>
-    els.map((e) => ({
-      id: e.dataset.facility,
+  const rail4 = await page.$$eval('[data-layout="brain-rail"] button', (bs) => bs.map((b) => b.dataset.testid.replace('brain-pick-', '')))
+  check('Platinum: the five Brains in facility order, in the rail', JSON.stringify(rail4) === JSON.stringify(['tower', 'factory', 'hall', 'castle', 'arcade']), rail4.join(','))
+  const brainOf = async (id) => {
+    await page.click(`[data-testid="brain-pick-${id}"]`)
+    await page.waitForSelector(`[data-layout="brain"][data-facility="${id}"] :is([data-layout="brain-teams"], [data-layout="brain-generated"])`, { timeout: 60000 })
+    return page.$eval(`[data-layout="brain"][data-facility="${id}"]`, (e) => ({
       name: e.querySelector('.bf-name').textContent,
-      when: e.querySelector('[data-layout="brain-appearances"]').textContent,
-      prints: [...e.querySelectorAll('[data-layout="brain-print"]')].map((p) => [...p.querySelectorAll('[data-layout="brain-team"]')].map((t) => [...t.querySelectorAll('tbody tr')].map((r) => Number(r.dataset.speciesId)))),
+      facts: Object.fromEntries([...e.querySelectorAll('[data-layout="brain-facts"] > div')].map((r) => [r.querySelector('dt').textContent, r.querySelector('dd').textContent])),
+      prints: [...e.querySelectorAll('[data-layout="brain-print"]')].map((p) => [...p.querySelectorAll('[data-tb="member-card"]')].map((c) => Number(c.dataset.speciesId))),
+      cardNames: [...e.querySelectorAll('[data-tb="member-card"] .tb-card-name')].map((n) => n.textContent),
       generated: e.querySelector('[data-layout="brain-generated"]')?.textContent ?? null,
-    })),
-  )
-  const byId = Object.fromEntries(b4.map((b) => [b.id, b]))
-  const b4Names = await page.$$eval('[data-layout="brain"][data-facility="tower"] tbody tr .bf-link', (els) => els.map((e) => e.textContent))
-  check('Gen 4 Brain Pokémon are named in Gen 4 (Rhyperior, Heatran), never "Species #"', b4Names.includes('Rhyperior') && b4Names.includes('Heatran') && !b4Names.some((n) => /#/.test(n)), b4Names.join(', '))
-  check('Platinum: the five Brains in facility order', JSON.stringify(b4.map((b) => b.id)) === JSON.stringify(['tower', 'factory', 'hall', 'castle', 'arcade']), b4.map((b) => b.name).join(', '))
-  check('Palmer: Silver Print at battle 21, Gold at 49, Single only', byId.tower?.when === 'Silver Print at battle 21. Gold Print at battle 49. Single Battle streaks only.', byId.tower?.when)
-  check('Argenta: Silver Print at 50, Gold at 170 (HALL_STREAK_*)', byId.hall?.when === 'Silver Print at battle 50. Gold Print at battle 170.', byId.hall?.when)
+    }))
+  }
+  const byId = {}
+  for (const id of rail4) byId[id] = await brainOf(id)
+  check('Gen 4 Brain Pokémon are named in Gen 4 (Rhyperior, Heatran), never "Species #"', byId.tower.cardNames.includes('Rhyperior') && byId.tower.cardNames.includes('Heatran') && !byId.tower.cardNames.some((n) => /#/.test(n)), byId.tower.cardNames.join(', '))
+  check('Palmer: Silver Print at battle 21, Gold at 49, Single only', byId.tower.facts['Silver Print'] === 'battle 21' && byId.tower.facts['Gold Print'] === 'battle 49' && byId.tower.facts.When === 'Single Battle streaks only', JSON.stringify(byId.tower.facts))
+  check('Argenta: Silver Print at 50, Gold at 170 (HALL_STREAK_*)', byId.hall.facts['Silver Print'] === 'battle 50' && byId.hall.facts['Gold Print'] === 'battle 170', JSON.stringify(byId.hall.facts))
   // pokeplatinum frontier trainer data: T306 (Silver) and T307 (Gold), in the data's set order.
-  check('Palmer’s teams: Silver Rhyperior, Milotic, Dragonite; Gold Heatran, Cresselia, Regigigas', JSON.stringify(byId.tower?.prints) === JSON.stringify([[[464, 350, 149]], [[485, 488, 486]]]), JSON.stringify(byId.tower?.prints))
-  check('Darach: six sets per print, two per Pokémon (Silver Houndoom, Empoleon, Staraptor; Gold Entei, Empoleon, Gallade)', JSON.stringify(byId.castle?.prints.map((p) => p.map((t) => [...t].sort((a, b) => a - b)))) === JSON.stringify([[[229, 229, 395, 395, 398, 398]], [[244, 244, 395, 395, 475, 475]]]), JSON.stringify(byId.castle?.prints))
-  check('Dahlia’s teams: Silver Medicham, Ludicolo, Dusknoir; Gold Blaziken, Togekiss, Zapdos', JSON.stringify(byId.arcade?.prints) === JSON.stringify([[[308, 272, 477]], [[257, 468, 145]]]), JSON.stringify(byId.arcade?.prints))
-  check('Thorton and Argenta: no fixed team, said so', /no fixed team/.test(byId.factory?.generated ?? '') && /no fixed team/.test(byId.hall?.generated ?? '') && byId.factory.prints.length === 0 && byId.hall.prints.length === 0, JSON.stringify([byId.factory?.generated, byId.hall?.generated]))
+  check('Palmer’s teams: Silver Rhyperior, Milotic, Dragonite; Gold Heatran, Cresselia, Regigigas', JSON.stringify(byId.tower.prints) === JSON.stringify([[464, 350, 149], [485, 488, 486]]), JSON.stringify(byId.tower.prints))
+  check('Darach: six sets per print, two per Pokémon (Silver Houndoom, Empoleon, Staraptor; Gold Entei, Empoleon, Gallade)', JSON.stringify(byId.castle.prints.map((p) => [...p].sort((a, b) => a - b))) === JSON.stringify([[229, 229, 395, 395, 398, 398], [244, 244, 395, 395, 475, 475]]), JSON.stringify(byId.castle.prints))
+  check('Dahlia’s teams: Silver Medicham, Ludicolo, Dusknoir; Gold Blaziken, Togekiss, Zapdos', JSON.stringify(byId.arcade.prints) === JSON.stringify([[308, 272, 477], [257, 468, 145]]), JSON.stringify(byId.arcade.prints))
+  check('Thorton and Argenta: no fixed team, said so', /no fixed team/.test(byId.factory.generated ?? '') && /no fixed team/.test(byId.hall.generated ?? '') && byId.factory.prints.length === 0 && byId.hall.prints.length === 0, JSON.stringify([byId.factory.generated, byId.hall.generated]))
   // The disassembly's sets and the Trainer Dex's Bulbapedia teams agree, species and moves, team by team.
   const agree = await page.evaluate(async () => {
     const { gen4BrainTeams } = await import('/pokeapp/src/modules/battle-frontier/reference/gen4Brains.ts')
     const p = await (await fetch('/pokeapp/data/trainers/platinum.json')).json()
     const f = p.facilities.find((x) => x.id === 'battle-frontier')
     const sig = (team) => team.map((m) => `${m.species_id}:${[...m.moves].sort((a, b) => a - b).join('.')}`).sort().join('|')
-    const wiki = (key) => sig(f.trainers.find((t) => t.key === key).party)
     // Every Bulbapedia team of a print, pooled, is exactly that print's disassembly sets.
     const wikiPool = (keys) => sig(keys.flatMap((key) => f.trainers.find((t) => t.key === key).party))
     const out = []
@@ -336,10 +417,10 @@ try {
       const t = gen4BrainTeams(f, id)
       out.push([`${id} silver`, sig(t.silver) === wikiPool(silver)], [`${id} gold`, sig(t.gold) === wikiPool(gold)])
     }
-    void wiki
     return out
   })
   check('every print’s disassembly sets are exactly the Trainer Dex’s Bulbapedia team(s) for it (species and moves)', agree.length === 6 && agree.every(([, ok]) => ok), JSON.stringify(agree))
+  await page.click('[data-testid="brain-pick-tower"]')
   await page.screenshot({ path: shot('s5-platinum-brains-light') })
   await page.evaluate(() => (document.documentElement.dataset.theme = 'dark'))
   await page.screenshot({ path: shot('s5-platinum-brains-dark') })
@@ -347,14 +428,14 @@ try {
   await pickGame('heartgold-soulsilver')
   await page.waitForSelector('[data-layout="brain-list"][data-game="heartgold-soulsilver"]', { timeout: 60000 })
   const hgFlag = await page.$eval('[data-testid="frontier-brains"] [data-testid="frontier-hgss-flag"]', (e) => e.textContent).catch(() => null)
-  check('HGSS Brains: the same five, flagged as Platinum’s', (await page.$$('[data-layout="brain"]')).length === 5 && /Platinum’s/.test(hgFlag ?? ''), hgFlag)
+  check('HGSS Brains: the same five, flagged as Platinum’s', (await page.$$('[data-layout="brain-rail"] button')).length === 5 && /Platinum’s/.test(hgFlag ?? ''), hgFlag)
   await page.setViewportSize({ width: 390, height: 844 })
   await page.waitForTimeout(300)
   const fit5 = await page.evaluate(() => {
     const area = document.querySelector('[data-testid="frontier-scroll-area"]').getBoundingClientRect()
-    return [...document.querySelectorAll('[data-layout="brain"]')].filter((e) => e.getBoundingClientRect().right > area.right + 1).length
+    return [...document.querySelectorAll('[data-layout="brains"] *')].filter((e) => !e.closest('.bf-tw') && e.getBoundingClientRect().width && e.getBoundingClientRect().right > area.right + 1).length
   })
-  check('390 px HGSS Brains: no section runs past the scroll area', fit5 === 0, fit5)
+  check('390 px HGSS Brains: nothing runs past the scroll area', fit5 === 0, fit5)
   await page.screenshot({ path: shot('s5-hgss-brains-narrow') })
   await page.setViewportSize({ width: 1440, height: 1000 })
   await pickGame('platinum')
@@ -374,25 +455,20 @@ try {
   check('the app’s Frontier loader cache (it held Emerald’s data) is emptied before the other Gen 3 games', reset2b.had && !reset2b.now, JSON.stringify(reset2b))
   const requestsBeforeOtherGames = frontierRequests.filter((u) => u.includes('frontier/emerald')).length
   await pickGame('firered-leafgreen')
-  await page.waitForFunction(() => [...document.querySelectorAll('[data-facility="trainer-tower"] .bf-kv > div')].some((r) => r.querySelector('dt').textContent === 'Modes' && /floors/.test(r.querySelector('dd').textContent)))
   fs3 = await facState()
-  const tt = await kvOf('trainer-tower')
-  check('FireRed/LeafGreen: the Trainer Tower section only', JSON.stringify(fs3.ids) === JSON.stringify(['trainer-tower']) && fs3.scope === 'FireRed and LeafGreen · Gen 3', JSON.stringify(fs3))
-  check('Trainer Tower modes from the Trainer Dex: 8 floors each, 63 trainers (Single 8, Double 16, Knockout 24, Mixed 15)', tt.Modes === 'Single (8 floors, 8 trainers) · Double (8 floors, 16 trainers) · Knockout (8 floors, 24 trainers) · Mixed (8 floors, 15 trainers)', tt.Modes)
-  check('Trainer Tower prizes (trainer_tower_sets.c): Up-Grade, Dragon Scale, Metal Coat, King’s Rock; time is a record only', tt.Single === 'Up-Grade' && tt.Double === 'Dragon Scale' && tt.Knockout === 'Metal Coat' && tt.Mixed === 'King’s Rock' && /record only/.test(tt.Prize), JSON.stringify(tt))
-  await page.screenshot({ path: shot('s1-frlg-light'), fullPage: true })
+  check('FireRed/LeafGreen Facilities: the notice pointing at Trainer Hill & Tower, no facility', fs3.status === 'not-in-game' && fs3.notice === 'FireRed and LeafGreen have no Battle Frontier. Their Trainer Tower is under Trainer Hill & Tower.' && fs3.ids.length === 0, JSON.stringify(fs3))
   for (const [id, screen] of [['frontier-brains', 'brains'], ['frontier-sets', 'sets']]) {
     await openEntry(page, id)
     await page.waitForSelector(`[data-testid="frontier-${screen}"][data-game="firered-leafgreen"]`)
     const st = await page.$eval(`[data-testid="frontier-${screen}"]`, (r) => ({ status: r.dataset.status, notice: r.querySelector('[data-testid="frontier-notice"]')?.textContent }))
-    check(`FireRed/LeafGreen ${screen}: "no Battle Frontier" notice pointing at the Trainer Tower`, st.status === 'not-in-game' && /no Battle Frontier/.test(st.notice) && /Trainer Tower/.test(st.notice), JSON.stringify(st))
+    check(`FireRed/LeafGreen ${screen}: "no Battle Frontier" notice pointing at Trainer Hill & Tower`, st.status === 'not-in-game' && /no Battle Frontier/.test(st.notice) && /Trainer Tower is under Trainer Hill & Tower/.test(st.notice), JSON.stringify(st))
   }
   check('FireRed/LeafGreen: no Emerald Frontier data requested', frontierRequests.filter((u) => u.includes('frontier/emerald')).length === requestsBeforeOtherGames, frontierRequests.join(', '))
   await openEntry(page, 'frontier-facilities')
   await pickGame('emerald')
 
-  // ================================================================ 2c. TRAINER HILL & TOWER (feature/frontier-speed)
-  hr('2c. TRAINER HILL & TOWER: every mode\'s floors and fixed teams, the record, the notice elsewhere')
+  // ================================================================ 2c. TRAINER HILL & TOWER (feature/frontier-speed, redesign 2026-12-15)
+  hr('2c. TRAINER HILL & TOWER: the article, every mode\'s floors and fixed teams as cards, the record, the notice elsewhere')
   const SPEED = '[data-testid="frontier-speed"]'
   const speedHead = () =>
     page.$eval(SPEED, (root) => ({
@@ -401,7 +477,7 @@ try {
       title: root.querySelector('.bf-title')?.textContent ?? null,
       scope: root.querySelector('.bf-scope')?.textContent ?? null,
       notice: root.querySelector('[data-testid="frontier-notice"]')?.textContent ?? null,
-      facility: root.querySelector('[data-layout="facility"]')?.dataset.facility ?? null,
+      facility: root.querySelector('[data-layout="speed-article"]')?.dataset.facility ?? null,
     }))
   const speedTabs = () => page.$$eval('[data-layout="speed-views"] [role="tab"]', (ts) => ts.map((t) => t.textContent))
   const speedMode = () =>
@@ -409,54 +485,36 @@ try {
       mode: m.dataset.mode,
       floors: [...m.querySelectorAll('[data-layout="speed-floor"]')].map((f) => ({
         floor: Number(f.dataset.floor),
+        open: f.open,
         trainers: [...f.querySelectorAll('[data-layout="speed-trainer"]')].map((t) => ({
           key: t.dataset.trainerKey,
           name: t.querySelector('[data-testid="speed-trainer-name"]')?.textContent,
-          species: [...t.querySelectorAll('tbody tr')].map((tr) => Number(tr.dataset.speciesId)),
-          sprites: [...t.querySelectorAll('tbody tr img.bf-sprite')].map((i) => i.getAttribute('src')),
+          species: [...t.querySelectorAll('[data-tb="member-card"]')].map((c) => Number(c.dataset.speciesId)),
           dex: t.querySelector('[data-testid="speed-trainer-dex"]') != null,
         })),
       })),
     }))
   /**
-   * Every <img> on the page, loaded: lazy ones are switched to eager and awaited.
-   * Static only (owner, 2026-11-23): no animated asset (the sprites repo's WebP
-   * releases, a GIF, an "animated" path) may be requested on this page.
+   * Static only (owner, 2026-11-23): no animated asset may be requested on this
+   * page. The cards draw official artwork (static PNG); the one pokeapp-sprites
+   * release here is the facility image's, frontier-art.
    */
-  const ANIMATED = /\.(webp|gif)(\?|$)|\/animated\/|pokeapp-sprites\/releases/
-  const pageImages = () =>
-    page.$eval(SPEED, async (root) => {
-      const imgs = [...root.querySelectorAll('img')]
-      await Promise.all(
-        imgs.map((img) => {
-          img.loading = 'eager'
-          return img.complete && img.naturalWidth > 0
-            ? null
-            : new Promise((done) => {
-                img.addEventListener('load', done, { once: true })
-                img.addEventListener('error', done, { once: true })
-                setTimeout(done, 20000)
-              })
-        }),
-      )
-      return imgs.map((img) => ({ src: img.currentSrc || img.src, w: img.naturalWidth }))
-    })
+  const ANIMATED = /\.(webp|gif)(\?|$)|\/animated\/|pokeapp-sprites\/releases\/download\/(?!frontier-art\/)/
   const walkModes = async () => {
     const out = {}
     for (const label of await speedTabs()) {
       await page.click(`[data-testid="speed-mode-${label.toLowerCase()}"]`)
       await page.waitForFunction((l) => document.querySelector('[data-layout="speed-mode"]')?.dataset.mode === l, label)
       out[label] = await speedMode()
-      out[label].images = await pageImages()
+      out[label].images = await imagesUnder(SPEED)
     }
     return out
   }
   const imageCheck = (label, modes) => {
     const imgs = Object.values(modes).flatMap((m) => m.images)
-    const broken = [...new Set(imgs.filter((i) => !(i.w > 0)).map((i) => i.src))]
+    allLoad(`${label}, every mode and floor`, imgs)
     const animated = [...new Set(imgs.filter((i) => ANIMATED.test(i.src)).map((i) => i.src))]
-    check(`${label}: every <img> on the page loads (naturalWidth > 0), every mode and floor`, imgs.length > 0 && broken.length === 0, `${imgs.length} images, ${broken.length} broken: ${broken.slice(0, 3).join(' ')}`)
-    check(`${label}: no animated sprite requested`, animated.length === 0, animated.slice(0, 3).join(' '))
+    check(`${label}: no animated image requested`, animated.length === 0, animated.slice(0, 3).join(' '))
     return imgs
   }
   const bundleFacility = (vg, id) => JSON.parse(read(`public/data/trainers/${vg}.json`)).facilities.find((f) => f.id === id)
@@ -478,14 +536,18 @@ try {
   await pickGame('emerald')
   await page.waitForSelector('[data-layout="speed-floor"]', { timeout: 60000 })
   let sh = await speedHead()
-  check('Emerald: "Trainer Hill & Tower", Emerald · Gen 3, the Trainer Hill rules section', sh.status === 'ready' && sh.title === 'Trainer Hill & Tower' && sh.scope === 'Emerald · Gen 3' && sh.facility === 'trainer-hill' && sh.notice == null, JSON.stringify(sh))
+  check('Emerald: "Trainer Hill & Tower", Emerald · Gen 3, the Trainer Hill article', sh.status === 'ready' && sh.title === 'Trainer Hill & Tower' && sh.scope === 'Emerald · Gen 3' && sh.facility === 'trainer-hill' && sh.notice == null, JSON.stringify(sh))
+  const hill = await articleOf('[data-layout="speed-article"]')
+  // pokeemerald src/trainer_hill.c GetPrizeItemId: minutes = timer / 3600.
+  check('Trainer Hill prizes by time: <12 grand prize, 12 Ether, 13 Max Potion, 14–15 Revive, 16–17 Fluffy Tail, 18+ Great Ball', hill.kv['12 min'] === 'Ether' && hill.kv['13 min'] === 'Max Potion' && hill.kv['14–15 min'] === 'Revive' && hill.kv['16–17 min'] === 'Fluffy Tail' && hill.kv['18 min or more'] === 'Great Ball' && /grand prize/.test(hill.kv['Under 12 min']), JSON.stringify(hill.kv))
+  check('Trainer Hill: Double Battles against two trainers, timer stops at 59:59.98, entry after the Hall of Fame', hill.kv.Format === 'Double Battle against two trainers' && hill.kv.Timer === 'Stops at 59:59.98' && hill.kv.Entry === 'After the Hall of Fame.', JSON.stringify(hill.kv))
+  check('Trainer Hill: its image, credited', /^Image: Bulbapedia, Trainer Hill E\.png · game screenshot, fair use$/.test(hill.credit ?? ''), hill.credit)
   const hillModes = await walkModes()
   check('Emerald: 4 Hill modes, Normal / Variety / Unique / Expert', JSON.stringify(Object.keys(hillModes)) === '["Normal","Variety","Unique","Expert"]', Object.keys(hillModes).join(','))
   const hillShape = Object.values(hillModes).map((m) => m.floors.map((f) => `${f.floor}:${f.trainers.length}`).join(' '))
   check('... each 4 floors × 2 trainers', hillShape.every((s) => s === '1:2 2:2 3:2 4:2'), hillShape.join(' | '))
   const hillAll = allTrainers(hillModes)
-  check('... 32 trainers, each with a 6-Pokémon team and a Trainer Dex link', hillAll.length === 32 && hillAll.every((t) => t.species.length === 6 && t.dex), hillAll.filter((t) => t.species.length !== 6 || !t.dex).map((t) => t.key).join(','))
-  check('... every team sprite is Emerald\'s', hillAll.every((t) => t.sprites.length === 6 && t.sprites.every((s) => s.includes('/emerald/'))), hillAll.find((t) => !t.sprites.every((s) => s.includes('/emerald/')))?.sprites.join(','))
+  check('... 32 trainers, each with a 6-card team and a Trainer Dex link', hillAll.length === 32 && hillAll.every((t) => t.species.length === 6 && t.dex), hillAll.filter((t) => t.species.length !== 6 || !t.dex).map((t) => t.key).join(','))
   imageCheck('Emerald Hill (4 modes × 4 floors)', hillModes)
   check('Hex Maniac Alaina leads Normal floor 1', hillModes.Normal.floors[0].trainers[0].name === 'Hex Maniac Alaina', hillModes.Normal.floors[0].trainers[0].name)
   spotCheck('Hill', hillModes, 'emerald', 'trainer-hill', [
@@ -493,6 +555,12 @@ try {
     ['Unique-2-2', [120, 52, 257, 104, 15, 20]],
     ['Expert-4-2', [373, 94, 130, 94, 356, 200]],
   ])
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.waitForSelector(TRIGGER, { timeout: 180000 })
+  await openEntry(page, 'frontier-speed')
+  await page.waitForSelector('[data-layout="speed-floor"]', { timeout: 60000 })
+  const opened = await page.$$eval('[data-layout="speed-floor"]', (fs) => fs.map((f) => f.open))
+  check('floors 1 and 2 open, 3 and 4 a click away (the mockup)', JSON.stringify(opened) === '[true,true,false,false]', JSON.stringify(opened))
   const hillAccent = await accentUses(page)
   check('Emerald Hill: accent within 2 uses (the nav tab and the selected mode)', hillAccent.length <= 2, hillAccent.join(' | '))
 
@@ -536,9 +604,9 @@ try {
   await openEntry(page, 'frontier-speed')
   await page.waitForSelector('[data-testid="speed-record-normal"]', { timeout: 60000 })
   check('after a reload the record holds: best 12:59.99', (await bestText()).startsWith('12:59.99'), await bestText())
-  await page.screenshot({ path: shot('s2-emerald-light'), fullPage: true })
+  await page.screenshot({ path: shot('s2-emerald-light') })
   await page.evaluate(() => (document.documentElement.dataset.theme = 'dark'))
-  await page.screenshot({ path: shot('s2-emerald-dark'), fullPage: true })
+  await page.screenshot({ path: shot('s2-emerald-dark') })
   const hillAccentDark = await accentUses(page)
   check('[dark] Emerald Hill: accent within 2 uses', hillAccentDark.length <= 2, hillAccentDark.join(' | '))
   await page.evaluate(() => (document.documentElement.dataset.theme = 'light'))
@@ -570,20 +638,16 @@ try {
   await pickGame('firered-leafgreen')
   await page.waitForSelector('[data-layout="speed-floor"]', { timeout: 60000 })
   sh = await speedHead()
-  check('FireRed/LeafGreen: the Trainer Tower', sh.status === 'ready' && sh.scope === 'FireRed and LeafGreen · Gen 3' && sh.facility === 'trainer-tower', JSON.stringify(sh))
+  check('FireRed/LeafGreen: the Trainer Tower article', sh.status === 'ready' && sh.scope === 'FireRed and LeafGreen · Gen 3' && sh.facility === 'trainer-tower', JSON.stringify(sh))
+  const tt = await articleOf('[data-layout="speed-article"]')
+  check('Trainer Tower prizes (trainer_tower_sets.c): Up-Grade, Dragon Scale, Metal Coat, King’s Rock; time is a record only', tt.kv.Single === 'Up-Grade' && tt.kv.Double === 'Dragon Scale' && tt.kv.Knockout === 'Metal Coat' && tt.kv.Mixed === 'King’s Rock' && (await page.$eval('[data-layout="speed-prize"]', (e) => /record only/.test(e.textContent))), JSON.stringify(tt.kv))
+  check('Trainer Tower: its image (the entrance), credited', /Trainer Tower Entrance\.png/.test(tt.credit ?? ''), tt.credit)
   const towerModes = await walkModes()
   check('FireRed/LeafGreen: 4 Tower modes, Single / Double / Knockout / Mixed', JSON.stringify(Object.keys(towerModes)) === '["Single","Double","Knockout","Mixed"]', Object.keys(towerModes).join(','))
   check('... each 8 floors', Object.values(towerModes).every((m) => JSON.stringify(m.floors.map((f) => f.floor)) === '[1,2,3,4,5,6,7,8]'))
   const perMode = Object.values(towerModes).map((m) => m.floors.reduce((n, f) => n + f.trainers.length, 0))
   check('... 63 trainers: Single 8, Double 16, Knockout 24, Mixed 15', JSON.stringify(perMode) === '[8,16,24,15]', JSON.stringify(perMode))
-  const towerAll = allTrainers(towerModes)
-  // FireRed/LeafGreen draw their own sprites for Kanto only (#1-151); the rest fall back to Emerald's static sprite.
-  const towerSpriteOk = (t) => t.sprites.length === t.species.length && t.species.every((id, k) => t.sprites[k].includes(id > 151 ? '/emerald/' : '/firered-leafgreen/'))
-  check('... every Tower Pokémon has a static sprite: Kanto FireRed/LeafGreen\'s, the rest Emerald\'s', towerAll.every(towerSpriteOk), towerAll.find((t) => !towerSpriteOk(t))?.sprites.join(','))
-  const towerImgs = imageCheck('FireRed/LeafGreen Tower (4 modes × 8 floors)', towerModes)
-  // Gendered non-Kanto species were the broken ones (no unsuffixed animated file): Politoed, Heracross, Houndoom.
-  const gendered = [186, 214, 229].map((id) => towerAll.flatMap((t) => t.sprites.filter((_, k) => t.species[k] === id))[0])
-  check('Tower: gendered Johto species (Politoed, Heracross, Houndoom) load Emerald\'s static sprite', gendered.every((s) => s?.includes('/emerald/')) &&gendered.every((s) => towerImgs.some((i) => i.src === s && i.w > 0)), gendered.join(' '))
+  imageCheck('FireRed/LeafGreen Tower (4 modes × 8 floors)', towerModes)
   spotCheck('Tower', towerModes, 'firered-leafgreen', 'trainer-tower', [
     ['Single-1-1', [160, 62, 115, 241, 55, 210]],
     ['Knockout-8-3', [230, 76, 149, 248, 181, 3]],
@@ -591,9 +655,9 @@ try {
   ])
   const towerBest = await page.$eval('[data-testid="speed-record-single"] [data-testid="speed-best"]', (e) => e.textContent.trim())
   check('the Tower\'s record is its own (no Hill attempt shows)', towerBest === 'No attempt yet', towerBest)
-  await page.screenshot({ path: shot('s2-frlg-light'), fullPage: true })
+  await page.screenshot({ path: shot('s2-frlg-light') })
   await page.evaluate(() => (document.documentElement.dataset.theme = 'dark'))
-  await page.screenshot({ path: shot('s2-frlg-dark'), fullPage: true })
+  await page.screenshot({ path: shot('s2-frlg-dark') })
   await page.evaluate(() => (document.documentElement.dataset.theme = 'light'))
 
   await selectGeneration(page, 4)
@@ -616,75 +680,146 @@ try {
   await selectGeneration(page, 3)
 
   // ================================================================ 3. FACILITIES
-  hr('3. FACILITIES: seven facility sections and the shared section, as the mockup')
+  hr('3. FACILITIES: the index of seven, each facility an article, the shared rules one click down')
   await openEntry(page, 'frontier-facilities')
   await ready(page, 'facilities')
   check('Gen 3: Frontier data was fetched (rules + the Emerald partition)', frontierRequests.some((u) => u.includes('frontier/emerald')) && frontierRequests.some((u) => u.includes('trainers/emerald')), frontierRequests.length)
-  await openMock('frontier-facilities.html')
-  const facIds = await page.$$eval('[data-layout="facility"]', (els) => els.map((e) => e.dataset.facility))
-  check('7 facility sections in the mockup order, then Trainer Hill', JSON.stringify(facIds) === JSON.stringify(['tower', 'dome', 'factory', 'palace', 'arena', 'pike', 'pyramid', 'trainer-hill']), facIds.join(','))
-  const appFac = await appTexts(page, '[data-layout="facility"]')
-  const mockFac = await mockTexts(mock, 2, '[data-layout="facility"]')
-  facIds.slice(0, 7).forEach((id, i) => same(`${id}: every fact as the mockup`, appFac[i], mockFac[i]))
-  await page.waitForFunction(() => [...document.querySelectorAll('[data-facility="trainer-hill"] .bf-kv > div')].some((r) => r.querySelector('dt').textContent === 'Modes' && /floors/.test(r.querySelector('dd').textContent)))
-  const hill = await page.$$eval('[data-facility="trainer-hill"] .bf-kv > div', (rows) => Object.fromEntries(rows.map((r) => [r.querySelector('dt').textContent, r.querySelector('dd').textContent])))
-  check('Trainer Hill modes from the Trainer Dex: Normal, Variety, Unique, Expert, 4 floors and 8 trainers each', hill.Modes === 'Normal (4 floors, 8 trainers) · Variety (4 floors, 8 trainers) · Unique (4 floors, 8 trainers) · Expert (4 floors, 8 trainers)', hill.Modes)
-  // pokeemerald src/trainer_hill.c GetPrizeItemId: minutes = timer / 3600.
-  check('Trainer Hill prizes by time: <12 grand prize, 12 Ether, 13 Max Potion, 14–15 Revive, 16–17 Fluffy Tail, 18+ Great Ball', hill['12 min'] === 'Ether' && hill['13 min'] === 'Max Potion' && hill['14–15 min'] === 'Revive' && hill['16–17 min'] === 'Fluffy Tail' && hill['18 min or more'] === 'Great Ball' && /grand prize/.test(hill['Under 12 min']), JSON.stringify(hill))
-  check('Trainer Hill: Double Battles against two trainers, timer stops at 59:59.98', hill.Format === 'Double Battle against two trainers' && hill.Timer === 'Stops at 59:59.98', JSON.stringify(hill))
-  await page.screenshot({ path: shot('s1-emerald-light'), fullPage: true })
-  for (const region of ['frontier-symbols', 'frontier-levels', 'frontier-banned', 'frontier-bp-rules', 'frontier-bp-shop']) {
-    same(`shared: ${region} as the mockup`, (await appTexts(page, `[data-layout="${region}"]`))[0], (await mockTexts(mock, 2, `[data-layout="${region}"]`))[0])
+  const emerald = JSON.parse(read('public/data/frontier/emerald.json'))
+  const facIds = (await facState()).ids
+  check('7 facilities on the index, in the screens’ order; Trainer Hill is not one (its own screen)', JSON.stringify(facIds) === JSON.stringify(['tower', 'dome', 'factory', 'palace', 'arena', 'pike', 'pyramid']), facIds.join(','))
+  const idx3 = await page.$$eval('[data-layout="facility-entry"]', (els) =>
+    els.map((e) => ({ id: e.dataset.facility, name: e.querySelector('.bf-name').textContent, img: e.querySelector('img')?.getAttribute('src') ?? null, facts: [...e.querySelectorAll('.bf-entry-fact')].map((f) => f.textContent) })),
+  )
+  check('each entry: its name, its own image, Formats and Brain', idx3.every((e) => e.img?.endsWith(`/frontier-art/emerald-${e.id}.png`) && e.facts.length === 2 && /^Formats /.test(e.facts[0]) && /^Brain /.test(e.facts[1])), JSON.stringify(idx3.map((e) => [e.id, e.img?.split('/').pop(), e.facts])))
+  allLoad('Emerald index', await imagesUnder('[data-layout="facility-index"]'))
+  // In Node, not the page: the release download is cross-origin and a page fetch would be opaque.
+  const images = (await importTs('src/modules/battle-frontier/reference/facilityImages.ts')).ALL_FACILITY_IMAGES.map((i) => i.url)
+  const imageStatus = await Promise.all(images.map(async (u) => { try { return (await fetch(u, { method: 'HEAD', redirect: 'follow' })).status } catch { return 0 } }))
+  check(`all ${images.length} facility images answer 200 (pokeapp-sprites release frontier-art)`, images.length === 15 && imageStatus.every((s) => s === 200), images.filter((_, k) => imageStatus[k] !== 200).join(' '))
+  const precached = read('vite.config.ts')
+  check('the images are runtime-cached by the artwork rule (GitHub release downloads), never precached', /url\.pathname\.includes\('\/releases\/download\/'\)/.test(precached) && !readdirSync(new URL('../public/', import.meta.url), { recursive: true }).some((f) => /frontier-art|emerald-tower\.png|gen4-hall/.test(String(f))))
+  const histFac = await page.evaluate(() => history.length)
+  await openFacility('tower')
+  const tower3 = await articleOf()
+  const towerTeams = await teamsOf('[data-layout="facility-brain"]')
+  check('Tower article: title, the rule, the infobox (Formats, Party, Challenge, Symbol)', tower3.title === 'Battle Tower' && tower3.lead === emerald.facilities[0].rules && tower3.kv.Formats === 'Singles · Doubles · Multi · Link Multi' && tower3.kv.Party === 'Singles 3 · Doubles 4 · Multi 2 · Link Multi 2' && tower3.kv.Symbol === 'Ability Symbol', JSON.stringify(tower3))
+  // pokeemerald sTowerBattlePointsAwards (frontier/emerald.json bp.awards.tower).
+  check('Tower BP, one line per format: Singles 1→15 at set 15, Doubles 2→15 at 14, Multi 3→15 at 13', tower3.kv.Singles === '1 for set 1, +1 each set, 15 from set 15 on' && tower3.kv.Doubles === '2 for set 1, +1 each set, 15 from set 14 on' && tower3.kv.Multi === '3 for set 1, +1 each set, 15 from set 13 on' && tower3.kv['Brain win'] === '+10 on top of the set’s award' && tower3.kv['Balance cap'] === '9,999 BP', JSON.stringify(tower3.kv))
+  check('Anabel: Silver at battle 35, Gold at 70, then every 35; IVs 24 and 31', tower3.when === 'Silver at battle 35. Gold at battle 70, then every 35 battles after. IVs 24 (Silver) and 31 (Gold) in every stat.', tower3.when)
+  check('Anabel’s teams as cards: Silver Alakazam, Entei, Snorlax; Gold Raikou, Latios, Snorlax', JSON.stringify(towerTeams) === '[[65,244,143],[243,381,143]]', JSON.stringify(towerTeams))
+  check('the Tower image, credited', tower3.credit === 'Image: Bulbapedia, Battle Tower E.png · game screenshot, fair use', tower3.credit)
+  for (const id of ['dome', 'factory', 'palace', 'arena', 'pike', 'pyramid']) {
+    await page.click(`[data-testid="facility-switch-${id}"]`)
+    await page.waitForSelector(`[data-layout="facility-detail"][data-facility="${id}"]`)
+    const a = await articleOf()
+    const raw = emerald.facilities.find((f) => f.id === id)
+    const unit = id === 'dome' ? 'tournament' : 'set'
+    const formatsOk = raw.formats.every((f) => a.kv[{ singles: 'Singles', doubles: 'Doubles', multi: 'Multi', 'link-multi': 'Link Multi' }[f.id]] != null)
+    check(`${id}: the rule, a BP line per format (${unit}s), the symbol, a credited image`, a.lead === raw.rules && formatsOk && a.kv.Symbol === raw.brain.symbol_name && /^Image: Bulbapedia, .+ · game screenshot, fair use$/.test(a.credit ?? '') && a.kv['Brain win'] === `+10 on top of the ${unit}’s award`, JSON.stringify(a.kv))
+    if (id === 'factory') check('Factory: Noland has no fixed team, said so; no cards', /No fixed team/.test(a.generated ?? '') && (await teamsOf('[data-layout="facility-brain"]')).length === 0, a.generated)
+    else check(`${id}: the Brain’s Silver and Gold teams, three cards each`, JSON.stringify((await teamsOf('[data-layout="facility-brain"]')).map((t) => t.length)) === '[3,3]')
   }
-  const shared = await page.evaluate(() => ({
-    banned: document.querySelectorAll('[data-layout="frontier-banned"] .bf-link').length,
-    clerks: [...document.querySelectorAll('[data-layout="bp-shop-clerk"]')].map((c) => c.querySelectorAll('tr').length),
-    levels: document.querySelector('[data-layout="frontier-levels"]').textContent,
-  }))
-  check('10 banned species, each a link', shared.banned === 10, shared.banned)
-  check('BP shop: 30 entries from 4 clerks (10 / 5 / 6 / 9)', JSON.stringify(shared.clerks) === '[10,5,6,9]', JSON.stringify(shared.clerks))
-  check('levels: 32 Open-only sets #850-#881, Open Level at least 60, Factory 100', /32 sets from #850 to #881/.test(shared.levels) && /at least 60/.test(shared.levels) && /always 100/.test(shared.levels))
+  check('opening and switching facilities pushes no back-stack step', (await page.evaluate(() => history.length)) === histFac)
+  await openEntry(page, 'frontier-facilities')
+  await page.waitForSelector('[data-layout="facility-index"]')
+  check('picking Facilities in the nav again returns to the index', (await facState()).view === 'index')
+  await page.screenshot({ path: shot('s1-emerald-index-light') })
+  await openFacility('tower')
+  await page.screenshot({ path: shot('s1-emerald-tower-light') })
+  await backToIndex()
+  const shared = {
+    banned: await sharedRegion('frontier-banned', (e) => e.querySelectorAll('.bf-link').length),
+    clerks: await sharedRegion('frontier-bp-shop', (e) => [...e.querySelectorAll('[data-layout="bp-shop-clerk"]')].map((c) => c.querySelectorAll('tr').length)),
+    levels: await sharedRegion('frontier-levels', (e) => e.textContent),
+    symbols: await sharedRegion('frontier-symbols', (e) => e.querySelectorAll('tbody tr').length),
+  }
+  check('shared: 10 banned species, each a link', shared.banned === 10, shared.banned)
+  check('shared: BP shop 30 entries from 4 clerks (10 / 5 / 6 / 9)', JSON.stringify(shared.clerks) === '[10,5,6,9]', JSON.stringify(shared.clerks))
+  check('shared: levels: 32 Open-only sets #850-#881, Open Level at least 60, Factory 100', /32 sets from #850 to #881/.test(shared.levels) && /at least 60/.test(shared.levels) && /always 100/.test(shared.levels))
+  check('shared: the Symbols table, one row per facility (7)', shared.symbols === 7, shared.symbols)
   const regionsFac = await page.$$eval('[data-layout]', (els) => [...new Set(els.map((e) => e.dataset.layout))])
-  const wantFac = ['frontier-scroll', 'frontier-facilities', 'page-head', 'facility-grid', 'facility', 'facility-facts', 'frontier-shared', 'frontier-symbols', 'frontier-levels', 'frontier-banned', 'frontier-bp-rules', 'frontier-bp-shop', 'bp-shop-clerk']
-  check('region names are the mockup\'s', wantFac.every((r) => regionsFac.includes(r)), wantFac.filter((r) => !regionsFac.includes(r)).join(','))
+  const wantFac = ['frontier-scroll', 'frontier-facilities', 'page-head', 'facilities', 'facility-index-page', 'facilities-lead', 'facility-index', 'facility-entry', 'facility-image', 'facility-credit', 'frontier-shared-links', 'shared-links']
+  check('index region names are the redesign mockup’s', wantFac.every((r) => regionsFac.includes(r)), wantFac.filter((r) => !regionsFac.includes(r)).join(','))
+  await openFacility('tower')
+  const regionsArt = await page.$$eval('[data-layout]', (els) => [...new Set(els.map((e) => e.dataset.layout))])
+  const wantArt = ['facility-detail', 'facility-nav', 'facility-switch', 'facility-main', 'facility-bp', 'facility-bp-rows', 'facility-infobox', 'facility-image', 'facility-facts', 'facility-brain', 'brain-appearances', 'brain-teams', 'team-cards', 'team-cards-row', 'member-detail']
+  check('article region names are the redesign mockup’s', wantArt.every((r) => regionsArt.includes(r)), wantArt.filter((r) => !regionsArt.includes(r)).join(','))
+  const artAreas = await page.$eval('[data-layout="facility-detail"]', (e) => getComputedStyle(e).gridTemplateAreas)
+  check('the article places its regions by area (nav, main, info, brain)', /"nav nav" "main info" "brain brain"/.test(artAreas), artAreas)
+  await backToIndex()
 
   // ================================================================ 4. BRAINS
-  hr('4. BRAINS: seven Brains, Silver and Gold teams with sprites, Noland generated')
+  hr('4. BRAINS: a rail of seven; each Brain’s Silver and Gold teams as Team Library cards; Noland generated')
   await openEntry(page, 'frontier-brains')
   await ready(page, 'brains')
-  await openMock('frontier-brains.html')
-  const brains = await page.$$eval('[data-layout="brain"]', (els) =>
-    els.map((b) => ({
-      facility: b.dataset.facility,
-      teams: b.querySelectorAll('[data-layout="brain-team"]').length,
-      rows: b.querySelectorAll('[data-layout="brain-team"] tbody tr').length,
-      sprites: [...b.querySelectorAll('[data-layout="brain-team"] tbody tr')].filter((tr) => tr.querySelector('img.bf-sprite')?.getAttribute('src')?.includes('/emerald/')).length,
-      generated: b.querySelector('[data-layout="brain-generated"]') != null,
-    })),
-  )
-  check('7 Brains', brains.length === 7, brains.length)
+  const rail3 = await page.$$eval('[data-layout="brain-rail"] button', (bs) => bs.map((b) => ({ id: b.dataset.testid.replace('brain-pick-', ''), current: b.getAttribute('aria-current') })))
+  check('7 Brains in the rail, Anabel selected first', rail3.length === 7 && rail3[0].id === 'tower' && rail3[0].current === 'true' && rail3.slice(1).every((r) => r.current == null), JSON.stringify(rail3))
+  const histBrains = await page.evaluate(() => history.length)
+  const brains = []
+  for (const { id } of rail3) {
+    await page.click(`[data-testid="brain-pick-${id}"]`)
+    await page.waitForSelector(`[data-layout="brain"][data-facility="${id}"]`)
+    brains.push(
+      await page.$eval(`[data-layout="brain"][data-facility="${id}"]`, (b) => ({
+        facility: b.dataset.facility,
+        teams: [...b.querySelectorAll('[data-layout="team-cards"]')].map((t) => t.querySelectorAll('[data-tb="member-card"]').length),
+        generated: b.querySelector('[data-layout="brain-generated"]') != null,
+        facts: Object.fromEntries([...b.querySelectorAll('[data-layout="brain-facts"] > div')].map((r) => [r.querySelector('dt').textContent, r.querySelector('dd').textContent])),
+      })),
+    )
+  }
+  check('switching Brains pushes no back-stack step', (await page.evaluate(() => history.length)) === histBrains)
   const fixed = brains.filter((b) => !b.generated)
-  check('6 Brains have a Silver and a Gold team, 3 rows each', fixed.length === 6 && fixed.every((b) => b.teams === 2 && b.rows === 6), JSON.stringify(fixed.map((b) => [b.facility, b.teams, b.rows])))
-  check('every team row has its Emerald sprite (36)', fixed.reduce((n, b) => n + b.sprites, 0) === 36, JSON.stringify(fixed.map((b) => b.sprites)))
+  check('6 Brains have a Silver and a Gold team, 3 cards each', fixed.length === 6 && fixed.every((b) => JSON.stringify(b.teams) === '[3,3]'), JSON.stringify(fixed.map((b) => [b.facility, b.teams])))
   const noland = brains.find((b) => b.facility === 'factory')
-  check('Noland: the generated explanation and no team', noland?.generated && noland.teams === 0, JSON.stringify(noland))
-  const appBrains = await appTexts(page, '[data-layout="brain"]')
-  const mockBrains = await mockTexts(mock, 1, '[data-layout="brain"]')
-  brains.forEach((b, i) => same(`${b.facility}: the Brain section's text as the mockup`, appBrains[i], mockBrains[i]))
-  // Sprites decode (runtime-fetched from the sprites repo, never precached).
-  const tall = await page.$eval('.bf-page', (el) => el.scrollHeight)
-  await page.setViewportSize({ width: 1440, height: Math.min(tall + 200, 12000) })
-  await page.waitForFunction(() => [...document.querySelectorAll('[data-layout="brain-team"] img.bf-sprite')].every((i) => i.complete), null, { timeout: 60000 }).catch(() => {})
-  const decoded = await page.$$eval('[data-layout="brain-team"] img.bf-sprite', (imgs) => imgs.filter((i) => i.naturalWidth > 0).length)
-  check('the 36 Brain sprites decode', decoded === 36, decoded)
-  const regionsBrains = await page.$$eval('[data-layout]', (els) => [...new Set(els.map((e) => e.dataset.layout))])
-  const wantBrains = ['frontier-scroll', 'frontier-brains', 'page-head', 'brain-list', 'brain', 'brain-head', 'brain-appearances', 'brain-team', 'brain-generated']
-  check('Brains: region names are the mockup’s', wantBrains.every((r) => regionsBrains.includes(r)), wantBrains.filter((r) => !regionsBrains.includes(r)).join(','))
+  check('Noland: the generated explanation and no team', noland?.generated && noland.teams.length === 0, JSON.stringify(noland))
+  const pike = brains.find((b) => b.facility === 'pike')
+  check('Lucy: Silver at room 28, Gold at room 140 (the Pike counts rooms)', pike.facts.Silver === 'room 28' && /^room 140, then every/.test(pike.facts.Gold), JSON.stringify(pike.facts))
+  await page.click('[data-testid="brain-pick-factory"]')
+  await page.click('[data-testid="brain-ranges-open"]')
+  check('Noland’s rental ranges: one click down, 8 rows', (await page.$$eval('[data-layout="brain-ranges"] tbody tr', (r) => r.length)) === 8)
+  // The cards ARE the Team Library's: MemberCard compact, 127px, official artwork that decodes.
+  await page.click('[data-testid="brain-pick-tower"]')
+  await page.waitForSelector('[data-layout="brain"][data-facility="tower"] [data-tb="member-card"]')
+  const cards = await page.$$eval('[data-layout="brain"] [data-tb="member-card"]', async (cs) => {
+    const imgs = cs.map((c) => c.querySelector('.tb-card-frame img'))
+    await Promise.all(imgs.map((i) => (i.complete ? null : new Promise((d) => { i.addEventListener('load', d, { once: true }); i.addEventListener('error', d, { once: true }); setTimeout(d, 20000) }))))
+    const probe = document.createElement('div')
+    probe.style.width = 'var(--tb-compact-card)'
+    cs[0].closest('.tb').appendChild(probe)
+    const token = probe.getBoundingClientRect().width
+    probe.remove()
+    return {
+      n: cs.length,
+      compact: cs.every((c) => c.classList.contains('tb-card-compact')),
+      widths: [...new Set(cs.map((c) => Math.round(c.getBoundingClientRect().width * 10) / 10))],
+      token,
+      art: imgs.every((i) => /official-artwork/.test(i.src) && i.naturalWidth > 0),
+      selected: cs.filter((c) => c.dataset.testid === 'frontier-member-selected').length,
+    }
+  })
+  check('the Brain teams are Team Library cards (MemberCard compact), 6 of them', cards.n === 6 && cards.compact, JSON.stringify(cards))
+  check('every card is the Team Library width, 127px (--tb-compact-card)', cards.token === 127 && JSON.stringify(cards.widths) === '[127]', JSON.stringify(cards))
+  check('every card draws its official artwork, decoded', cards.art)
+  check('one card selected per team (the first)', cards.selected === 2, cards.selected)
+  const detail = await page.$eval('[data-layout="brain"] [data-layout="member-detail"]', (d) => Object.fromEntries([...d.querySelectorAll(':scope > div')].map((r) => [r.querySelector('dt').textContent, r.querySelector('dd').textContent])))
+  // pokeemerald sFrontierBrainsMons: Anabel's Silver Alakazam.
+  check('the selected card’s item, moves, EVs and IVs below the row (Anabel’s Alakazam)', detail.Pokémon === 'Alakazam' && detail.Item === 'Bright Powder' && detail.Moves === 'Thunder Punch · Fire Punch · Ice Punch · Disable' && detail.IVs === '24 in every stat', JSON.stringify(detail))
+  await page.click('[data-testid="brain-pick-dome"]')
+  const salCard = '[data-layout="brain"][data-facility="dome"] [data-tb="member-card"][data-species-id="373"]'
+  await page.waitForSelector(salCard)
+  await page.click(`${salCard} .tb-card-open`)
+  const salSelected = await page.$eval(salCard, (c) => c.dataset.testid)
+  check('clicking a card selects it (Tucker’s Salamence)', salSelected === 'frontier-member-selected', salSelected)
   await page.screenshot({ path: shot('brains-light') })
-  await page.setViewportSize({ width: 1440, height: 1000 })
+  const regionsBrains = await page.$$eval('[data-layout]', (els) => [...new Set(els.map((e) => e.dataset.layout))])
+  const wantBrains = ['frontier-scroll', 'frontier-brains', 'page-head', 'brains', 'brain-rail', 'brain-body', 'brain', 'brain-head', 'brain-facts', 'brain-teams', 'team-cards', 'member-detail']
+  check('Brains: region names are the redesign mockup’s', wantBrains.every((r) => regionsBrains.includes(r)), wantBrains.filter((r) => !regionsBrains.includes(r)).join(','))
+  const brainAreas = await page.$eval('[data-layout="brains"]', (e) => getComputedStyle(e).gridTemplateAreas)
+  check('Brains places the rail and the body by area', brainAreas === '"rail body"', brainAreas)
 
   // Links: no line at rest, a hairline on hover; one opens the Pokédex, back returns.
-  const salamence = '[data-symbol="silver"] [data-species-id="373"].bf-link'
+  const salamence = '[data-layout="brain"][data-facility="dome"] [data-layout="member-detail"] .bf-link[data-species-id="373"]'
   await page.$eval(salamence, (el) => el.scrollIntoView({ block: 'center' }))
   const rest = await page.$eval(salamence, (el) => getComputedStyle(el).borderBottomColor)
   await page.hover(salamence)
@@ -704,52 +839,32 @@ try {
   check('a link has no line at rest', /rgba\(.*, 0\)|transparent/.test(rest), rest)
   check('... and a hairline on hover (--color-border-strong, drawn)', hover.c === hover.strong && hover.w > 0 && hover.w <= 1.5 && hover.style === 'solid', JSON.stringify(hover))
   await page.click(salamence)
-  const opened = await page.waitForSelector('[data-testid="species-page"][data-species-id="373"]', { timeout: 30000 }).catch(() => null)
-  check('Salamence (Tucker\'s Silver team) opens its Pokédex page through the entity link', opened != null)
+  const openedSal = await page.waitForSelector('[data-testid="species-page"][data-species-id="373"]', { timeout: 30000 }).catch(() => null)
+  check('Salamence (Tucker\'s Silver team) opens its Pokédex page through the entity link', openedSal != null)
   await page.goBack()
   check('back returns to Brains', (await page.waitForSelector('[data-testid="frontier-brains"]', { timeout: 30000 }).catch(() => null)) != null)
   await page.mouse.move(1300, 900)
 
   // ================================================================ 5. SETS
-  hr('5. SETS: 882 in one list; "salamence"; Open Level only')
+  hr('5. SETS: 882 as cards, a page at a time; "salamence"; Open Level only')
   await openEntry(page, 'frontier-sets')
   await ready(page, 'sets')
-  await openMock('frontier-sets.html')
-  const t0 = Date.now()
-  await page.waitForSelector('[data-testid="sets-list"] tbody tr')
-  const rowsAll = await page.$$eval('[data-testid="sets-list"] tbody tr', (trs) => trs.length)
-  check('882 sets, one list', rowsAll === 882 && (await page.textContent('[data-testid="sets-count"]')) === '882 sets', rowsAll)
+  const bundleSets = JSON.parse(read('public/data/trainers/emerald.json')).facilities.find((f) => f.id === 'battle-frontier').sets
+  const setCards = () => page.$$eval('[data-testid="sets-list"] [data-tb="member-card"]', (cs) => cs.map((c) => Number(c.dataset.speciesId)))
+  await page.waitForSelector('[data-testid="sets-list"] [data-tb="member-card"]')
+  check('882 sets; the first 24 as cards, in set order', (await page.textContent('[data-testid="sets-count"]')) === '882 sets' && JSON.stringify(await setCards()) === JSON.stringify(bundleSets.slice(0, 24).map((s) => s.species_id)))
+  await page.click('[data-testid="sets-more"]')
+  check('"Show more": the next 24 (48)', (await setCards()).length === 48)
   const regionsSets = await page.$$eval('[data-layout]', (els) => [...new Set(els.map((e) => e.dataset.layout))])
-  const wantSets = ['frontier-scroll', 'frontier-sets', 'page-head', 'sets-body', 'sets-views', 'sets-controls', 'sets-count', 'sets-list']
-  check('Sets: region names are the mockup’s', wantSets.every((r) => regionsSets.includes(r)), wantSets.filter((r) => !regionsSets.includes(r)).join(','))
+  const wantSets = ['frontier-scroll', 'frontier-sets', 'page-head', 'sets-body', 'sets-views', 'sets-controls', 'sets-count', 'sets-list', 'team-cards', 'member-detail']
+  check('Sets: region names are the redesign mockup’s', wantSets.every((r) => regionsSets.includes(r)), wantSets.filter((r) => !regionsSets.includes(r)).join(','))
   check('the views read "Sets 882" and "Trainers 300"', norm((await appTexts(page, '[data-layout="sets-views"] [role="tab"]')).slice(0, 2).join('|')) === 'Sets 882|Trainers 300')
-  sameList('the first 30 set rows as the mockup', (await appTexts(page, '[data-testid="sets-list"] tbody tr')).slice(0, 30), await mockTexts(mock, 1, '[data-layout="sets-list"] tbody tr'))
-  const spriteRows = await page.$$eval('[data-testid="sets-list"] tbody tr', (trs) => trs.filter((tr) => tr.querySelector('img.bf-sprite')?.getAttribute('src')?.includes('/emerald/')).length)
-  check('every set row carries its Emerald sprite (lazy)', spriteRows === 882, spriteRows)
-  const lazy = await page.$$eval('[data-testid="sets-list"] img.bf-sprite', (imgs) => imgs.every((i) => i.loading === 'lazy'))
-  check('the 882 sprites are lazy (fetched as they scroll in, runtime-cached)', lazy)
-  // Scroll the whole list and look for long frames.
-  const scrollCost = await page.evaluate(async () => {
-    const sc = document.querySelector('[data-testid="frontier-scroll-area"]')
-    const gaps = []
-    let last = performance.now()
-    for (let y = 0; y < sc.scrollHeight; y += 600) {
-      sc.scrollTop = y
-      await new Promise((r) => requestAnimationFrame(r))
-      const now = performance.now()
-      gaps.push(now - last)
-      last = now
-    }
-    sc.scrollTop = 0
-    gaps.sort((a, b) => a - b)
-    return { frames: gaps.length, p95: Math.round(gaps[Math.floor(gaps.length * 0.95)]), max: Math.round(gaps.at(-1)) }
-  })
-  log(`  (render ${Date.now() - t0} ms; scroll: ${JSON.stringify(scrollCost)})`)
-  check('scrolling the 882 rows does not jank (95th-percentile frame under 50 ms)', scrollCost.p95 < 50, JSON.stringify(scrollCost))
+  const setDetail = await page.$eval('[data-testid="sets-list"] [data-layout="member-detail"]', (d) => Object.fromEntries([...d.querySelectorAll(':scope > div')].map((r) => [r.querySelector('dt').textContent, r.querySelector('dd').textContent])))
+  check('the selected set’s item, moves, EVs and index below the cards (set #0, Sunkern)', setDetail.Pokémon === 'Sunkern' && setDetail.Item === 'Lax Incense' && setDetail.Set === '#0' && setDetail.Moves === 'Mega Drain · Helping Hand · Sunny Day · Light Screen', JSON.stringify(setDetail))
   await page.fill('[data-testid="sets-search"]', 'salamence')
-  const salCount = await page.textContent('[data-testid="sets-count"]')
-  same('"salamence": the count as the mockup', salCount, (await mockTexts(mock, 2, '[data-layout="sets-count"]'))[0])
-  sameList('"salamence": the rows as the mockup', await appTexts(page, '[data-testid="sets-list"] tbody tr'), await mockTexts(mock, 2, '[data-layout="sets-list"] tbody tr'))
+  const salSets = bundleSets.filter((s) => s.species_id === 373).length
+  const salShown = await setCards()
+  check(`"salamence": ${salSets} sets, every card a Salamence`, (await page.textContent('[data-testid="sets-count"]')) === `${salSets} sets` && salShown.length === Math.min(salSets, 24) && salShown.every((id) => id === 373), JSON.stringify(salShown))
   await page.fill('[data-testid="sets-search"]', 'lass')
   check('search reaches a trainer class too ("lass")', Number((await page.textContent('[data-testid="sets-count"]')).split(' ')[0]) > 0)
   await page.fill('[data-testid="sets-search"]', 'leftovers')
@@ -757,39 +872,45 @@ try {
   await page.fill('[data-testid="sets-search"]', '')
   await page.click('[data-testid="sets-open-only"]')
   check('"Open Level only" shows 32', (await page.textContent('[data-testid="sets-count"]')) === '32 sets')
-  sameList('Open Level only: the 32 rows as the mockup', await appTexts(page, '[data-testid="sets-list"] tbody tr'), await mockTexts(mock, 3, '[data-layout="sets-list"] tbody tr'))
+  await page.click('[data-testid="sets-more"]')
+  const openShown = await setCards()
+  check('... all 32 after "Show more", the bundle’s sets #850-#881', JSON.stringify(openShown) === JSON.stringify(bundleSets.slice(850).map((s) => s.species_id)), `${openShown.length}`)
+  const openDetail = await page.$eval('[data-testid="sets-list"] [data-layout="member-detail"]', (d) => d.textContent)
+  check('an Open Level set says so in its detail', /#850 · Open Level only/.test(openDetail), openDetail.slice(-40))
   await page.screenshot({ path: shot('sets-open-light') })
   await page.click('[data-testid="sets-open-only"]')
   await page.screenshot({ path: shot('sets-light') })
 
   // ================================================================ 6. TRAINERS
-  hr('6. TRAINERS: 300; Vince (#222) opens to his sets; module-local, not a back step')
+  hr('6. TRAINERS: 300 in a list; Vince (#222) opens to his pool as cards; module-local, not a back step')
   const histBefore = await page.evaluate(() => ({ n: history.length, s: JSON.stringify(history.state) }))
   await page.click('[data-testid="frontier-view-trainers"]')
-  const trainerRows = await page.$$eval('[data-testid="trainers-list"] tbody tr', (trs) => trs.length)
+  const trainerRows = await page.$$eval('[data-testid="trainers-list"] [data-trainer-id]', (bs) => bs.length)
   check('300 trainers', trainerRows === 300, trainerRows)
   const regionsTr = await page.$$eval('[data-layout]', (els) => [...new Set(els.map((e) => e.dataset.layout))])
-  const wantTr = ['trainers-body', 'sets-views', 'trainers-search', 'trainers-list']
-  check('Trainers: region names are the mockup’s', wantTr.every((r) => regionsTr.includes(r)), wantTr.filter((r) => !regionsTr.includes(r)).join(','))
-  const mockTrainerRows = await mockTexts(mock, 4, '[data-layout="trainers-list"] tbody tr')
-  sameList('the first 25 trainer rows as the mockup', (await appTexts(page, '[data-testid="trainers-list"] tbody tr')).slice(0, 25), mockTrainerRows.slice(0, 25))
-  same('Vince\'s row (#222) as the mockup', (await appTexts(page, '[data-trainer-id="222"]'))[0], mockTrainerRows[25])
+  const wantTr = ['trainers-body', 'sets-views', 'trainers', 'trainers-search', 'trainer-list', 'trainer-body', 'trainer-head', 'team-cards']
+  check('Trainers: region names are the redesign mockup’s', wantTr.every((r) => regionsTr.includes(r)), wantTr.filter((r) => !regionsTr.includes(r)).join(','))
+  const firstTr = await page.$eval('[data-layout="trainer-body"]', (e) => ({ id: e.dataset.testid, name: e.querySelector('.bf-name').textContent }))
+  check('the first trainer (Youngster Brady, #0) is open to start with', firstTr.id === 'trainer-sets-0' && firstTr.name === 'Brady', JSON.stringify(firstTr))
   await page.fill('[data-testid="trainers-search"]', 'Vince')
-  check('searching "Vince" finds one trainer', (await page.$$eval('[data-testid="trainers-list"] tbody tr', (trs) => trs.length)) === 1)
+  check('searching "Vince" finds one trainer', (await page.$$eval('[data-testid="trainers-list"] [data-trainer-id]', (bs) => bs.length)) === 1)
   await page.click('[data-testid="trainer-open-222"]')
   await page.waitForSelector('[data-testid="trainer-sets-222"]')
-  const vince = await page.$eval('[data-testid="trainer-sets-222"]', (el) => ({
-    cap: el.querySelector('.bf-cap').textContent,
-    rows: [...el.querySelectorAll(':scope table tbody tr')].map((tr) => tr.textContent),
-  }))
-  check('Vince opens to his 100 sets (20 Open Level only)', vince.cap === 'Vince’s 100 sets (20 Open Level only)' && vince.rows.length === 100, `${vince.cap} · ${vince.rows.length}`)
-  const mockVince = mockTrainerRows.slice(26, 26 + 1)[0] ?? ''
-  const mockVinceSets = await mock.evaluate(() => [...document.querySelectorAll('section.state')[3].querySelectorAll('[data-layout="trainers-list"] table table tbody tr')].map((tr) => tr.textContent))
-  sameList('his first 8 sets as the mockup', vince.rows.slice(0, 8), mockVinceSets)
-  check('(the mockup had his opened row)', norm(mockVince).startsWith('Vince’s 100 sets'), norm(mockVince).slice(0, 30))
+  const vince = () =>
+    page.$eval('[data-testid="trainer-sets-222"]', (el) => ({
+      text: el.querySelector(':scope > p.bf-muted').textContent,
+      cards: el.querySelectorAll('[data-tb="member-card"]').length,
+    }))
+  let v = await vince()
+  check('Vince draws from his 100 sets (20 Open Level only): the first 12 as cards', v.text === 'Draws from 100 sets (20 Open Level only). First 12:' && v.cards === 12, JSON.stringify(v))
+  await page.click('[data-testid="trainer-show-all"]')
+  v = await vince()
+  check('... "Show all 100": every one', v.cards === 100, v.cards)
   await page.screenshot({ path: shot('trainers-light') })
   const histAfter = await page.evaluate(() => ({ n: history.length, s: JSON.stringify(history.state) }))
   check('switching view and opening a trainer push no back-stack step', JSON.stringify(histBefore) === JSON.stringify(histAfter), `${JSON.stringify(histBefore)} -> ${JSON.stringify(histAfter)}`)
+  // The Streak lookup below is unchanged: its answers are still the original mockup's.
+  await openMock('frontier-sets.html')
 
   // ================================================================ 7. STREAK LOOKUP
   hr('7. STREAK LOOKUP: the owner\'s three cases, as the mockup answers them')
@@ -1000,6 +1121,9 @@ try {
   const changed = execFileSync('git', ['diff', '--name-only', fork], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean)
   const frozen = changed.filter((f) => f.startsWith('src/modules/battle-frontier/data/') || /^src\/modules\/dex\/(Trainerdex|trainerdex|trainerEntries)/.test(f) || f.startsWith('scripts/trainers/') || f === 'src/data/trainers.ts')
   check(`git diff from where the branch left ${base}: no change to the frozen loader or the Trainer Dex`, frozen.length === 0, frozen.join(', '))
+  // The Team Library card is signed off (team-builder/CLAUDE.md): the Frontier draws it through a new FrontierMemberCardV2, never by changing it.
+  const card = changed.filter((f) => f === 'src/modules/team-builder/ui/MemberCard.tsx' || f === 'src/modules/team-builder/teamBuilder.css')
+  check(`git diff from ${base}: MemberCard and teamBuilder.css untouched (the cards are FrontierMemberCardV2's)`, card.length === 0, card.join(', '))
   const moduleFiles = readdirSync(new URL('../src/modules/battle-frontier/', import.meta.url)).filter((f) => /\.(tsx?|css)$/.test(f))
   const moduleSrc = moduleFiles.map((f) => read(`src/modules/battle-frontier/${f}`)).join('\n')
   check(
