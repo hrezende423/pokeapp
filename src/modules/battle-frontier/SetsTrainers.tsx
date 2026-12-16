@@ -1,17 +1,23 @@
 import { IconSquare, IconSquareCheck } from '@tabler/icons-react'
-import { Fragment, useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import type { FrontierData, FrontierSet, FrontierTrainer } from './data'
-import { itemName, moveNames, natureName, speciesName } from './names'
-import { Evs, MonCell, Muted } from './parts'
+import { TeamCards, type CardMon } from './FrontierCards'
+import { itemName, speciesName } from './names'
+import { Muted, Num } from './parts'
 import { StreakLookup, type StreakLookupInput } from './StreakLookup'
 
 /**
  * Sets & Trainers: the 882 sets, the 300 trainers, and the Streak lookup, as
  * three views of one screen. Switching view or opening a trainer is module-local
- * state, never a back-stack step. The wording is the approved mockup's
- * (frontier-sets.html).
+ * state, never a back-stack step. Sets are Team Library cards (FrontierCards), a
+ * page at a time; the layout is the approved redesign mockup's
+ * (frontier-redesign-sets).
  */
 type View = 'sets' | 'trainers' | 'lookup'
+
+/** Cards per page of the Sets view, and the first look at a trainer's pool. */
+const SET_PAGE = 24
+const POOL_FIRST = 12
 
 export function SetsTrainers({ data, lookup }: { data: FrontierData; lookup?: StreakLookupInput }) {
   const [view, setView] = useState<View>(lookup ? 'lookup' : 'sets')
@@ -57,46 +63,17 @@ export function SetsTrainers({ data, lookup }: { data: FrontierData; lookup?: St
 
 /* ------------------------------------------------------------------ sets */
 
-function SetTable({ sets }: { sets: FrontierSet[] }) {
-  return (
-    <div className="bf-tw">
-      <table className="bf-t bf-set-table">
-        <thead>
-          <tr>
-            <th className="bf-r">#</th>
-            <th>Pokémon</th>
-            <th>Item</th>
-            <th>Nature</th>
-            <th>EVs</th>
-            <th>Moves</th>
-            <th>Level</th>
-          </tr>
-        </thead>
-        <tbody>
-          {sets.map((s) => (
-            <tr key={s.index} data-set-index={s.index}>
-              <td className="bf-r bf-mono">{s.index}</td>
-              <td className="bf-nw">
-                <MonCell speciesId={s.species_id} pokemonId={s.pokemon_id} />
-              </td>
-              <td className="bf-nw">{itemName(s.item_id)}</td>
-              <td>{natureName(s.nature_id)}</td>
-              <td className="bf-nw">
-                <Evs evs={s.evs} />
-              </td>
-              <td>{moveNames(s.moves)}</td>
-              <td className="bf-muted bf-nw">{s.openOnly ? 'Open Level only' : ''}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
-}
+/** A set as a card; its index and Level 50 rule go to the detail strip. */
+const setCard = (s: FrontierSet): CardMon => ({
+  ...s,
+  key: String(s.index),
+  extra: [['Set', s.openOnly ? `#${s.index} · Open Level only` : `#${s.index}`]],
+})
 
 function SetsView({ data, tabs }: { data: FrontierData; tabs: ReactNode }) {
   const [query, setQuery] = useState('')
   const [openOnly, setOpenOnly] = useState(false)
+  const [pages, setPages] = useState(1)
   /** What a set is searchable by: its species, the classes that draw it, its held item. */
   const haystack = useMemo(() => {
     const classes = new Map<number, Set<string>>()
@@ -116,6 +93,7 @@ function SetsView({ data, tabs }: { data: FrontierData; tabs: ReactNode }) {
   }, [data])
   const q = query.trim().toLowerCase()
   const shown = data.sets().filter((s) => (!openOnly || s.openOnly) && (!q || haystack[s.index].includes(q)))
+  const page = shown.slice(0, pages * SET_PAGE)
 
   return (
     <div className="bf-stack bf-sets-view" data-layout="sets-body">
@@ -128,7 +106,10 @@ function SetsView({ data, tabs }: { data: FrontierData; tabs: ReactNode }) {
             placeholder="Search"
             data-testid="sets-search"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value)
+              setPages(1)
+            }}
           />
         </label>
         <span style={{ gridArea: 'b', alignSelf: 'end' }}>
@@ -137,7 +118,10 @@ function SetsView({ data, tabs }: { data: FrontierData; tabs: ReactNode }) {
             type="button"
             aria-pressed={openOnly}
             data-testid="sets-open-only"
-            onClick={() => setOpenOnly((v) => !v)}
+            onClick={() => {
+              setOpenOnly((v) => !v)
+              setPages(1)
+            }}
           >
             {openOnly ? (
               <IconSquareCheck size={20} stroke={1.5} aria-hidden />
@@ -152,7 +136,19 @@ function SetsView({ data, tabs }: { data: FrontierData; tabs: ReactNode }) {
         {shown.length} sets
       </p>
       <div data-layout="sets-list" data-testid="sets-list" style={{ gridArea: 'list' }}>
-        <SetTable sets={shown} />
+        {page.length > 0 && (
+          <TeamCards key={`${q}|${openOnly}`} team={page.map(setCard)} generation={3} testId="sets-cards" />
+        )}
+        {shown.length > page.length && (
+          <p className="bf-more">
+            <Muted>
+              Showing <Num n={page.length} /> of <Num n={shown.length} /> ·{' '}
+            </Muted>
+            <button type="button" className="bf-link bf-strong" data-testid="sets-more" onClick={() => setPages((n) => n + 1)}>
+              Show more
+            </button>
+          </p>
+        )}
       </div>
     </div>
   )
@@ -182,112 +178,81 @@ function TrainersView({ data, tabs }: { data: FrontierData; tabs: ReactNode }) {
   const shown = data
     .trainers()
     .filter((t) => !q || `${t.className ?? ''}\n${t.name ?? ''}`.toLowerCase().includes(q))
+  const current = shown.find((t) => t.id === open) ?? shown[0]
 
   return (
     <div className="bf-stack bf-trainers-view" data-layout="trainers-body">
       {tabs}
-      <label className="bf-field" data-layout="trainers-search" style={{ gridArea: 'search' }}>
-        <span className="bf-cap">Search class or name</span>
-        <input
-          className="bf-uf"
-          placeholder="Search"
-          data-testid="trainers-search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-      </label>
-      <div data-layout="trainers-list" data-testid="trainers-list" style={{ gridArea: 'list' }}>
-        <div className="bf-tw">
-          <table className="bf-t">
-            <thead>
-              <tr>
-                <th className="bf-r">ID</th>
-                <th>Class</th>
-                <th>Name</th>
-                <th className="bf-r">IVs</th>
-                <th className="bf-r">Sets</th>
-                <th>Species</th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((t) => (
-                <TrainerRow
-                  key={t.id}
-                  t={t}
-                  data={data}
-                  iv={ivs.get(t.id)}
-                  open={open === t.id}
-                  onToggle={() => setOpen((cur) => (cur === t.id ? null : t.id))}
-                />
-              ))}
-            </tbody>
-          </table>
+      <div className="bf-trainers" data-layout="trainers" style={{ gridArea: 'list' }}>
+        <div className="bf-stack" style={{ gridArea: 'side' }}>
+          <label className="bf-field" data-layout="trainers-search">
+            <span className="bf-cap">Search class or name</span>
+            <input
+              className="bf-uf"
+              placeholder="Search"
+              data-testid="trainers-search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </label>
+          <nav className="bf-rail bf-trainer-list" data-layout="trainer-list" data-testid="trainers-list" aria-label="Trainers">
+            {shown.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                className="bf-rail-item"
+                aria-current={t === current ? 'true' : undefined}
+                data-trainer-id={t.id}
+                data-testid={`trainer-open-${t.id}`}
+                onClick={() => setOpen(t.id)}
+              >
+                <span>{t.name}</span> <span className="bf-muted">{t.className}</span>
+              </button>
+            ))}
+          </nav>
+        </div>
+        <div style={{ gridArea: 'main' }}>
+          {current ? (
+            <TrainerPool key={current.id} t={current} data={data} iv={ivs.get(current.id)} />
+          ) : (
+            <p className="bf-notice">No trainer matches “{query}”.</p>
+          )}
         </div>
       </div>
     </div>
   )
 }
 
-function TrainerRow({
-  t,
-  data,
-  iv,
-  open,
-  onToggle,
-}: {
-  t: FrontierTrainer
-  data: FrontierData
-  iv: number | undefined
-  open: boolean
-  onToggle: () => void
-}) {
+function TrainerPool({ t, data, iv }: { t: FrontierTrainer; data: FrontierData; iv: number | undefined }) {
+  const [all, setAll] = useState(false)
   const sets = t.setIndices.map((i) => data.sets()[i])
-  const species = [...new Set(sets.map((s) => s.species_id).filter((id): id is number => id != null))]
+  const shown = all ? sets : sets.slice(0, POOL_FIRST)
   return (
-    <Fragment>
-      <tr className="bf-trainer-row" data-trainer-id={t.id} onClick={onToggle}>
-        <td className="bf-r bf-mono">{t.id}</td>
-        <td className="bf-nw">{t.className}</td>
-        <td className="bf-nw">
-          <button
-            type="button"
-            className="bf-link"
-            aria-expanded={open}
-            data-testid={`trainer-open-${t.id}`}
-            onClick={(e) => {
-              e.stopPropagation()
-              onToggle()
-            }}
-          >
-            {t.name}
-          </button>
-        </td>
-        <td className="bf-r bf-mono">{iv}</td>
-        <td className="bf-r bf-mono">{sets.length}</td>
-        <td>
-          {species
-            .slice(0, 8)
-            .map((id) => speciesName(id))
-            .join(', ')}
-          {species.length > 8 && (
+    <section className="bf-stack bf-trainer-pool" data-layout="trainer-body" data-testid={`trainer-sets-${t.id}`} aria-label={t.name ?? ''}>
+      <header className="bf-brain-head" data-layout="trainer-head">
+        <h2 className="bf-name bf-article-title">{t.name}</h2>
+        <span className="bf-meta bf-muted">
+          {t.className} · ID <Num n={t.id} />
+          {iv != null && (
             <>
               {' '}
-              <Muted>+{species.length - 8}</Muted>
+              · IVs <Num n={iv} />
             </>
           )}
-        </td>
-      </tr>
-      {open && (
-        <tr className="bf-trainer-sets" data-testid={`trainer-sets-${t.id}`}>
-          <td />
-          <td colSpan={5}>
-            <p className="bf-cap">
-              {t.name}’s {sets.length} sets ({sets.filter((s) => s.openOnly).length} Open Level only)
-            </p>
-            <SetTable sets={sets} />
-          </td>
-        </tr>
+        </span>
+      </header>
+      <p className="bf-muted">
+        Draws from {sets.length} sets ({sets.filter((s) => s.openOnly).length} Open Level only).
+        {!all && sets.length > POOL_FIRST && ` First ${POOL_FIRST}:`}
+      </p>
+      <TeamCards key={String(all)} team={shown.map(setCard)} generation={3} testId="trainer-cards" />
+      {!all && sets.length > POOL_FIRST && (
+        <p>
+          <button type="button" className="bf-link bf-strong" data-testid="trainer-show-all" onClick={() => setAll(true)}>
+            Show all {sets.length}
+          </button>
+        </p>
       )}
-    </Fragment>
+    </section>
   )
 }

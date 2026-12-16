@@ -189,7 +189,7 @@ A nested CLAUDE.md loads on the first read of a file under its directory. **Read
 | Data layer: sprites, era resolution, Japanese names, gender-sprite exceptions | `src/data/CLAUDE.md` |
 | Collection: schema v2, migration, candidate flags | `src/modules/collection/CLAUDE.md` |
 | Type Coverage, Damage calculator and their selectors | `src/modules/typecoverage/CLAUDE.md`, `src/modules/calculators/CLAUDE.md` |
-| Team Matchup, its selector, the battle engine | `src/modules/team-matchup/CLAUDE.md` |
+| Team Matchup, its selector, the battle engine; the Battle Frontier screens (layout, team cards, facility images) | `src/modules/team-matchup/CLAUDE.md`, `src/modules/battle-frontier/CLAUDE.md` |
 | Dex search / filter / sort | `src/modules/dex/CLAUDE.md` |
 | The scroll model (`ScrollArea`) | `src/components/CLAUDE.md` |
 | The back stack (`navHistory`, `navGuard`) | `src/modules/nav/CLAUDE.md` |
