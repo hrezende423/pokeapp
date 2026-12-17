@@ -26,3 +26,4 @@ is `docs/tools/PROGRESS.md`; the current task's result is `docs/status/results.m
 | 2026-12-05 | Frontier: Battle Pike tracker (hallway log, document v3) | `feature/frontier-pike-tracker` (`HEAD`) | — | `check --since preview-all`: frontier-tracker 402/402, store, tools 350/350 pass; verify:app fails as on the base (pre-existing) | not merged |
 | 2026-12-12 | Frontier: Import run (text/JSON run script -> tracker; docs/frontier-run-script.md) | `feature/run-import` | — | frontier-tracker 435/435; `check --since main` run | preview only |
 | 2026-12-15 | Frontier redesign: Facilities index + articles, Brains rail, Sets/Trainers and Hill/Tower as cards; facility images | `feature/frontier-redesign` | — | frontier-reference 254/254 | not merged |
+| 2026-12-17 | Frontier tracker: "Show artwork" box, a Team Library card above every species picker | `feature/tracker-artwork-cards` | — | frontier-tracker 469/469 | not merged |
