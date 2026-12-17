@@ -1,3 +1,39 @@
+# Results: Battle Frontier redesign (all pages but the Challenge Tracker), 2026-12-15
+
+Branch `feature/frontier-redesign`, from `origin/main` at `a76ff7d`. Mockups `public/mockups/frontier-redesign-*.html`,
+approved as drawn. Nothing pushed or merged. The tracker's game filter is its own branch
+(`feature/frontier-tracker-game-filter`).
+
+## What changed
+
+| Area | Change |
+|---|---|
+| Facilities | Index of facilities (image, one sentence, Formats/Brain), an article per facility (lead, BP one line per format, infobox with image + 4 facts, the Brain with its teams), the shared rules one click down. Emerald and Platinum/HGSS. FireRed/LeafGreen: a notice pointing to Trainer Hill & Tower. |
+| Brains | A rail of Brains, one at a time; facts as key-value rows; Silver and Gold teams as cards. Noland's rental ranges behind a disclosure. |
+| Sets & Trainers | Sets as cards, 24 at a time ("Show more"); a trainer list beside the selected trainer's pool (first 12, "Show all"). Streak lookup unchanged. |
+| Trainer Hill & Tower | Article layout (rule, prize list, infobox with image); the record and attempt log kept; floors as disclosures (1–2 open). |
+| Team cards | `team-builder/ui/FrontierMemberCardV2` (+ `frontierBuild.ts`) draws the signed-off `MemberCard variant="compact"` unchanged, in the Team Library's `.tb .tb-team-members` host: 127px. |
+| Images | 15 Bulbapedia files in the `frontier-art` release of `pokeapp-sprites`, runtime-cached by the existing artwork rule. |
+| Suite | `verify:frontier-reference` sections 2b–6 rewritten for the new layout (254/254). |
+
+## Table audit
+
+- Dropped: the per-facility 12-row fact block (now 4 infobox facts), the per-facility "Brain team" row, the team tables (Pokémon/Item/Nature/EVs/Moves) on Brains, Facilities, Sets, Trainers and Hill/Tower (now cards plus the detail strip), the 6-column trainers table (now a list).
+- Kept, one click down: Symbols / Prints, Level rules, Banned species, BP shop (shared view); Noland's rental ranges (disclosure); the Hill/Tower record and attempts (they are the user's own data).
+
+## Assumptions
+
+- Brain teams in the bundle have no ability slot (pokeemerald's Brain mons store none), so their cards show the nature only; Frontier sets likewise. Nothing invented.
+- The cards draw official artwork (MemberCard's own choice), not the game sprites the tables used. Still static, so the owner's "no animated sprite" rule holds.
+- BP: a table that climbs by one to a cap reads "1 for set 1, +1 each set, 15 from set 15 on"; every other table keeps its exact runs.
+- Sets page size 24, trainer pool first look 12 (the mockup drew 18 and 12).
+- The index's images share one credit line; each article's image carries its own.
+- Trainer Hill & Tower keeps the record table and attempt log, which the mockup did not draw.
+
+## Checks
+
+- `verify:frontier-reference` 254/254: index/article/shared for Emerald and Gen 4, every BP spot check against the disassembly kept, all 15 image URLs answer 200, cards 127px and `MemberCard`/`teamBuilder.css` untouched, accent ≤ 2, no shadow, 390 px fits.
+
 # Results: Battle Pike tracker (Emerald), 2026-12-05
 
 Branch `feature/frontier-pike-tracker`, based on `preview-all` at `e4f3964`. That is the only branch holding both

@@ -55,7 +55,7 @@ export function generationNotice(generation: number | null): string {
 /** A screen's notice for a game it has nothing for (e.g. Brains in FireRed and LeafGreen). */
 export function gameNotice(game: string, screen: string): string {
   if (game === 'firered-leafgreen')
-    return `FireRed and LeafGreen have no Battle Frontier, so no ${screen}. Their Trainer Tower is under Facilities.`
+    return `FireRed and LeafGreen have no Battle Frontier, so no ${screen}. Their Trainer Tower is under Trainer Hill & Tower.`
   return `${screen} covers Emerald only.`
 }
 
@@ -66,6 +66,12 @@ const GAME_SUBJECT: Record<string, string> = {
   platinum: 'Platinum has',
   'heartgold-soulsilver': 'HeartGold and SoulSilver have',
 }
+
+/** The Facilities screen's notice: FireRed/LeafGreen's Trainer Tower has its own screen. */
+export const facilitiesNotice = (game: string): string =>
+  game === 'firered-leafgreen'
+    ? 'FireRed and LeafGreen have no Battle Frontier. Their Trainer Tower is under Trainer Hill & Tower.'
+    : gameNotice(game, 'Facilities')
 
 /** The Challenge Tracker's notice: FireRed/LeafGreen's climbs are logged under Trainer Hill & Tower. */
 export const trackerNotice = (game: string): string =>
