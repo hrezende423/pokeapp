@@ -9,7 +9,7 @@ import { Appearance, FrontierGameRow, FrontierNotice, Joined, Kv, MonCell, Muted
 import { useFrontierGame } from '../useFrontierGame'
 import { StreakLookup } from '../StreakLookup'
 import { useFrontierData } from '../useFrontierData'
-import { trackerNotice } from '../reference/games'
+import { facilitiesOfGame, isTrackerGame, trackerNotice } from '../reference/games'
 import { Gen4Tracker } from './Gen4Tracker'
 import {
   bpBalance,
@@ -67,7 +67,7 @@ type Update = (fn: (d: TrackerDoc) => TrackerDoc) => void
 const update: Update = (fn) => trackerDocument.update(fn)
 
 export function TrackerPage() {
-  const { scope, game, generation } = useFrontierGame()
+  const { scope, game, generation } = useFrontierGame(isTrackerGame)
   const load = useFrontierData(game === 'emerald')
   // Emerald's tracker; Platinum's and HeartGold/SoulSilver's (Gen4Tracker); or the notice.
   const gen4 = game === 'platinum' || game === 'heartgold-soulsilver' ? game : null
@@ -911,7 +911,10 @@ function NewRun({ ctx }: { ctx: Ctx }) {
             area="a"
             testId="new-run-facility"
             value={facility}
-            options={FACILITY_ORDER.map((id) => ({ value: id, label: facilityName(data, id) }))}
+            options={FACILITY_ORDER.filter((id) => facilitiesOfGame('emerald').includes(id)).map((id) => ({
+              value: id,
+              label: facilityName(data, id),
+            }))}
             onChange={setFacility}
           />
           <Select

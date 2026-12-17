@@ -17,6 +17,9 @@
  * offers).
  */
 
+import { FACILITY_ORDER } from '../format'
+import { GEN4_FACILITY_ORDER } from './gen4'
+
 /** Games the tab's row offers, in no particular order (the row sorts by release). */
 export const FRONTIER_TAB_GAMES: readonly string[] = [
   'emerald',
@@ -32,6 +35,28 @@ export type FrontierGame = 'emerald' | 'firered-leafgreen' | 'platinum' | 'heart
 
 export const isFrontierGame = (vg: string | null | undefined): vg is FrontierGame =>
   vg === 'emerald' || vg === 'firered-leafgreen' || vg === 'platinum' || vg === 'heartgold-soulsilver'
+
+/**
+ * The Battle Frontier facilities each game has, from the facility lists the
+ * screens already draw from (Emerald's seven, Gen 4's five). FireRed and
+ * LeafGreen have none: their Trainer Tower is not a Frontier facility.
+ */
+export const FACILITIES_BY_GAME: Record<FrontierGame, readonly string[]> = {
+  emerald: FACILITY_ORDER,
+  'firered-leafgreen': [],
+  platinum: GEN4_FACILITY_ORDER,
+  'heartgold-soulsilver': GEN4_FACILITY_ORDER,
+}
+
+/** The facilities a game offers, in screen order; empty for a game without a Frontier. */
+export const facilitiesOfGame = (vg: string | null | undefined): readonly string[] =>
+  isFrontierGame(vg) ? FACILITIES_BY_GAME[vg] : []
+
+/**
+ * The games a run can be logged in (the Challenge Tracker's row and its new-run
+ * screen): the tab's games that have at least one Frontier facility.
+ */
+export const isTrackerGame = (vg: string): boolean => facilitiesOfGame(vg).length > 0
 
 /** The scope tag beside a screen's title. */
 export const GAME_SCOPE: Record<FrontierGame, string> = {
