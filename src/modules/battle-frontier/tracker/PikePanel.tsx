@@ -20,7 +20,7 @@ import { setPikePrefill } from '../../tools/pike/pikeHandoff'
 import type { BrainAppearance, FrontierData, FrontierTrainer } from '../data'
 import { speciesName } from '../names'
 import { Joined, MonCell, MonSprite, Muted, Num } from '../parts'
-import { SetSelect, SpeciesPicker, SymbolToggle } from './LogAdd'
+import { SetSelect, SpeciesPicker, StoredOpponentPicks, SymbolToggle } from './LogAdd'
 import { BrainCell, Opponents } from './LogParts'
 import {
   brainAt,
@@ -283,7 +283,6 @@ function RoomDetail({ data, v, n, h, lucy, onChange, opponents, onOpponents, tid
     )
   }
   if (room === 'brain') {
-    const picks = opponents ?? [null, null, null]
     return wrap(
       'Lucy',
       <div className="bf-pike-choices">
@@ -295,15 +294,13 @@ function RoomDetail({ data, v, n, h, lucy, onChange, opponents, onOpponents, tid
           ))}
         </span>
         <div className="bf-pike-mons" data-layout="pike-lucy-team">
-          {[0, 1, 2].map((i) => (
-            <SpeciesPicker
-              key={i}
-              label={`Lucy’s Pokémon ${i + 1}`}
-              value={picks[i] ?? undefined}
-              testId={`${tid}lucy-${i}`}
-              onChange={(id) => onOpponents?.(picks.map((p, j) => (j === i ? id : (p ?? null))))}
-            />
-          ))}
+          <StoredOpponentPicks
+            stored={opponents}
+            open
+            onSave={(next) => onOpponents?.(next)}
+            label={(i) => `Lucy’s Pokémon ${i + 1}`}
+            testId={(i) => `${tid}lucy-${i}`}
+          />
         </div>
       </div>,
     )
