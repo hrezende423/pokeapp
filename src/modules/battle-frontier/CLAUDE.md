@@ -21,3 +21,9 @@ Module rules; the root `CLAUDE.md` still applies. Layout source: the redesign mo
   listing it there; the suite asserts every URL answers 200.
 - **No animated image on these screens** (owner, 2026-11-23): the cards' artwork is static;
   `frontier-art` is the only pokeapp-sprites release a Frontier screen may request.
+- **The tracker's "Show artwork" box** (`tracker/artwork.ts`, `tracker/SpeciesArt.tsx`) puts the
+  same card above every species picker, from the species alone: no item, nature or ability.
+  Nothing picked, Unknown or Not seen is the blank silhouette, built from the card's own lines
+  so it is exactly as tall. Ticked, every species column is the card's 127px; unticked, the
+  screen is as before. The setting is the device's (`pokeapp:tracker-artwork`), never in the
+  tracker document (mockup `frontier-tracker-artwork.html`, approved 2026-12-17).

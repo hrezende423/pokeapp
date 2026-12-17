@@ -92,7 +92,7 @@
 .bf-run-head {
   display: grid;
   grid-template-areas:
-    'back back'
+    'back toggle'
     'title facts';
   grid-template-columns: auto minmax(0, 1fr);
   row-gap: var(--space-2);
@@ -302,7 +302,7 @@
 /* The run head's totals line, under the facts. */
 .bf-run-head.bf-run-head-pyr {
   grid-template-areas:
-    'back back'
+    'back toggle'
     'title facts'
     '. totals';
 }
@@ -717,12 +717,83 @@
   min-width: 0;
 }
 
+/* ------------------------------------------------------------ "Show artwork" */
+
+/* The box sits at the right of the run head's "All runs" line. */
+.bf-art-toggle {
+  grid-area: toggle;
+  justify-self: end;
+}
+/* Ticked: every species picker is one column of the card's width, the card above
+   it, so cards and pickers line up row to row (owner, approved mockup
+   frontier-tracker-artwork.html). Unticked, none of this applies. */
+.bf-art-on {
+  --bf-art-col: var(--tb-compact-card, 127px);
+}
+.bf-art-on .bf-addrow {
+  grid-template-columns: auto auto repeat(3, var(--bf-art-col)) auto;
+  justify-content: start;
+}
+.bf-art-on .bf-addrow > [data-layout='log-opponent'] {
+  align-self: start;
+}
+.bf-art-on .bf-pyr-brain {
+  grid-template-columns: repeat(3, var(--bf-art-col)) auto;
+  justify-content: start;
+}
+.bf-art-on .bf-pyr-brain.bf-pyr-brain-edit {
+  grid-template-columns: repeat(3, var(--bf-art-col));
+}
+.bf-art-on .bf-pike-mons {
+  grid-template-columns: repeat(3, var(--bf-art-col));
+  align-items: start;
+}
+.bf-art-col {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--space-2);
+  width: var(--bf-art-col);
+  min-width: 0;
+}
+.bf-art-on .bf-rental-pick > .bf-field {
+  width: var(--bf-art-col);
+}
+/* "Not seen" moves under its picker: the column is too narrow to hold both. */
+.bf-art-on .bf-notseen,
+.bf-art-on .bf-pike-mon {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  row-gap: var(--space-2);
+  width: var(--bf-art-col);
+}
+.bf-art-on .bf-notseen > .bf-art-col {
+  flex: none;
+}
+.bf-art-on .bf-notseen > .bf-sym,
+.bf-art-on .bf-pike-mon > .bf-sym {
+  min-height: 0;
+}
+.bf-art-card .tb-team-members {
+  gap: 0;
+}
+.bf-art-card .tb-card-compact {
+  flex: 0 0 var(--bf-art-col);
+}
+/* The blank silhouette: the card's own frame, a muted Poké Ball for the artwork. */
+.bf-art-blank .tb-card-frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-border-strong);
+}
+
 /* ------------------------------------------------------------ narrow */
 
 /* Phone layout is parked: this only stacks the regions so nothing clips. */
 @container frontier (max-width: 900px) {
   .bf-run-head.bf-run-head-pyr {
-    grid-template-areas: 'back' 'title' 'facts' 'totals';
+    grid-template-areas: 'back' 'title' 'facts' 'totals' 'toggle';
   }
   .bf-pyr-head.bf-pyr-head-next {
     grid-template-areas: 'title next' 'label label';
@@ -775,10 +846,11 @@
     grid-template-columns: minmax(0, 1fr) auto;
   }
   .bf-run-head {
-    grid-template-areas: 'back' 'title' 'facts';
+    grid-template-areas: 'back' 'title' 'facts' 'toggle';
     grid-template-columns: minmax(0, 1fr);
   }
-  .bf-addrow {
+  .bf-addrow,
+  .bf-art-on .bf-addrow {
     grid-template-columns: auto minmax(0, 1fr);
     grid-template-areas: 'n label' 's1 s1' 's2 s2' 's3 s3' 'note note' 'result result' 'retire retire';
   }
@@ -820,6 +892,9 @@
 .bf-run-head-pike > * {
   flex: none;
   white-space: nowrap;
+}
+.bf-run-head-pike > .bf-art-toggle {
+  margin-left: auto;
 }
 .bf-run-head-pike > .bf-facts {
   flex: 1 1 0;

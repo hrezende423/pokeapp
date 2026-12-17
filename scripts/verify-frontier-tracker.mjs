@@ -291,9 +291,13 @@ const frozen = changed.filter(
     f.startsWith('supabase/') ||
     f === 'scripts/mockups/frontier.mjs' ||
     // The tracker's own mockups; the other Frontier screens' (frontier-redesign-*) are verify:frontier-reference's.
-    (f.startsWith('public/mockups/') && !f.startsWith('public/mockups/frontier-redesign-')),
+    // frontier-tracker-artwork.html is the "Show artwork" box's own mockup (feature/tracker-artwork-cards).
+    (f.startsWith('public/mockups/') && !f.startsWith('public/mockups/frontier-redesign-') && f !== 'public/mockups/frontier-tracker-artwork.html'),
 )
 check(`git diff since ${base}: no change to the loader, the Trainer Dex, the mockup or Supabase`, frozen.length === 0, frozen.join(', '))
+// The artwork cards draw the Team Library card through FrontierMemberCardV2; the card itself is signed off.
+const cardFiles = ['src/modules/team-builder/ui/MemberCard.tsx', 'src/modules/team-builder/ui/FrontierMemberCardV2.tsx', 'src/modules/team-builder/teamBuilder.css']
+check('the Team Library card (MemberCard, FrontierMemberCardV2, teamBuilder.css) is unchanged', !changed.some((f) => cardFiles.includes(f)), changed.filter((f) => cardFiles.includes(f)).join(', '))
 const css = read('src/modules/battle-frontier/tracker/tracker.css')
 check('tracker CSS: no hard-coded colour, no primitive token, no box-shadow', !/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i.test(css.replace(/\/\*[\s\S]*?\*\//g, '')) && !/--color-(accent|neutral)-\d/.test(css) && !/box-shadow/.test(css))
 check('tracker CSS: no accent at all (the nav tab is the screen\'s one use)', !/accent/.test(css.replace(/\/\*[\s\S]*?\*\//g, '')))
@@ -764,6 +768,8 @@ const appTexts = (page, sel) => page.evaluate((sel) => [...document.querySelecto
 const appText = async (page, sel) => (await appTexts(page, sel))[0] ?? ''
 /** The page head without the importer's button, which the mockup (drawn before it) does not have. */
 const headText = async (page) => (await appText(page, '[data-layout="page-head"]')).replace('Import run', '')
+/** The run head without the "Show artwork" box, which the mockup (drawn before it) does not have. */
+const runHeadText = async (page) => (await appText(page, '[data-layout="run-head"]')).replace('Show artwork', '')
 /** A table row's cells, ' | '-joined (textContent runs cells together). */
 const cells = (page, sel) => page.$eval(sel, (tr) => [...tr.children].map((td) => td.textContent.replace(/\s+/g, ' ').trim()).join(' | ').trim())
 const mockText = async (page, n, sel) => (await mockTexts(page, n, sel))[0] ?? ''
@@ -909,7 +915,7 @@ try {
   await page.click('[data-testid="tracker-run-imp-dome-1"]')
   await page.waitForSelector('[data-testid="run-log"]')
   check('the run detail is a screen inside the module: no back-stack step', (await page.$eval(ROOT_SEL, (r) => r.dataset.screen)) === 'run')
-  same('run head', await appText(page, '[data-layout="run-head"]'), await mockText(mock, 2, '[data-layout="run-head"]'))
+  same('run head', await runHeadText(page), await mockText(mock, 2, '[data-layout="run-head"]'))
   same('your three', await appText(page, '[data-layout="run-team"]'), await mockText(mock, 2, '[data-layout="run-team"]'))
   const fitsDome = await page.$eval('[data-testid="run-log"] .bf-tw', (e) => ({ scroll: e.scrollWidth, client: e.clientWidth }))
   check('at 1440 the Dome log fits its column: no sideways scroll, nothing cut', fitsDome.scroll <= fitsDome.client, json(fitsDome))
@@ -946,7 +952,7 @@ try {
   await page.click('[data-testid="tracker-all-runs"]')
   await page.click('[data-testid="tracker-run-imp-factory-4"]')
   await page.waitForSelector('[data-testid="run-log"]')
-  same('run head', await appText(page, '[data-layout="run-head"]'), await mockText(mock, 3, '[data-layout="run-head"]'))
+  same('run head', await runHeadText(page), await mockText(mock, 3, '[data-layout="run-head"]'))
   sameList('the log: a draft line at each set, a swap line, 40 battles, Noland at 21', oldestFirst(await appTexts(page, '[data-testid="run-log"] tr')), await mockTexts(mock, 3, '[data-layout="run-log"] tr'))
   same('stats: Knowledge Symbol, next Brain', await appText(page, '[data-layout="tracker-stats"]'), await mockText(mock, 3, '[data-layout="tracker-stats"]'))
   const fFlag = await page.$$eval('[data-testid="run-log"] tr[data-brain]', (r) => r.map((x) => x.dataset.battleN))
@@ -1776,6 +1782,96 @@ try {
     }
   }
   await page.setViewportSize({ width: 1440, height: 1000 })
+
+  hr('B15. "SHOW ARTWORK": off by default; ticked, a 127 px card above every species picker; remembered per device')
+  await page.click('[data-testid="tracker-all-runs"]').catch(() => {})
+  await page.waitForSelector('[data-testid="tracker-new-run"]')
+  await page.click('[data-testid="tracker-new-run"]')
+  await page.waitForSelector('[data-layout="new-run-form"]')
+  await page.selectOption('[data-testid="new-run-facility"]', 'factory')
+  await page.click('[data-testid="tracker-start-run"]')
+  await page.waitForSelector('[data-testid="log-add"]')
+  const artRunId = (await readDoc()).runs.filter((r) => r.facility === 'factory').at(-1).id
+  const artKey = () => page.evaluate(() => localStorage.getItem('pokeapp:tracker-artwork'))
+  const artState = () => page.$eval('[data-testid="tracker-artwork"]', (e) => e.getAttribute('aria-pressed'))
+  const artCards = () => page.$$eval('[data-layout="species-art"]', (e) => e.length)
+  const pickers = () => page.$$eval('[data-layout="species-picker"]', (e) => e.length)
+  check('off by default: the box is in the run head, unticked, and no picker draws a card', (await artState()) === 'false' && (await artCards()) === 0 && (await artKey()) == null && (await page.$eval('[data-testid="tracker-artwork"]', (e) => e.closest('[data-layout="run-head"]') != null)))
+  const offWidth = await page.$eval('[data-testid="log-opponent-1"]', (e) => Math.round(e.getBoundingClientRect().width))
+  await page.click('[data-testid="tracker-artwork"]')
+  await page.waitForSelector('[data-layout="species-art"]')
+  check('ticked: one card per species picker (three opponents, three rentals)', (await artCards()) === (await pickers()) && (await pickers()) === 6, `${await artCards()} cards, ${await pickers()} pickers`)
+  await pickSpecies('log-opponent-0', 'mank', sp('mankey'))
+  await pickSpecies('log-opponent-1', 'mach', sp('machamp'))
+  await page.click('[data-testid="log-opponent-2-not-seen"]')
+  await pickSpecies('log-rental-0', 'esp', sp('espeon'))
+  await page.mouse.move(1300, 990)
+  await page.waitForTimeout(400)
+  const geo = await page.$$eval('[data-layout="species-art-col"]', (cols) =>
+    cols.map((c) => {
+      const card = c.querySelector('[data-tb="member-card"]').getBoundingClientRect()
+      const input = c.querySelector('input').getBoundingClientRect()
+      return { id: c.querySelector('input').dataset.testid, left: Math.round(card.left), w: Math.round(card.width), h: Math.round(card.height), inLeft: Math.round(input.left), inW: Math.round(input.width), inTop: Math.round(input.top) }
+    }),
+  )
+  check('every card and every picker is 127 px wide, the card straight above its picker', geo.length === 6 && geo.every((g) => g.w === 127 && g.inW === 127 && g.left === g.inLeft), json(geo))
+  const geoOf = Object.fromEntries(geo.map((g) => [g.id, g]))
+  check('the columns line up: opponents over rentals, left edge for left edge', [0, 1, 2].every((i) => geoOf[`log-opponent-${i}`].left === geoOf[`log-rental-${i}`].left))
+  check('cards and pickers line up row to row: one card height, one picker top per row', new Set(geo.map((g) => g.h)).size === 1 && new Set([0, 1, 2].map((i) => geoOf[`log-opponent-${i}`].inTop)).size === 1 && new Set([0, 1, 2].map((i) => geoOf[`log-rental-${i}`].inTop)).size === 1, json(geo.map((g) => [g.id, g.h, g.inTop])))
+  const card0 = await page.$eval('[data-testid="log-opponent-0-art"]', (e) => ({
+    sp: e.dataset.speciesId,
+    name: e.querySelector('.tb-card-name')?.textContent,
+    types: [...e.querySelectorAll('[data-ds="type-label"]')].map((t) => t.textContent).join(' '),
+    img: e.querySelector('.tb-card-frame img')?.getAttribute('src') ?? '',
+    ghost: e.querySelector('.tb-card-ghost')?.textContent,
+    item: e.querySelector('.tb-held-item') != null,
+    meta: e.querySelector('.tb-card-meta') != null,
+  }))
+  check('the card follows the pick: Mankey, #056, its artwork, FIGHTING; no item, nature or ability line', card0.sp === String(sp('mankey')) && card0.name === 'Mankey' && card0.ghost === '056' && /official-artwork\/56\.png$/.test(card0.img) && card0.types === 'fighting' && !card0.item && !card0.meta, json(card0))
+  check('it is the Team Library card: MemberCard compact, inert', await page.$eval('[data-testid="log-opponent-0-art"] [data-tb="member-card"]', (e) => e.classList.contains('tb-card-compact') && e.querySelector('button') == null))
+  const blanks = await page.$$eval('[data-layout="species-art"]', (e) => e.filter((x) => x.querySelector('.bf-art-blank')).map((x) => x.dataset.testid))
+  check('not seen, and not picked yet, is the blank silhouette (Opponent 3, rentals 2 and 3)', json(blanks) === json(['log-opponent-2-art', 'log-rental-1-art', 'log-rental-2-art']), json(blanks))
+  check('the blank is a muted Poké Ball, no name, no types', await page.$eval('[data-testid="log-opponent-2-art"]', (e) => e.querySelector('.tb-card-frame svg') != null && e.querySelector('img') == null && e.textContent.trim() === ''))
+  await pickSpecies('log-opponent-1', 'golem', sp('golem'))
+  check('a new pick redraws the card: Golem', (await page.$eval('[data-testid="log-opponent-1-art"]', (e) => e.dataset.speciesId)) === String(sp('golem')))
+  const shadows = await page.$$eval('[data-layout="species-art"] *', (els) => els.filter((e) => getComputedStyle(e).boxShadow !== 'none').length)
+  check('no box-shadow on any card', shadows === 0, `${shadows} elements`)
+  await page.screenshot({ path: shot('artwork-factory') })
+
+  await reopen(artRunId)
+  await page.waitForSelector('[data-testid="log-add"]')
+  check("after a reload the box is still ticked and the cards are back; the key is the device's, outside the tracker document", (await artState()) === 'true' && (await artCards()) === 6 && (await artKey()) === 'on' && !JSON.stringify(await readDoc()).includes('artwork'))
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.waitForTimeout(300)
+  const artFit = await page.evaluate(() => {
+    const sc = document.querySelector('[data-testid="frontier-scroll-area"]').getBoundingClientRect()
+    const over = [...document.querySelectorAll('.bf-page *')].filter((el) => !el.closest('.bf-tw') && el.getBoundingClientRect().width && el.getBoundingClientRect().right > sc.right + 1)
+    return { page: document.documentElement.scrollWidth <= innerWidth, n: over.length }
+  })
+  check('390 px with the cards: nothing runs past the scroll area', artFit.page && artFit.n === 0, json(artFit))
+  await page.screenshot({ path: shot('narrow-artwork') })
+  await page.setViewportSize({ width: 1440, height: 1000 })
+
+  // A fresh Pike run: a Single trainer room shows the trainer's three pickers.
+  await page.click('[data-testid="tracker-all-runs"]')
+  await page.click('[data-testid="tracker-new-run"]')
+  await page.waitForSelector('[data-layout="new-run-form"]')
+  await page.selectOption('[data-testid="new-run-facility"]', 'pike')
+  await page.click('[data-testid="tracker-start-run"]')
+  await page.waitForSelector('[data-testid="pike-add"]')
+  await page.click('[data-testid="pike-door-1"]')
+  await page.click('[data-testid="pike-room-single"]')
+  await page.waitForSelector('[data-layout="species-art"]')
+  const pikeArt = await page.$$eval('[data-layout="species-art-col"]', (cols) => cols.map((c) => Math.round(c.querySelector('[data-tb="member-card"]').getBoundingClientRect().width)))
+  check("the Pike draws them too: the trainer's three, every one 127 px", pikeArt.length === 3 && pikeArt.every((w) => w === 127), json(pikeArt))
+  await page.screenshot({ path: shot('artwork-pike') })
+  await page.click('[data-testid="tracker-artwork"]')
+  await page.waitForTimeout(200)
+  check('unticked: the cards go, the key says off', (await artCards()) === 0 && (await artKey()) === 'off')
+  await page.click('[data-testid="tracker-all-runs"]')
+  await page.click(`[data-testid="tracker-run-${artRunId}"]`)
+  await page.waitForSelector('[data-testid="log-add"]')
+  check('unticked, the row is as it was before the box: the picker keeps its old width', (await page.$eval('[data-testid="log-opponent-1"]', (e) => Math.round(e.getBoundingClientRect().width))) === offWidth)
 
   hr('CONSOLE')
   const appErrors = consoleErrors.filter((e) => !/raw\.githubusercontent|github\.com|objects\.githubusercontent|Failed to load resource/.test(e))
