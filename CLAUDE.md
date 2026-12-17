@@ -119,13 +119,13 @@ them: after any global token or font change, run `npm run verify:team-builder`.
 
 ## Verification discipline
 
-- **"Reported done" ≠ "verified"**: a browser look or an equivalent real check.
-- **Stop and ask only for**: a secret or paid service, an irreversible or production
-  action, auth or security, a frozen screen or CLAUDE.md conflict, a gate failing
-  twice unexplained, or an automated fix giving wrong results (don't get clever).
-- **Servers start only through `scripts/lib/devServer.mjs`**, one fixed port per
-  script; suites self-host and drive the system Chrome. **Worktrees live in
-  `../pokeapp-worktrees/`** (`npm run worktree`), never inside the repo.
+- **"Reported done" ≠ "verified"**: a browser look or an equivalent real check. **Say when the
+  request is finished** (owner, 2026-12-17): that message opens "Done:" naming it; else say what is left.
+- **Stop and ask only for**: a secret or paid service, an irreversible or production action, auth
+  or security, a frozen screen or CLAUDE.md conflict, a gate failing twice unexplained, or an
+  automated fix giving wrong results (don't get clever).
+- **Servers start only through `scripts/lib/devServer.mjs`**, one fixed port per script; suites
+  self-host and drive the system Chrome. **Worktrees live in `../pokeapp-worktrees/`**, never in the repo.
 - **Prettier is not a gate**: never run `npm run format` over the repo (260 files predate it).
 
 ## Design system
