@@ -812,26 +812,20 @@ try {
   const brainAreas = await page.$eval('[data-layout="brains"]', (e) => getComputedStyle(e).gridTemplateAreas)
   check('Brains places the rail and the body by area', brainAreas === '"rail body"', brainAreas)
 
-  // Links: no line at rest, a hairline on hover; one opens the Pokédex, back returns.
+  // Links: no underline at rest or on hover (owner, 2026-12-18); one opens the Pokédex, back returns.
   const salamence = '[data-layout="brain"][data-facility="dome"] [data-layout="member-detail"] .bf-link[data-species-id="373"]'
   await page.$eval(salamence, (el) => el.scrollIntoView({ block: 'center' }))
-  const rest = await page.$eval(salamence, (el) => getComputedStyle(el).borderBottomColor)
+  const line = () =>
+    page.$eval(salamence, (el) => {
+      const s = getComputedStyle(el)
+      return { w: parseFloat(s.borderBottomWidth), style: s.borderBottomStyle, deco: s.textDecorationLine }
+    })
+  const rest = await line()
   await page.hover(salamence)
-  const hover = await page.$eval(salamence, (el) => ({
-    c: getComputedStyle(el).borderBottomColor,
-    w: parseFloat(getComputedStyle(el).borderBottomWidth),
-    style: getComputedStyle(el).borderBottomStyle,
-    strong: (() => {
-      const p = document.createElement('span')
-      p.style.color = 'var(--color-border-strong)'
-      document.body.appendChild(p)
-      const c = getComputedStyle(p).color
-      p.remove()
-      return c
-    })(),
-  }))
-  check('a link has no line at rest', /rgba\(.*, 0\)|transparent/.test(rest), rest)
-  check('... and a hairline on hover (--color-border-strong, drawn)', hover.c === hover.strong && hover.w > 0 && hover.w <= 1.5 && hover.style === 'solid', JSON.stringify(hover))
+  const hover = await line()
+  const bare = (l) => (l.w === 0 || l.style === 'none') && l.deco === 'none'
+  check('a link has no underline at rest', bare(rest), JSON.stringify(rest))
+  check('... nor on hover', bare(hover), JSON.stringify(hover))
   await page.click(salamence)
   const openedSal = await page.waitForSelector('[data-testid="species-page"][data-species-id="373"]', { timeout: 30000 }).catch(() => null)
   check('Salamence (Tucker\'s Silver team) opens its Pokédex page through the entity link', openedSal != null)

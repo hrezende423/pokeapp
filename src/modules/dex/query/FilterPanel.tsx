@@ -1,4 +1,4 @@
-import { IconChevronDown, IconChevronUp, IconRotate } from '@tabler/icons-react'
+import { IconChevronDown, IconChevronUp, IconRotate, IconSquare, IconSquareCheck } from '@tabler/icons-react'
 import { useState, type ReactNode } from 'react'
 import { SelectField } from '../../../components/ds/SelectField'
 import { TextField } from '../../../components/ds/TextField'
@@ -213,6 +213,18 @@ function Control<T>({
     case 'multi': {
       const selected = asStrings(value)
       const options = optionsOf(filter.options, query.values)
+      if (filter.presentation === 'dropdown')
+        return (
+          <CheckDropdown
+            id={id}
+            label={filter.label}
+            hideLabel={hideLabel}
+            anyLabel={filter.anyLabel ?? 'Any'}
+            options={options}
+            selected={selected}
+            onChange={(next) => query.setValue(filter.key, next)}
+          />
+        )
       return (
         <div className="dex-filter-field">
           {!hideLabel && <span className="ds-field-label">{filter.label}</span>}
@@ -323,4 +335,80 @@ function Control<T>({
       )
     }
   }
+}
+
+/**
+ * A multi filter drawn as a drop-down of checkboxes: a select-shaped trigger
+ * (the same underline field and chevron as SelectField) that opens the options
+ * inline below it, each a Tabler square / square-check. Inline rather than
+ * floating, so it can never be clipped by the panel's own scroller.
+ */
+function CheckDropdown({
+  id,
+  label,
+  hideLabel,
+  anyLabel,
+  options,
+  selected,
+  onChange,
+}: {
+  id: string
+  label: string
+  hideLabel: boolean
+  anyLabel: string
+  options: { value: string; label: string }[]
+  selected: string[]
+  onChange: (next: string[]) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const summary =
+    options
+      .filter((o) => selected.includes(o.value))
+      .map((o) => o.label)
+      .join(', ') || anyLabel
+  return (
+    <div className="ds-field dex-filter-field dex-check-dropdown" data-testid={id} data-open={open}>
+      <span className={hideLabel ? 'ds-field-label visually-hidden' : 'ds-field-label'}>{label}</span>
+      <span style={{ position: 'relative', display: 'block' }}>
+        <button
+          type="button"
+          className="ds-field-control dex-check-trigger"
+          aria-expanded={open}
+          aria-label={`${label}: ${summary}`}
+          data-testid={`${id}-trigger`}
+          onClick={() => setOpen((v) => !v)}
+        >
+          {summary}
+        </button>
+        <span className="ds-select-chevron" aria-hidden>
+          ▾
+        </span>
+      </span>
+      {open && (
+        <div className="dex-check-list" role="group" aria-label={label}>
+          {options.map((o) => {
+            const on = selected.includes(o.value)
+            return (
+              <button
+                key={o.value}
+                type="button"
+                role="checkbox"
+                aria-checked={on}
+                className="dex-check-option"
+                data-testid={`${id}-${o.value}`}
+                onClick={() => onChange(on ? selected.filter((v) => v !== o.value) : [...selected, o.value])}
+              >
+                {on ? (
+                  <IconSquareCheck size={16} stroke={1.5} aria-hidden focusable="false" />
+                ) : (
+                  <IconSquare size={16} stroke={1.5} aria-hidden focusable="false" />
+                )}
+                {o.label}
+              </button>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
 }

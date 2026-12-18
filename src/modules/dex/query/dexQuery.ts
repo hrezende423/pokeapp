@@ -95,6 +95,14 @@ export interface TextFilter<T> extends FilterBase {
 export interface MultiFilter<T> extends FilterBase {
   kind: 'multi'
   options: FilterOptions
+  /**
+   * 'dropdown' draws the same OR-ed selection as a select-shaped trigger over a
+   * list of checkboxes (the Pokedex's Rarity, owner 2026-12-18). Same value,
+   * same matching: only the drawing differs. Default 'row'.
+   */
+  presentation?: 'row' | 'dropdown'
+  /** The dropdown trigger's text when nothing is ticked, e.g. "Any". */
+  anyLabel?: string
   match: (entry: T, selected: string[]) => boolean
 }
 
