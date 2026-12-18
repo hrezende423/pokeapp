@@ -397,7 +397,6 @@
   font: inherit;
   font-size: var(--tc-control-size);
   color: var(--text-secondary);
-  text-decoration: underline;
   cursor: pointer;
 }
 

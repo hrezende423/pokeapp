@@ -3285,7 +3285,6 @@
 
 .species-card-egg-group:hover {
   color: var(--text-primary);
-  text-decoration: underline;
 }
 
 .species-card-egg-group:focus-visible {
@@ -3752,6 +3751,39 @@
   flex-direction: column;
   gap: 3px;
   min-width: 0;
+}
+
+/* A multi filter drawn as a drop-down of checkboxes (presentation: 'dropdown'):
+   the trigger is the select's own underline field, the list opens inline. */
+.dex-check-trigger {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding-right: 18px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dex-check-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dex-menu-row);
+}
+
+.dex-check-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 0;
+  font: inherit;
+  font-size: var(--font-size-caption);
+  color: var(--text-primary);
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
 }
 
 .dex-filter-section-head {
@@ -5175,8 +5207,8 @@
   THE CROSS-DEX LINK, shared by the Info tab's egg groups and the Learnset tab's
   move names. One rule for both: they are the same act -- a data value that
   opens another dex -- and two rules would be two treatments within a session.
-  The hairline underline is what makes it read as interactive without becoming
-  the chip the design system forbids.
+  No underline (owner, 2026-12-18): plain text, the colour change on hover is
+  the affordance.
 */
 .species-egg-group,
 .species-learn-move-link {
@@ -5185,20 +5217,17 @@
   background: none;
   font: inherit;
   color: var(--text-primary);
-  border-bottom: 1px solid var(--hairline);
   cursor: pointer;
 }
 
 .species-egg-group:hover:enabled,
 .species-learn-move-link:hover:enabled {
   color: var(--accent);
-  border-bottom-color: var(--accent);
 }
 
 .species-egg-group:disabled,
 .species-learn-move-link:disabled {
   cursor: default;
-  border-bottom-color: transparent;
 }
 
 /* ---- Info tab: gender ratio bar */
