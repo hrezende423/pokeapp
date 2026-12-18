@@ -1,3 +1,20 @@
+# Results: Pokédex BST range + Rarity drop-down; no link underlines, 2026-12-18
+
+Branch `feature/pokedex-rarity-bst-links`, from `main`. Owner's request.
+
+| Area | Change |
+|---|---|
+| Pokédex filters | "Base stat total" range, first in Base stats (placeholders 175–720). Rarity is a drop-down of checkboxes, Common · Legendary · Mythical · Baby, OR-ed: Common alone excludes the other three. |
+| Filter model | `MultiFilter.presentation: 'dropdown'` draws a multi as a select-shaped trigger over checkboxes (`CheckDropdown` in FilterPanel). Same value and matching as the middot row. |
+| Links | Every link underline removed: species-page egg groups and learnset moves, species-card egg groups on hover, Frontier `.bf-link` hover, Damage calc `.dcalc-link`, Team Matchup `.tm-link`, Type Coverage "clear", credit-line anchors. Hover colour changes stay. |
+| Suites | dex-filters (BST, Rarity), species-page (move link has no underline), frontier-reference (link has no underline at rest or hover). |
+
+## Assumptions
+
+- "Common" = not legendary, not mythical, not baby (each species has exactly one rarity).
+- Underlines that mark a selected state (Type Coverage's filter, tabs) and field underlines are not links and stay.
+- `verify:team-builder` fails 2 checks on this machine because Chrome now serialises `justify-content: flex-start` as `flow-start`; the card positions are unchanged. Not touched by this branch.
+
 # Results: Battle Frontier redesign (all pages but the Challenge Tracker), 2026-12-15
 
 Branch `feature/frontier-redesign`, from `origin/main` at `a76ff7d`. Mockups `public/mockups/frontier-redesign-*.html`,

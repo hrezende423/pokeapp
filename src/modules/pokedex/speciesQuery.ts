@@ -134,10 +134,19 @@ const GENDER_LABELS: Record<string, string> = {
 const GENDER_ORDER = ['-1', '0', '1', '2', '3', '4', '5', '6', '7', '8']
 
 const RARITY_OPTIONS = [
+  { value: 'common', label: 'Common' },
   { value: 'legendary', label: 'Legendary' },
   { value: 'mythical', label: 'Mythical' },
   { value: 'baby', label: 'Baby' },
 ]
+
+/** One rarity per species; "common" is none of the three flags. */
+function rarityOf(row: SpeciesRow): string {
+  if (row.species.is_legendary) return 'legendary'
+  if (row.species.is_mythical) return 'mythical'
+  if (row.species.is_baby) return 'baby'
+  return 'common'
+}
 
 /** The six stats a filter or a sort can name, in the order the app shows them. */
 export interface StatField {
@@ -302,24 +311,14 @@ export function speciesFilterSections({
       more: true,
       filters: [
         {
-          kind: 'select',
+          // Ticks are OR-ed, so "exclude legendary, mythical and baby" is
+          // ticking Common alone (owner, 2026-12-18).
+          kind: 'multi',
+          presentation: 'dropdown',
           key: 'rarity',
-          label: 'Legendary / Mythical / Baby',
-          options: RARITY_OPTIONS.filter((o) =>
-            rows.some((r) =>
-              o.value === 'legendary'
-                ? r.species.is_legendary
-                : o.value === 'mythical'
-                  ? r.species.is_mythical
-                  : r.species.is_baby,
-            ),
-          ),
-          match: (row, value) =>
-            value === 'legendary'
-              ? row.species.is_legendary
-              : value === 'mythical'
-                ? row.species.is_mythical
-                : row.species.is_baby,
+          label: 'Rarity',
+          options: RARITY_OPTIONS.filter((o) => rows.some((r) => rarityOf(r) === o.value)),
+          match: (row, selected) => selected.includes(rarityOf(row)),
         },
         {
           kind: 'select',
@@ -339,13 +338,22 @@ export function speciesFilterSections({
       id: 'stats',
       label: 'Base stats',
       more: true,
-      filters: stats.map((stat) => ({
-        kind: 'range' as const,
-        key: `stat-${stat.key}`,
-        label: stat.label,
-        value: (row: SpeciesRow) => row.stats[stat.key] ?? null,
-        bounds: { min: 1, max: 255 },
-      })),
+      filters: [
+        {
+          kind: 'range' as const,
+          key: 'bst',
+          label: 'Base stat total',
+          value: (row: SpeciesRow) => row.bst,
+          bounds: { min: 175, max: 720 },
+        },
+        ...stats.map((stat) => ({
+          kind: 'range' as const,
+          key: `stat-${stat.key}`,
+          label: stat.label,
+          value: (row: SpeciesRow) => row.stats[stat.key] ?? null,
+          bounds: { min: 1, max: 255 },
+        })),
+      ],
     },
     {
       id: 'size',

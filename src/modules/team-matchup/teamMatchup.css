@@ -187,13 +187,7 @@
   border: 0;
   padding: 0;
   cursor: pointer;
-  text-decoration: underline;
-  text-decoration-color: var(--hairline);
-  text-underline-offset: 3px;
-}
-.tm-link:hover:not(:disabled),
-.tm-action:hover {
-  text-decoration-color: var(--text-primary);
+  text-decoration: none;
 }
 .tm-link:disabled {
   color: var(--text-secondary);

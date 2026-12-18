@@ -302,6 +302,7 @@
 
 .app-info-credit a {
   color: inherit;
+  text-decoration: none;
 }
 
 /* ♂ / ♀ as icons seated like a capital letter -- see components/GenderSign.tsx. */

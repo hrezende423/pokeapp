@@ -928,6 +928,45 @@ try {
     (await matchCount()) === allSpecies,
   )
 
+  /* BST range and the Rarity checkbox drop-down (owner, 2026-12-18). */
+  await openMore()
+  await setRange('bst', 'min', '500')
+  await setRange('bst', 'max', '600')
+  const bstOf = (sp) =>
+    Object.values(resolveStats(defaultVariety(sp), 4).stats).reduce((a, b) => a + (b ?? 0), 0)
+  const bstCount = await matchCount()
+  const expectedBst = speciesUpTo(4).filter((sp) => bstOf(sp) >= 500 && bstOf(sp) <= 600).length
+  check('the BST range narrows to totals inside it', bstCount === expectedBst, `(${bstCount} vs ${expectedBst})`)
+  await page.click('[data-testid="dex-filter-reset-stats"]')
+  await page.waitForTimeout(180)
+  await page.click('[data-testid="dex-filter-rarity-trigger"]')
+  await page.waitForTimeout(120)
+  const rarityOptions = await page.$$eval('[data-testid="dex-filter-rarity"] [role="checkbox"]', (els) =>
+    els.map((e) => e.textContent.trim()),
+  )
+  check(
+    'Rarity is a drop-down of checkboxes: Common, Legendary, Mythical, Baby',
+    rarityOptions.join() === 'Common,Legendary,Mythical,Baby',
+    rarityOptions.join(),
+  )
+  await page.click('[data-testid="dex-filter-rarity-common"]')
+  await page.waitForTimeout(180)
+  const isSpecial = (sp) => sp.is_legendary || sp.is_mythical || sp.is_baby
+  const commonCount = await matchCount()
+  const expectedCommon = speciesUpTo(4).filter((sp) => !isSpecial(sp)).length
+  check(
+    'ticking Common alone excludes every legendary, mythical and baby',
+    commonCount === expectedCommon,
+    `(${commonCount} vs ${expectedCommon})`,
+  )
+  await page.click('[data-testid="dex-filter-rarity-legendary"]')
+  await page.waitForTimeout(180)
+  const plusLegendary = await matchCount()
+  const expectedPlus = speciesUpTo(4).filter((sp) => !isSpecial(sp) || sp.is_legendary).length
+  check('and ticks are OR-ed', plusLegendary === expectedPlus, `(${plusLegendary} vs ${expectedPlus})`)
+  await page.click('[data-testid="controls-reset-top"]')
+  await page.waitForTimeout(200)
+
   /* A tall menu scrolls, and once it scrolls it offers the way back. */
   await openMore()
   const toTop = await page.evaluate(async () => {

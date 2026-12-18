@@ -563,6 +563,16 @@ try {
   await page.waitForFunction(() => !document.querySelector('[data-testid="learnset-loading"]'), {
     timeout: 60000,
   })
+  const moveLinkLine = await page.$eval('[data-testid^="species-learn-move-link-"]', (e) => {
+    const s = getComputedStyle(e)
+    return { border: s.borderBottomWidth + ' ' + s.borderBottomStyle, decoration: s.textDecorationLine }
+  })
+  check(
+    'a learnset move is a link with no underline (owner, 2026-12-18)',
+    (moveLinkLine.border.startsWith('0px') || moveLinkLine.border.endsWith('none')) &&
+      moveLinkLine.decoration === 'none',
+    JSON.stringify(moveLinkLine),
+  )
 
   const scopeState = () =>
     page.evaluate(() => ({
