@@ -68,6 +68,7 @@ export function FrontierShell({
   other,
   anyGame,
   gameText,
+  horizontal = false,
 }: {
   /** The mockup's page region: frontier-facilities, frontier-brains, frontier-sets; frontier-speed (Trainer Hill & Tower). */
   page: 'facilities' | 'brains' | 'sets' | 'speed'
@@ -83,6 +84,8 @@ export function FrontierShell({
   anyGame?: (game: FrontierGame) => ReactNode
   /** The notice's wording for a game with nothing here (FrontierNotice). */
   gameText?: (game: string) => string
+  /** Scroll sideways too, with the drawn bar (ScrollArea): the Sets list view's wide table. */
+  horizontal?: boolean
 }) {
   const { scope, game, generation } = useFrontierGame()
   /* The Emerald loader's branch: never on a page that draws every game itself. */
@@ -96,7 +99,12 @@ export function FrontierShell({
   return (
     <div className="bf" data-testid={`frontier-${page}`} data-status={status} data-game={game ?? undefined}>
       <div className="bf-scroll" data-layout="frontier-scroll">
-        <ScrollArea className="bf-scroll-area" testId="frontier-scroll-area" memoryKey={scrollKey('frontier', page)}>
+        <ScrollArea
+          className="bf-scroll-area"
+          testId="frontier-scroll-area"
+          memoryKey={scrollKey('frontier', page)}
+          horizontal={horizontal}
+        >
           <div className="bf-page" data-layout={`frontier-${page}`}>
             <FrontierGameRow scope={scope} />
             <header className="bf-head" data-layout="page-head">

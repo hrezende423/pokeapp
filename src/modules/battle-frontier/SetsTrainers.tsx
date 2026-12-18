@@ -17,7 +17,8 @@ import { StreakLookup, type StreakLookupInput } from './StreakLookup'
  * mockup's (frontier-redesign-sets).
  */
 type View = 'sets' | 'trainers' | 'lookup'
-type Layout = 'grid' | 'list'
+export type SetsLayout = 'grid' | 'list'
+type Layout = SetsLayout
 
 /** The Sets view's IVs when no trainer is chosen: the best a set can roll. */
 const SETS_IV = 31
@@ -38,9 +39,18 @@ function LayoutSwitch({ layout, onChange }: { layout: Layout; onChange: (next: L
   )
 }
 
-export function SetsTrainers({ data, lookup }: { data: FrontierData; lookup?: StreakLookupInput }) {
+export function SetsTrainers({
+  data,
+  lookup,
+  layout,
+  onLayout,
+}: {
+  data: FrontierData
+  lookup?: StreakLookupInput
+  layout: Layout
+  onLayout: (next: Layout) => void
+}) {
   const [view, setView] = useState<View>(lookup ? 'lookup' : 'sets')
-  const [layout, setLayout] = useState<Layout>('grid')
   const tabs: { id: View; label: string; count?: number }[] = [
     { id: 'sets', label: 'Sets', count: data.sets().length },
     { id: 'trainers', label: 'Trainers', count: data.trainers().length },
@@ -69,7 +79,7 @@ export function SetsTrainers({ data, lookup }: { data: FrontierData; lookup?: St
     </div>
   )
   /* Each view is one flat stack with the view row on top, as the mockup's sets-body. */
-  const switcher = <LayoutSwitch layout={layout} onChange={setLayout} />
+  const switcher = <LayoutSwitch layout={layout} onChange={onLayout} />
   if (view === 'sets') return <SetsView data={data} tabs={tabRow} layout={layout} switcher={switcher} />
   if (view === 'trainers') return <TrainersView data={data} tabs={tabRow} layout={layout} switcher={switcher} />
   return (
@@ -157,7 +167,7 @@ function SetsView({ data, tabs, layout, switcher }: { data: FrontierData; tabs: 
       <div data-layout="sets-list" data-testid="sets-list" style={{ gridArea: 'list' }}>
         {shown.length > 0 &&
           (layout === 'list' ? (
-            <SetsTable sets={shown} iv={SETS_IV} testId="sets-table" />
+            <SetsTable sets={shown} initialIv={SETS_IV} testId="sets-table" />
           ) : (
             <TeamCards key={`${q}|${openOnly}`} team={shown.map(setCard)} generation={3} testId="sets-cards" />
           ))}
@@ -269,7 +279,7 @@ function TrainerPool({
       </p>
       {switcher}
       {layout === 'list' ? (
-        <SetsTable sets={sets} iv={iv ?? SETS_IV} testId="trainer-table" />
+        <SetsTable sets={sets} initialIv={iv ?? SETS_IV} testId="trainer-table" />
       ) : (
         <TeamCards team={sets.map(setCard)} generation={3} testId="trainer-cards" />
       )}
