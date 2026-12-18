@@ -17,7 +17,9 @@ import {
   type Rental,
   type RunView,
 } from './model'
+import { useArtwork } from './artwork'
 import { alwaysSeen, picksFromStored } from './notSeen'
+import { SpeciesArt } from './SpeciesArt'
 import { trackerDocument } from './trackerStore'
 
 /**
@@ -93,8 +95,10 @@ export function SpeciesPicker({
     onChange(o.id)
     setOpen(false)
   }
-  return (
-    <label className="bf-field bf-picker" style={area ? { gridArea: area } : undefined} data-layout="species-picker">
+  const art = useArtwork()
+  const areaStyle = area ? { gridArea: area } : undefined
+  const field = (
+    <label className="bf-field bf-picker" style={art ? undefined : areaStyle} data-layout="species-picker">
       <span className="bf-cap">{label}</span>
       <input
         className="bf-uf"
@@ -159,6 +163,14 @@ export function SpeciesPicker({
         </ul>
       )}
     </label>
+  )
+  if (!art) return field
+  /* "Show artwork": the card above the picker, one column of the card's width, which takes the picker's area. */
+  return (
+    <div className="bf-art-col" style={areaStyle} data-layout="species-art-col">
+      <SpeciesArt speciesId={disabled || value == null ? null : value} testId={`${testId}-art`} />
+      {field}
+    </div>
   )
 }
 

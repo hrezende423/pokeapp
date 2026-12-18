@@ -127,3 +127,10 @@ Five hallways; party "3/0/off" = 3 able, none statused, healing rooms off.
   - `verify:frontier-tracker` re-run after the screenshot additions: **402/402**.
 - So everything this change touches passes. The gate as a whole stays red only on `verify:app`'s pre-existing learnset fetch, which fails on the base too.
 - Screenshots: `docs/status/frontier-pike-tracker/`, light and dark at 1440 px (open hallway, log, home, insights) and 390 px. Also the refusal, Lucy, an edit, and the odds tool prefilled.
+
+## Tracker "Show artwork" (2026-12-17)
+
+- The box lives in every Emerald run head (the Gen 4 tracker has no species pickers).
+- Off by default; stored per device under `pokeapp:tracker-artwork`, outside the tracker document, so not exported or synced.
+- Blank silhouette = Tabler `IconPokeball` in `--color-border-strong`.
+- Picks still clear on reload as before (the log row is local until logged); only the box persists.

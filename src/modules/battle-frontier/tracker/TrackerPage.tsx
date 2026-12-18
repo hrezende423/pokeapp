@@ -46,6 +46,7 @@ import { BrainCell, Opponents } from './LogParts'
 import { PikeAdd, PikeInsights, PikeLog, PikeTotalsLine } from './PikePanel'
 import { PyramidAdd, PyramidInsights, PyramidLog, PyramidTotalsLine } from './PyramidPanel'
 import { trackerDocument } from './trackerStore'
+import { ArtworkContext, useArtworkSetting } from './artwork'
 import '../frontier.css'
 import './tracker.css'
 
@@ -635,71 +636,77 @@ function RunDetail({ ctx, v, imp }: { ctx: Ctx; v: RunView; imp: { button: React
     ...(last ? ['undo'] : []),
     'import',
   ]
+  const [art, setArt] = useArtworkSetting()
   return (
-    <div className="bf-page bf-page-one" data-layout="frontier-run">
-      <div className="bf-tracker" data-layout="tracker">
-        <header className={`bf-run-head${pyramid || pike ? ' bf-run-head-pyr' : ''}${pike ? ' bf-run-head-pike' : ''}`} data-layout="run-head">
-          <button type="button" className="bf-link bf-backlink" data-testid="tracker-all-runs" onClick={() => go({ kind: 'home' })}>
-            All runs
-          </button>
-          <h1 className="bf-title">
-            {facilityName(data, v.run.facility)} · run {v.number}
-          </h1>
-          <span className="bf-facts" data-testid="run-facts">
-            {FORMAT_LABEL[v.run.format]} · {LEVEL_LABEL[v.run.levelMode]} · {outcomeText(v)} ({done} {unit}
-            {done === 1 ? '' : 's'}) · symbols: {symbolsText(v.symbolsAtEnd)}
-          </span>
-          {pyramid && <PyramidTotalsLine v={v} />}
-          {pike && <PikeTotalsLine v={v} />}
-        </header>
-        {/* Positioned by area; only the areas this run has, so no empty row adds a gap. */}
-        <div
-          className="bf-tracker-main"
-          data-layout="tracker-main"
-          style={{ gridTemplateAreas: areas.map((a) => `'${a}'`).join(' ') }}
-        >
-          {areas.includes('team') && (
-            <div style={{ gridArea: 'team' }}>
-              <RunTeam v={v} />
+    <ArtworkContext.Provider value={art}>
+      <div className={`bf-page bf-page-one${art ? ' bf-art-on' : ''}`} data-layout="frontier-run">
+        <div className="bf-tracker" data-layout="tracker">
+          <header className={`bf-run-head${pyramid || pike ? ' bf-run-head-pyr' : ''}${pike ? ' bf-run-head-pike' : ''}`} data-layout="run-head">
+            <button type="button" className="bf-link bf-backlink" data-testid="tracker-all-runs" onClick={() => go({ kind: 'home' })}>
+              All runs
+            </button>
+            <h1 className="bf-title">
+              {facilityName(data, v.run.facility)} · run {v.number}
+            </h1>
+            <span className="bf-facts" data-testid="run-facts">
+              {FORMAT_LABEL[v.run.format]} · {LEVEL_LABEL[v.run.levelMode]} · {outcomeText(v)} ({done} {unit}
+              {done === 1 ? '' : 's'}) · symbols: {symbolsText(v.symbolsAtEnd)}
+            </span>
+            {pyramid && <PyramidTotalsLine v={v} />}
+            {pike && <PikeTotalsLine v={v} />}
+            <span className="bf-art-toggle" data-layout="artwork-toggle">
+              <SymbolToggle label="Show artwork" on={art} testId="tracker-artwork" onClick={() => setArt(!art)} />
+            </span>
+          </header>
+          {/* Positioned by area; only the areas this run has, so no empty row adds a gap. */}
+          <div
+            className="bf-tracker-main"
+            data-layout="tracker-main"
+            style={{ gridTemplateAreas: areas.map((a) => `'${a}'`).join(' ') }}
+          >
+            {areas.includes('team') && (
+              <div style={{ gridArea: 'team' }}>
+                <RunTeam v={v} />
+              </div>
+            )}
+            {areas.includes('add') && (
+              <div style={{ gridArea: 'add' }}>
+                {pyramid ? (
+                  <PyramidAdd key={`${v.run.id}-${last?.n ?? 0}`} data={data} v={v} />
+                ) : pike ? (
+                  <PikeAdd key={`${v.run.id}-${last?.n ?? 0}`} data={data} v={v} />
+                ) : (
+                  <LogAdd key={`${v.run.id}-${last?.n ?? 0}`} data={data} v={v} />
+                )}
+              </div>
+            )}
+            <div style={{ gridArea: 'log' }}>
+              {pyramid ? <PyramidLog data={data} v={v} /> : pike ? <PikeLog data={data} v={v} /> : <RunLog ctx={ctx} v={v} />}
             </div>
-          )}
-          {areas.includes('add') && (
-            <div style={{ gridArea: 'add' }}>
-              {pyramid ? (
-                <PyramidAdd key={`${v.run.id}-${last?.n ?? 0}`} data={data} v={v} />
-              ) : pike ? (
-                <PikeAdd key={`${v.run.id}-${last?.n ?? 0}`} data={data} v={v} />
-              ) : (
-                <LogAdd key={`${v.run.id}-${last?.n ?? 0}`} data={data} v={v} />
-              )}
+            {last && (
+              <p className="bf-cap" style={{ gridArea: 'undo' }} data-layout="run-undo">
+                <button
+                  type="button"
+                  className="bf-link"
+                  data-testid="run-undo"
+                  onClick={() => trackerDocument.update((d) => undoLastBattle(d, v.run.id, v.perSet))}
+                >
+                  Undo {pyramid ? 'floor' : pike ? 'room' : 'battle'} {last.n}
+                </button>
+              </p>
+            )}
+            <div style={{ gridArea: 'import' }} data-layout="run-import">
+              {v.run.outcome === 'ongoing' && imp.button}
+              {imp.report}
             </div>
-          )}
-          <div style={{ gridArea: 'log' }}>
-            {pyramid ? <PyramidLog data={data} v={v} /> : pike ? <PikeLog data={data} v={v} /> : <RunLog ctx={ctx} v={v} />}
           </div>
-          {last && (
-            <p className="bf-cap" style={{ gridArea: 'undo' }} data-layout="run-undo">
-              <button
-                type="button"
-                className="bf-link"
-                data-testid="run-undo"
-                onClick={() => trackerDocument.update((d) => undoLastBattle(d, v.run.id, v.perSet))}
-              >
-                Undo {pyramid ? 'floor' : pike ? 'room' : 'battle'} {last.n}
-              </button>
-            </p>
-          )}
-          <div style={{ gridArea: 'import' }} data-layout="run-import">
-            {v.run.outcome === 'ongoing' && imp.button}
-            {imp.report}
-          </div>
+          <aside className="bf-tracker-side" data-layout="tracker-side">
+            <StatsPanel ctx={ctx} k={k} />
+            <BpPanel ctx={ctx} limit={4} />
+          </aside>
         </div>
-        <aside className="bf-tracker-side" data-layout="tracker-side">
-          <StatsPanel ctx={ctx} k={k} />
-          <BpPanel ctx={ctx} limit={4} />
-        </aside>
       </div>
-    </div>
+    </ArtworkContext.Provider>
   )
 }
 
