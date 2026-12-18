@@ -834,15 +834,14 @@ try {
   await page.mouse.move(1300, 900)
 
   // ================================================================ 5. SETS
-  hr('5. SETS: 882 as cards, a page at a time; "salamence"; Open Level only')
+  hr('5. SETS: all 882 as cards, no paging; the list view; "salamence"; Open Level only')
   await openEntry(page, 'frontier-sets')
   await ready(page, 'sets')
   const bundleSets = JSON.parse(read('public/data/trainers/emerald.json')).facilities.find((f) => f.id === 'battle-frontier').sets
   const setCards = () => page.$$eval('[data-testid="sets-list"] [data-tb="member-card"]', (cs) => cs.map((c) => Number(c.dataset.speciesId)))
   await page.waitForSelector('[data-testid="sets-list"] [data-tb="member-card"]')
-  check('882 sets; the first 24 as cards, in set order', (await page.textContent('[data-testid="sets-count"]')) === '882 sets' && JSON.stringify(await setCards()) === JSON.stringify(bundleSets.slice(0, 24).map((s) => s.species_id)))
-  await page.click('[data-testid="sets-more"]')
-  check('"Show more": the next 24 (48)', (await setCards()).length === 48)
+  check('882 sets, every one as a card, in set order (owner, 2026-12-18: no paging)', (await page.textContent('[data-testid="sets-count"]')) === '882 sets' && JSON.stringify(await setCards()) === JSON.stringify(bundleSets.map((s) => s.species_id)))
+  check('... and no "Show more" / "Show all" button', (await page.$('[data-testid="sets-more"]')) == null && (await page.$('[data-testid="trainer-show-all"]')) == null)
   const regionsSets = await page.$$eval('[data-layout]', (els) => [...new Set(els.map((e) => e.dataset.layout))])
   const wantSets = ['frontier-scroll', 'frontier-sets', 'page-head', 'sets-body', 'sets-views', 'sets-controls', 'sets-count', 'sets-list', 'team-cards', 'member-detail']
   check('Sets: region names are the redesign mockup’s', wantSets.every((r) => regionsSets.includes(r)), wantSets.filter((r) => !regionsSets.includes(r)).join(','))
@@ -852,7 +851,7 @@ try {
   await page.fill('[data-testid="sets-search"]', 'salamence')
   const salSets = bundleSets.filter((s) => s.species_id === 373).length
   const salShown = await setCards()
-  check(`"salamence": ${salSets} sets, every card a Salamence`, (await page.textContent('[data-testid="sets-count"]')) === `${salSets} sets` && salShown.length === Math.min(salSets, 24) && salShown.every((id) => id === 373), JSON.stringify(salShown))
+  check(`"salamence": ${salSets} sets, every card a Salamence`, (await page.textContent('[data-testid="sets-count"]')) === `${salSets} sets` && salShown.length === salSets && salShown.every((id) => id === 373), JSON.stringify(salShown))
   await page.fill('[data-testid="sets-search"]', 'lass')
   check('search reaches a trainer class too ("lass")', Number((await page.textContent('[data-testid="sets-count"]')).split(' ')[0]) > 0)
   await page.fill('[data-testid="sets-search"]', 'leftovers')
@@ -860,14 +859,51 @@ try {
   await page.fill('[data-testid="sets-search"]', '')
   await page.click('[data-testid="sets-open-only"]')
   check('"Open Level only" shows 32', (await page.textContent('[data-testid="sets-count"]')) === '32 sets')
-  await page.click('[data-testid="sets-more"]')
   const openShown = await setCards()
-  check('... all 32 after "Show more", the bundle’s sets #850-#881', JSON.stringify(openShown) === JSON.stringify(bundleSets.slice(850).map((s) => s.species_id)), `${openShown.length}`)
+  check('... all 32 at once, the bundle’s sets #850-#881', JSON.stringify(openShown) === JSON.stringify(bundleSets.slice(850).map((s) => s.species_id)), `${openShown.length}`)
   const openDetail = await page.$eval('[data-testid="sets-list"] [data-layout="member-detail"]', (d) => d.textContent)
   check('an Open Level set says so in its detail', /#850 · Open Level only/.test(openDetail), openDetail.slice(-40))
   await page.screenshot({ path: shot('sets-open-light') })
   await page.click('[data-testid="sets-open-only"]')
   await page.screenshot({ path: shot('sets-light') })
+
+  /* The list view: Bulbapedia's set table, text only, plus base and final stats. */
+  const flipLayout = async () => {
+    await page.click('[data-testid="sets-layout"] [role="switch"]')
+    await page.waitForTimeout(200)
+  }
+  await flipLayout()
+  await page.waitForSelector('[data-testid="sets-table"]')
+  const table = await page.$eval('[data-testid="sets-table"]', (t) => ({
+    groups: [...t.querySelectorAll('thead tr:first-child th')].map((th) => th.textContent.replace(/[▲▼]/g, '').trim()),
+    stats: [...t.querySelectorAll('thead tr:nth-child(2) th')].map((th) => th.textContent.replace(/[▲▼]/g, '').trim()),
+    rows: t.querySelectorAll('tbody tr').length,
+    imgs: t.querySelectorAll('img').length,
+    first: [...t.querySelector('tbody tr').children].map((td) => td.textContent.trim()),
+  }))
+  check('List: one row per set (882), no card', table.rows === 882 && (await setCards()).length === 0, table.rows)
+  check('... text only: no sprite, no image', table.imgs === 0, table.imgs)
+  check(
+    '... Set · Pokémon · Item · Moves · Nature, then Base stats / EVs / Stats (Lv. 50), six each',
+    table.groups.join('|') === 'Set|Pokémon|Item|Moves|Nature|Base stats|EVs|Stats · Lv. 50' &&
+      table.stats.join('|') === Array(3).fill('HP|Atk|Def|SpA|SpD|Spe').join('|'),
+    JSON.stringify(table.groups) + JSON.stringify(table.stats),
+  )
+  /* Set #0, Sunkern (base 30 x6), Relaxed (+Def -Spe), 255 HP / 255 SpA, Lv 50, IV 31:
+     HP floor((60+31+63)*50/100)+60 = 137; Atk 45+5 = 50; Def floor(50*1.1) = 55;
+     SpA 77+5 = 82; SpD 50; Spe floor(50*0.9) = 45. */
+  check(
+    'set #0 by hand: Sunkern, Lax Incense, its four moves, Relaxed, base 30s, EVs 255/255 (510 split over two stats, as pokeemerald does), stats 137/50/55/82/50/45',
+    table.first.join('|') === '0|Sunkern|Lax Incense|Mega Drain|Helping Hand|Sunny Day|Light Screen|Relaxed|30|30|30|30|30|30|255|—|—|255|—|—|137|50|55|82|50|45',
+    table.first.join('|'),
+  )
+  check('... and the caption names the assumption (Level 50, 31 IVs)', /Level 50 with 31 IVs/.test(await page.textContent('[data-testid="sets-table-caption"]')))
+  await page.click('[data-testid="sets-table-sort-stat-speed"]')
+  await page.click('[data-testid="sets-table-sort-stat-speed"]')
+  await page.waitForTimeout(200)
+  const fastest = await page.$$eval('[data-testid="sets-table"] tbody tr td[data-stat="speed"]', (tds) => tds.slice(0, 20).map((td) => Number(td.textContent.replace(/,/g, ''))))
+  check('a header sorts the table (Speed, descending)', fastest.every((n, i) => i === 0 || n <= fastest[i - 1]), JSON.stringify(fastest.slice(0, 5)))
+  await page.screenshot({ path: shot('sets-list-light') })
 
   // ================================================================ 6. TRAINERS
   hr('6. TRAINERS: 300 in a list; Vince (#222) opens to his pool as cards; module-local, not a back step')
@@ -876,10 +912,18 @@ try {
   const trainerRows = await page.$$eval('[data-testid="trainers-list"] [data-trainer-id]', (bs) => bs.length)
   check('300 trainers', trainerRows === 300, trainerRows)
   const regionsTr = await page.$$eval('[data-layout]', (els) => [...new Set(els.map((e) => e.dataset.layout))])
-  const wantTr = ['trainers-body', 'sets-views', 'trainers', 'trainers-search', 'trainer-list', 'trainer-body', 'trainer-head', 'team-cards']
+  /* Still in the list view from section 5: the pool is the table, not the cards. */
+  const wantTr = ['trainers-body', 'sets-views', 'trainers', 'trainers-search', 'trainer-list', 'trainer-body', 'trainer-head', 'sets-layout', 'sets-table']
   check('Trainers: region names are the redesign mockup’s', wantTr.every((r) => regionsTr.includes(r)), wantTr.filter((r) => !regionsTr.includes(r)).join(','))
   const firstTr = await page.$eval('[data-layout="trainer-body"]', (e) => ({ id: e.dataset.testid, name: e.querySelector('.bf-name').textContent }))
   check('the first trainer (Youngster Brady, #0) is open to start with', firstTr.id === 'trainer-sets-0' && firstTr.name === 'Brady', JSON.stringify(firstTr))
+  const poolIv = () =>
+    page.$eval('[data-layout="trainer-body"]', (el) => ({
+      iv: (el.querySelector('.bf-meta')?.textContent.match(/IVs (\d+)/) ?? [])[1] ?? null,
+      caption: el.querySelector('[data-testid="trainer-table-caption"]')?.textContent ?? '',
+    }))
+  const brady = await poolIv()
+  check('List carries to the trainer pool, final stats at the trainer’s own IVs (Brady)', brady.iv != null && brady.caption.includes(`with ${brady.iv} IVs`), JSON.stringify(brady))
   await page.fill('[data-testid="trainers-search"]', 'Vince')
   check('searching "Vince" finds one trainer', (await page.$$eval('[data-testid="trainers-list"] [data-trainer-id]', (bs) => bs.length)) === 1)
   await page.click('[data-testid="trainer-open-222"]')
@@ -890,10 +934,13 @@ try {
       cards: el.querySelectorAll('[data-tb="member-card"]').length,
     }))
   let v = await vince()
-  check('Vince draws from his 100 sets (20 Open Level only): the first 12 as cards', v.text === 'Draws from 100 sets (20 Open Level only). First 12:' && v.cards === 12, JSON.stringify(v))
-  await page.click('[data-testid="trainer-show-all"]')
+  /* The list view carries over from Sets: Vince's pool is a table at his IVs (31 when the data has none). */
+  const vinceRows = await page.$$eval('[data-testid="trainer-sets-222"] [data-testid="trainer-table"] tbody tr', (rs) => rs.length)
+  const vinceIv = await poolIv()
+  check('Vince’s pool as a table: 100 rows, at his IVs', vinceRows === 100 && (vinceIv.iv ?? '31') === (vinceIv.caption.match(/with (\d+) IVs/) ?? [])[1], JSON.stringify({ vinceRows, ...vinceIv }))
+  await flipLayout()
   v = await vince()
-  check('... "Show all 100": every one', v.cards === 100, v.cards)
+  check('Vince draws from his 100 sets (20 Open Level only): all 100 as cards, no button', v.text === 'Draws from 100 sets (20 Open Level only).' && v.cards === 100, JSON.stringify(v))
   await page.screenshot({ path: shot('trainers-light') })
   const histAfter = await page.evaluate(() => ({ n: history.length, s: JSON.stringify(history.state) }))
   check('switching view and opening a trainer push no back-stack step', JSON.stringify(histBefore) === JSON.stringify(histAfter), `${JSON.stringify(histBefore)} -> ${JSON.stringify(histAfter)}`)

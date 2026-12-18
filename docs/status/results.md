@@ -1,3 +1,21 @@
+# Results: Frontier Sets & Trainers, every set shown + Grid/List, 2026-12-18
+
+Branch `feature/frontier-sets-list`, from `main`. Owner's request; no mockup (owner: "base it on the existing pages").
+
+| Area | Change |
+|---|---|
+| Sets | Every set at once: "Show more" and the 24-card page are gone. |
+| Trainer pool | Every set at once: "First 12" and "Show all N" are gone. |
+| Grid / List | The Pokédex's Grid/List switch (`ToggleSwitch`) in the Sets controls and above each trainer pool; one choice shared by both. Grid is the cards as before. |
+| List view | `SetsTable.tsx`: Bulbapedia's set table, text only (no sprites): Set · Pokémon · Item · four Moves · Nature · Base stats (6) · EVs (6) · Stats at Lv. 50 (6). Every header but Moves sorts. |
+| Suite | `verify:frontier-reference` sections 5–6: no paging, the list view, set #0's final stats by hand, header sort, the pool table at the trainer's IVs. |
+
+## Assumptions
+
+- **No ability column**: a Gen 3 Frontier mon's ability is the personality's low bit (pokeemerald `CreateBoxMon`), and the personality is rolled for the nature, so it is random.
+- **Final stats at Level 50**: Open Level scales to the player's highest level (60+), so there is no one level to print. IVs: 31 in the Sets view (the best a set rolls; the IV depends on the trainer that draws it), the trainer's own IV in a trainer pool. The table's caption says so.
+- Open Level-only sets are marked "Open" after the set number in the list.
+- Moves are plain text (Bulbapedia's type-coloured cells would be fills, which the design system forbids).
 # Results: Pokédex BST range + Rarity drop-down; no link underlines, 2026-12-18
 
 Branch `feature/pokedex-rarity-bst-links`, from `main`. Owner's request.
