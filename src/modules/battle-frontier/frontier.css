@@ -232,6 +232,38 @@
   text-align: right;
 }
 
+/* The Sets list view (SetsTable): Bulbapedia's set table, text only. A header is
+   a sort button that reads as the header itself; a group label spans its six. */
+.bf-sets-table td {
+  white-space: nowrap;
+}
+.bf-sets-table .bf-group {
+  text-align: center;
+}
+.bf-sets-table thead th {
+  vertical-align: bottom;
+}
+/* Each six-stat group opens with room, so Base / EVs / Stats read as three blocks. */
+.bf-sets-table .bf-gstart {
+  padding-left: var(--space-6);
+}
+.bf-sort {
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.bf-sort-arrow {
+  display: inline-block;
+  min-width: var(--space-3);
+  text-align: right;
+}
+
 /* ------------------------------------------------------------ fields */
 
 .bf-field {

@@ -1,26 +1,46 @@
 import { IconSquare, IconSquareCheck } from '@tabler/icons-react'
 import { useMemo, useState, type ReactNode } from 'react'
+import { ToggleSwitch } from '../../components/ToggleSwitch'
 import type { FrontierData, FrontierSet, FrontierTrainer } from './data'
 import { TeamCards, type CardMon } from './FrontierCards'
 import { itemName, speciesName } from './names'
-import { Muted, Num } from './parts'
+import { Num } from './parts'
+import { SetsTable } from './SetsTable'
 import { StreakLookup, type StreakLookupInput } from './StreakLookup'
 
 /**
  * Sets & Trainers: the 882 sets, the 300 trainers, and the Streak lookup, as
  * three views of one screen. Switching view or opening a trainer is module-local
- * state, never a back-stack step. Sets are Team Library cards (FrontierCards), a
- * page at a time; the layout is the approved redesign mockup's
- * (frontier-redesign-sets).
+ * state, never a back-stack step. Every set is shown, no paging (owner,
+ * 2026-12-18), as Team Library cards (FrontierCards) or, in the list view, the
+ * Bulbapedia-style table (SetsTable); the layout is the approved redesign
+ * mockup's (frontier-redesign-sets).
  */
 type View = 'sets' | 'trainers' | 'lookup'
+type Layout = 'grid' | 'list'
 
-/** Cards per page of the Sets view, and the first look at a trainer's pool. */
-const SET_PAGE = 24
-const POOL_FIRST = 12
+/** The Sets view's IVs when no trainer is chosen: the best a set can roll. */
+const SETS_IV = 31
+
+/** Grid / List, the Pokédex's own switch. One choice for the Sets view and the trainer pools. */
+function LayoutSwitch({ layout, onChange }: { layout: Layout; onChange: (next: Layout) => void }) {
+  return (
+    <span data-layout="sets-layout" data-testid="sets-layout">
+      <ToggleSwitch
+        id="frontier-sets-view"
+        label="View"
+        offLabel="Grid"
+        onLabel="List"
+        checked={layout === 'list'}
+        onChange={(next) => onChange(next ? 'list' : 'grid')}
+      />
+    </span>
+  )
+}
 
 export function SetsTrainers({ data, lookup }: { data: FrontierData; lookup?: StreakLookupInput }) {
   const [view, setView] = useState<View>(lookup ? 'lookup' : 'sets')
+  const [layout, setLayout] = useState<Layout>('grid')
   const tabs: { id: View; label: string; count?: number }[] = [
     { id: 'sets', label: 'Sets', count: data.sets().length },
     { id: 'trainers', label: 'Trainers', count: data.trainers().length },
@@ -49,8 +69,9 @@ export function SetsTrainers({ data, lookup }: { data: FrontierData; lookup?: St
     </div>
   )
   /* Each view is one flat stack with the view row on top, as the mockup's sets-body. */
-  if (view === 'sets') return <SetsView data={data} tabs={tabRow} />
-  if (view === 'trainers') return <TrainersView data={data} tabs={tabRow} />
+  const switcher = <LayoutSwitch layout={layout} onChange={setLayout} />
+  if (view === 'sets') return <SetsView data={data} tabs={tabRow} layout={layout} switcher={switcher} />
+  if (view === 'trainers') return <TrainersView data={data} tabs={tabRow} layout={layout} switcher={switcher} />
   return (
     <div className="bf-stack bf-lookup-body" data-layout="lookup-body">
       {tabRow}
@@ -70,10 +91,14 @@ const setCard = (s: FrontierSet): CardMon => ({
   extra: [['Set', s.openOnly ? `#${s.index} · Open Level only` : `#${s.index}`]],
 })
 
-function SetsView({ data, tabs }: { data: FrontierData; tabs: ReactNode }) {
+interface LayoutProps {
+  layout: Layout
+  switcher: ReactNode
+}
+
+function SetsView({ data, tabs, layout, switcher }: { data: FrontierData; tabs: ReactNode } & LayoutProps) {
   const [query, setQuery] = useState('')
   const [openOnly, setOpenOnly] = useState(false)
-  const [pages, setPages] = useState(1)
   /** What a set is searchable by: its species, the classes that draw it, its held item. */
   const haystack = useMemo(() => {
     const classes = new Map<number, Set<string>>()
@@ -93,7 +118,6 @@ function SetsView({ data, tabs }: { data: FrontierData; tabs: ReactNode }) {
   }, [data])
   const q = query.trim().toLowerCase()
   const shown = data.sets().filter((s) => (!openOnly || s.openOnly) && (!q || haystack[s.index].includes(q)))
-  const page = shown.slice(0, pages * SET_PAGE)
 
   return (
     <div className="bf-stack bf-sets-view" data-layout="sets-body">
@@ -106,10 +130,7 @@ function SetsView({ data, tabs }: { data: FrontierData; tabs: ReactNode }) {
             placeholder="Search"
             data-testid="sets-search"
             value={query}
-            onChange={(e) => {
-              setQuery(e.target.value)
-              setPages(1)
-            }}
+            onChange={(e) => setQuery(e.target.value)}
           />
         </label>
         <span style={{ gridArea: 'b', alignSelf: 'end' }}>
@@ -118,10 +139,7 @@ function SetsView({ data, tabs }: { data: FrontierData; tabs: ReactNode }) {
             type="button"
             aria-pressed={openOnly}
             data-testid="sets-open-only"
-            onClick={() => {
-              setOpenOnly((v) => !v)
-              setPages(1)
-            }}
+            onClick={() => setOpenOnly((v) => !v)}
           >
             {openOnly ? (
               <IconSquareCheck size={20} stroke={1.5} aria-hidden />
@@ -131,24 +149,18 @@ function SetsView({ data, tabs }: { data: FrontierData; tabs: ReactNode }) {
             Open Level only
           </button>
         </span>
+        <span style={{ gridArea: 'c', alignSelf: 'end' }}>{switcher}</span>
       </div>
       <p className="bf-cap" data-layout="sets-count" data-testid="sets-count" style={{ gridArea: 'count' }}>
         {shown.length} sets
       </p>
       <div data-layout="sets-list" data-testid="sets-list" style={{ gridArea: 'list' }}>
-        {page.length > 0 && (
-          <TeamCards key={`${q}|${openOnly}`} team={page.map(setCard)} generation={3} testId="sets-cards" />
-        )}
-        {shown.length > page.length && (
-          <p className="bf-more">
-            <Muted>
-              Showing <Num n={page.length} /> of <Num n={shown.length} /> ·{' '}
-            </Muted>
-            <button type="button" className="bf-link bf-strong" data-testid="sets-more" onClick={() => setPages((n) => n + 1)}>
-              Show more
-            </button>
-          </p>
-        )}
+        {shown.length > 0 &&
+          (layout === 'list' ? (
+            <SetsTable sets={shown} iv={SETS_IV} testId="sets-table" />
+          ) : (
+            <TeamCards key={`${q}|${openOnly}`} team={shown.map(setCard)} generation={3} testId="sets-cards" />
+          ))}
       </div>
     </div>
   )
@@ -170,7 +182,7 @@ function trainerIvs(data: FrontierData): Map<number, number> {
   return out
 }
 
-function TrainersView({ data, tabs }: { data: FrontierData; tabs: ReactNode }) {
+function TrainersView({ data, tabs, layout, switcher }: { data: FrontierData; tabs: ReactNode } & LayoutProps) {
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState<number | null>(null)
   const ivs = useMemo(() => trainerIvs(data), [data])
@@ -213,7 +225,14 @@ function TrainersView({ data, tabs }: { data: FrontierData; tabs: ReactNode }) {
         </div>
         <div style={{ gridArea: 'main' }}>
           {current ? (
-            <TrainerPool key={current.id} t={current} data={data} iv={ivs.get(current.id)} />
+            <TrainerPool
+              key={current.id}
+              t={current}
+              data={data}
+              iv={ivs.get(current.id)}
+              layout={layout}
+              switcher={switcher}
+            />
           ) : (
             <p className="bf-notice">No trainer matches “{query}”.</p>
           )}
@@ -223,10 +242,14 @@ function TrainersView({ data, tabs }: { data: FrontierData; tabs: ReactNode }) {
   )
 }
 
-function TrainerPool({ t, data, iv }: { t: FrontierTrainer; data: FrontierData; iv: number | undefined }) {
-  const [all, setAll] = useState(false)
+function TrainerPool({
+  t,
+  data,
+  iv,
+  layout,
+  switcher,
+}: { t: FrontierTrainer; data: FrontierData; iv: number | undefined } & LayoutProps) {
   const sets = t.setIndices.map((i) => data.sets()[i])
-  const shown = all ? sets : sets.slice(0, POOL_FIRST)
   return (
     <section className="bf-stack bf-trainer-pool" data-layout="trainer-body" data-testid={`trainer-sets-${t.id}`} aria-label={t.name ?? ''}>
       <header className="bf-brain-head" data-layout="trainer-head">
@@ -243,15 +266,12 @@ function TrainerPool({ t, data, iv }: { t: FrontierTrainer; data: FrontierData; 
       </header>
       <p className="bf-muted">
         Draws from {sets.length} sets ({sets.filter((s) => s.openOnly).length} Open Level only).
-        {!all && sets.length > POOL_FIRST && ` First ${POOL_FIRST}:`}
       </p>
-      <TeamCards key={String(all)} team={shown.map(setCard)} generation={3} testId="trainer-cards" />
-      {!all && sets.length > POOL_FIRST && (
-        <p>
-          <button type="button" className="bf-link bf-strong" data-testid="trainer-show-all" onClick={() => setAll(true)}>
-            Show all {sets.length}
-          </button>
-        </p>
+      {switcher}
+      {layout === 'list' ? (
+        <SetsTable sets={sets} iv={iv ?? SETS_IV} testId="trainer-table" />
+      ) : (
+        <TeamCards team={sets.map(setCard)} generation={3} testId="trainer-cards" />
       )}
     </section>
   )
