@@ -59,7 +59,8 @@
     "build:frontier": "node scripts/frontier/build.mjs",
     "verify:frontier-data": "node scripts/verify-frontier-data.mjs",
     "verify:frontier-reference": "node scripts/verify-frontier-reference.mjs",
-    "verify:frontier-tracker": "node scripts/verify-frontier-tracker.mjs"
+    "verify:frontier-tracker": "node scripts/verify-frontier-tracker.mjs",
+    "verify:nuzlocke": "node scripts/verify-nuzlocke.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.117.2",

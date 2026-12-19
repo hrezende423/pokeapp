@@ -1,0 +1,1383 @@
+{
+  "records": [
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "dungeon",
+            "locationIds": [
+              447
+            ],
+            "name": "Abandoned Ship",
+            "order": 31,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 9",
+            "verified": true
+          }
+        }
+      },
+      "id": "abandoned-ship"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "dungeon",
+            "locationIds": [
+              490
+            ],
+            "name": "Altering Cave",
+            "order": 69,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 20",
+            "verified": true
+          }
+        }
+      },
+      "id": "altering-cave"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "dungeon",
+            "locationIds": [
+              583
+            ],
+            "name": "Ancient Tomb",
+            "order": 65,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 17",
+            "verified": true
+          }
+        }
+      },
+      "id": "ancient-tomb"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "dungeon",
+            "locationIds": [
+              489
+            ],
+            "name": "Artisan Cave",
+            "order": 78,
+            "source": "Placed post-game by owner review; not in the Bulbapedia walkthrough part list",
+            "verified": false
+          }
+        }
+      },
+      "id": "artisan-cave"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "island",
+            "locationIds": [
+              810
+            ],
+            "name": "Birth Island",
+            "order": 76,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 22",
+            "verified": true
+          }
+        }
+      },
+      "id": "birth-island"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "dungeon",
+            "locationIds": [
+              443
+            ],
+            "name": "Cave of Origin",
+            "order": 55,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 16",
+            "verified": true
+          }
+        }
+      },
+      "id": "cave-of-origin"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "dungeon",
+            "locationIds": [
+              582
+            ],
+            "name": "Desert Ruins",
+            "order": 63,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 17",
+            "verified": true
+          }
+        }
+      },
+      "id": "desert-ruins"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "dungeon",
+            "locationIds": [
+              488
+            ],
+            "name": "Desert Underpass",
+            "order": 70,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 20",
+            "verified": true
+          }
+        }
+      },
+      "id": "desert-underpass"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "town",
+            "locationIds": [
+              484
+            ],
+            "name": "Dewford Town",
+            "order": 13,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 3",
+            "verified": true
+          }
+        }
+      },
+      "id": "dewford-town"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "town",
+            "locationIds": [
+              434
+            ],
+            "name": "Ever Grande City",
+            "order": 67,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 18",
+            "verified": true
+          }
+        }
+      },
+      "id": "ever-grande-city"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "island",
+            "locationIds": [
+              812
+            ],
+            "name": "Faraway Island",
+            "order": 74,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 22",
+            "verified": true
+          }
+        }
+      },
+      "id": "faraway-island"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "dungeon",
+            "locationIds": [
+              440
+            ],
+            "name": "Fiery Path",
+            "order": 23,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 6",
+            "verified": true
+          }
+        }
+      },
+      "id": "fiery-path"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "town",
+            "locationIds": [
+              574
+            ],
+            "name": "Fortree City",
+            "order": 35,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 10",
+            "verified": true
+          }
+        }
+      },
+      "id": "fortree-city"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "dungeon",
+            "locationIds": [
+              437
+            ],
+            "name": "Granite Cave",
+            "order": 14,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 3",
+            "verified": true
+          }
+        }
+      },
+      "id": "granite-cave"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "special",
+            "locationIds": [
+              813
+            ],
+            "name": "Hoenn Battle Frontier",
+            "order": 73,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 21",
+            "verified": true
+          }
+        }
+      },
+      "id": "hoenn-battle-frontier"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "hiddenReason": "Pokémon Colosseum bonus disc (Japan) only; not obtainable in a normal run",
+            "kind": "dungeon",
+            "locationIds": [
+              1089
+            ],
+            "name": "hoenn-pokecenter",
+            "order": 80,
+            "source": "Encounter dump method colosseum-bonus-disc-jpn",
+            "verified": true
+          }
+        }
+      },
+      "id": "hoenn-pokecenter"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "dungeon",
+            "locationIds": [
+              581
+            ],
+            "name": "Island Cave",
+            "order": 64,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 17",
+            "verified": true
+          }
+        }
+      },
+      "id": "island-cave"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "dungeon",
+            "locationIds": [
+              439
+            ],
+            "name": "Jagged Pass",
+            "order": 28,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 7",
+            "verified": true
+          }
+        }
+      },
+      "id": "jagged-pass"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "town",
+            "locationIds": [
+              569
+            ],
+            "name": "Lavaridge Town",
+            "order": 29,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 7",
+            "verified": true
+          }
+        }
+      },
+      "id": "lavaridge-town"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "town",
+            "locationIds": [
+              431
+            ],
+            "name": "Lilycove City",
+            "order": 44,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 13",
+            "verified": true
+          }
+        }
+      },
+      "id": "lilycove-city"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "town",
+            "locationIds": [
+              567
+            ],
+            "name": "Littleroot Town",
+            "order": 1,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 1",
+            "verified": true
+          }
+        }
+      },
+      "id": "littleroot-town"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "dungeon",
+            "locationIds": [
+              486
+            ],
+            "name": "Magma Hideout",
+            "order": 42,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 12",
+            "verified": true
+          }
+        }
+      },
+      "id": "magma-hideout"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "dungeon",
+            "locationIds": [
+              804
+            ],
+            "name": "Marine Cave",
+            "order": 72,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 20",
+            "verified": true
+          }
+        }
+      },
+      "id": "marine-cave"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "dungeon",
+            "locationIds": [
+              435
+            ],
+            "name": "Meteor Falls",
+            "order": 26,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 7",
+            "verified": true
+          }
+        }
+      },
+      "id": "meteor-falls"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "dungeon",
+            "locationIds": [
+              1094
+            ],
+            "name": "Mirage Island",
+            "order": 81,
+            "source": "Not in the walkthrough list; placed last",
+            "verified": false
+          }
+        }
+      },
+      "id": "mirage-island"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "dungeon",
+            "locationIds": [
+              487
+            ],
+            "name": "Mirage Tower",
+            "order": 30,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 8",
+            "verified": true
+          }
+        }
+      },
+      "id": "mirage-tower"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "town",
+            "locationIds": [
+              432
+            ],
+            "name": "Mossdeep City",
+            "order": 47,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 14",
+            "verified": true
+          }
+        }
+      },
+      "id": "mossdeep-city"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "dungeon",
+            "locationIds": [
+              441
+            ],
+            "name": "Mt. Pyre",
+            "order": 40,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 12",
+            "verified": true
+          }
+        }
+      },
+      "id": "mt-pyre"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "island",
+            "locationIds": [
+              811
+            ],
+            "name": "Navel Rock",
+            "order": 77,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 22",
+            "verified": true
+          }
+        }
+      },
+      "id": "navel-rock"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "dungeon",
+            "locationIds": [
+              446
+            ],
+            "name": "New Mauville",
+            "order": 32,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 9",
+            "verified": true
+          }
+        }
+      },
+      "id": "new-mauville"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "town",
+            "locationIds": [
+              485
+            ],
+            "name": "Pacifidlog Town",
+            "order": 59,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 16",
+            "verified": true
+          }
+        }
+      },
+      "id": "pacifidlog-town"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "town",
+            "locationIds": [
+              429
+            ],
+            "name": "Petalburg City",
+            "order": 5,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 1",
+            "verified": true
+          }
+        }
+      },
+      "id": "petalburg-city"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "dungeon",
+            "locationIds": [
+              438
+            ],
+            "name": "Petalburg Woods",
+            "order": 7,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 2",
+            "verified": true
+          }
+        }
+      },
+      "id": "petalburg-woods"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "special",
+            "locationIds": [
+              801
+            ],
+            "name": "Roaming Hoenn",
+            "order": 79,
+            "source": "Roamers; no fixed area. Placed last",
+            "verified": false
+          }
+        }
+      },
+      "id": "roaming-hoenn"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "route",
+            "locationIds": [
+              449
+            ],
+            "name": "Route 101",
+            "order": 2,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 1",
+            "verified": true
+          }
+        }
+      },
+      "id": "route-101"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "route",
+            "locationIds": [
+              450
+            ],
+            "name": "Route 102",
+            "order": 4,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 1",
+            "verified": true
+          }
+        }
+      },
+      "id": "route-102"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "route",
+            "locationIds": [
+              451
+            ],
+            "name": "Route 103",
+            "order": 3,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 1",
+            "verified": true
+          }
+        }
+      },
+      "id": "route-103"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "route",
+            "locationIds": [
+              452
+            ],
+            "name": "Route 104",
+            "order": 6,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 2",
+            "verified": true
+          }
+        }
+      },
+      "id": "route-104"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "route",
+            "locationIds": [
+              453
+            ],
+            "name": "Route 105",
+            "order": 11,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 3",
+            "verified": true
+          }
+        }
+      },
+      "id": "route-105"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "route",
+            "locationIds": [
+              454
+            ],
+            "name": "Route 106",
+            "order": 12,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 3",
+            "verified": true
+          }
+        }
+      },
+      "id": "route-106"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "route",
+            "locationIds": [
+              455
+            ],
+            "name": "Route 107",
+            "order": 15,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 3",
+            "verified": true
+          }
+        }
+      },
+      "id": "route-107"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "route",
+            "locationIds": [
+              456
+            ],
+            "name": "Route 108",
+            "order": 16,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 3",
+            "verified": true
+          }
+        }
+      },
+      "id": "route-108"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "route",
+            "locationIds": [
+              457
+            ],
+            "name": "Route 109",
+            "order": 17,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 3",
+            "verified": true
+          }
+        }
+      },
+      "id": "route-109"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "route",
+            "locationIds": [
+              458
+            ],
+            "name": "Route 110",
+            "order": 19,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 4",
+            "verified": true
+          }
+        }
+      },
+      "id": "route-110"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "route",
+            "locationIds": [
+              459
+            ],
+            "name": "Route 111",
+            "order": 21,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 6",
+            "verified": true
+          }
+        }
+      },
+      "id": "route-111"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "route",
+            "locationIds": [
+              460
+            ],
+            "name": "Route 112",
+            "order": 22,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 6",
+            "verified": true
+          }
+        }
+      },
+      "id": "route-112"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "route",
+            "locationIds": [
+              461
+            ],
+            "name": "Route 113",
+            "order": 24,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 6",
+            "verified": true
+          }
+        }
+      },
+      "id": "route-113"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "route",
+            "locationIds": [
+              462
+            ],
+            "name": "Route 114",
+            "order": 25,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 6",
+            "verified": true
+          }
+        }
+      },
+      "id": "route-114"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "route",
+            "locationIds": [
+              463
+            ],
+            "name": "Route 115",
+            "order": 27,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 7",
+            "verified": true
+          }
+        }
+      },
+      "id": "route-115"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "route",
+            "locationIds": [
+              464
+            ],
+            "name": "Route 116",
+            "order": 9,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 2",
+            "verified": true
+          }
+        }
+      },
+      "id": "route-116"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "route",
+            "locationIds": [
+              465
+            ],
+            "name": "Route 117",
+            "order": 20,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 5",
+            "verified": true
+          }
+        }
+      },
+      "id": "route-117"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "route",
+            "locationIds": [
+              466
+            ],
+            "name": "Route 118",
+            "order": 33,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 9",
+            "verified": true
+          }
+        }
+      },
+      "id": "route-118"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "route",
+            "locationIds": [
+              467
+            ],
+            "name": "Route 119",
+            "order": 34,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 10",
+            "verified": true
+          }
+        }
+      },
+      "id": "route-119"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "route",
+            "locationIds": [
+              468
+            ],
+            "name": "Route 120",
+            "order": 36,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 10",
+            "verified": true
+          }
+        }
+      },
+      "id": "route-120"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "route",
+            "locationIds": [
+              469
+            ],
+            "name": "Route 121",
+            "order": 37,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 11",
+            "verified": true
+          }
+        }
+      },
+      "id": "route-121"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "route",
+            "locationIds": [
+              470
+            ],
+            "name": "Route 122",
+            "order": 39,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 11",
+            "verified": true
+          }
+        }
+      },
+      "id": "route-122"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "route",
+            "locationIds": [
+              471
+            ],
+            "name": "Route 123",
+            "order": 41,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 12",
+            "verified": true
+          }
+        }
+      },
+      "id": "route-123"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "route",
+            "locationIds": [
+              472
+            ],
+            "name": "Route 124",
+            "order": 46,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 14",
+            "verified": true
+          }
+        }
+      },
+      "id": "route-124"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "route",
+            "locationIds": [
+              473
+            ],
+            "name": "Route 125",
+            "order": 48,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 14",
+            "verified": true
+          }
+        }
+      },
+      "id": "route-125"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "route",
+            "locationIds": [
+              474
+            ],
+            "name": "Route 126",
+            "order": 53,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 16",
+            "verified": true
+          }
+        }
+      },
+      "id": "route-126"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "route",
+            "locationIds": [
+              475
+            ],
+            "name": "Route 127",
+            "order": 50,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 15",
+            "verified": true
+          }
+        }
+      },
+      "id": "route-127"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "route",
+            "locationIds": [
+              476
+            ],
+            "name": "Route 128",
+            "order": 51,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 15",
+            "verified": true
+          }
+        }
+      },
+      "id": "route-128"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "route",
+            "locationIds": [
+              477
+            ],
+            "name": "Route 129",
+            "order": 56,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 16",
+            "verified": true
+          }
+        }
+      },
+      "id": "route-129"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "route",
+            "locationIds": [
+              478
+            ],
+            "name": "Route 130",
+            "order": 57,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 16",
+            "verified": true
+          }
+        }
+      },
+      "id": "route-130"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "route",
+            "locationIds": [
+              479
+            ],
+            "name": "Route 131",
+            "order": 58,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 16",
+            "verified": true
+          }
+        }
+      },
+      "id": "route-131"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "route",
+            "locationIds": [
+              480
+            ],
+            "name": "Route 132",
+            "order": 60,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 17",
+            "verified": true
+          }
+        }
+      },
+      "id": "route-132"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "route",
+            "locationIds": [
+              481
+            ],
+            "name": "Route 133",
+            "order": 61,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 17",
+            "verified": true
+          }
+        }
+      },
+      "id": "route-133"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "route",
+            "locationIds": [
+              482
+            ],
+            "name": "Route 134",
+            "order": 62,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 17",
+            "verified": true
+          }
+        }
+      },
+      "id": "route-134"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "town",
+            "locationIds": [
+              573
+            ],
+            "name": "Rustboro City",
+            "order": 8,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 2",
+            "verified": true
+          }
+        }
+      },
+      "id": "rustboro-city"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "dungeon",
+            "locationIds": [
+              436
+            ],
+            "name": "Rusturf Tunnel",
+            "order": 10,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 2",
+            "verified": true
+          }
+        }
+      },
+      "id": "rusturf-tunnel"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "special",
+            "locationIds": [
+              483
+            ],
+            "name": "Safari Zone",
+            "order": 38,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 11",
+            "verified": true
+          }
+        }
+      },
+      "id": "safari-zone"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "dungeon",
+            "locationIds": [
+              442
+            ],
+            "name": "Seafloor Cavern",
+            "order": 52,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 15",
+            "verified": true
+          }
+        }
+      },
+      "id": "seafloor-cavern"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "dungeon",
+            "locationIds": [
+              445
+            ],
+            "name": "Shoal Cave",
+            "order": 49,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 15",
+            "verified": true
+          }
+        }
+      },
+      "id": "shoal-cave"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "dungeon",
+            "locationIds": [
+              448
+            ],
+            "name": "Sky Pillar",
+            "order": 66,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 17",
+            "verified": true
+          }
+        }
+      },
+      "id": "sky-pillar"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "town",
+            "locationIds": [
+              430
+            ],
+            "name": "Slateport City",
+            "order": 18,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 4",
+            "verified": true
+          }
+        }
+      },
+      "id": "slateport-city"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "town",
+            "locationIds": [
+              433
+            ],
+            "name": "Sootopolis City",
+            "order": 54,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 16",
+            "verified": true
+          }
+        }
+      },
+      "id": "sootopolis-city"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "island",
+            "locationIds": [
+              578
+            ],
+            "name": "Southern Island",
+            "order": 75,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 22",
+            "verified": true
+          }
+        }
+      },
+      "id": "southern-island"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "dungeon",
+            "locationIds": [
+              692
+            ],
+            "name": "Team Aqua Hideout",
+            "order": 45,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 13",
+            "verified": true
+          }
+        }
+      },
+      "id": "team-aqua-hideout"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "dungeon",
+            "locationIds": [
+              694
+            ],
+            "name": "Team Magma Hideout",
+            "order": 43,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 12",
+            "verified": true
+          }
+        }
+      },
+      "id": "team-magma-hideout"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "dungeon",
+            "locationIds": [
+              803
+            ],
+            "name": "Terra Cave",
+            "order": 71,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 20",
+            "verified": true
+          }
+        }
+      },
+      "id": "terra-cave"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "dungeon",
+            "locationIds": [
+              444
+            ],
+            "name": "Victory Road",
+            "order": 68,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 18",
+            "verified": true
+          }
+        }
+      },
+      "id": "victory-road"
+    }
+  ],
+  "type": "nuzlocke-areas"
+}

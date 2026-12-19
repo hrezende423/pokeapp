@@ -1,0 +1,144 @@
+/**
+ * verify:nuzlocke -- the Nuzlocke tracker (src/modules/nuzlocke/), browser-free part.
+ * Pure core over the REAL encounter dump and curated files, plus the committed
+ * fixture run (docs/fixtures/nuzlocke-run.json). The brief's numbers are literals.
+ *
+ *   npm run verify:nuzlocke
+ */
+import { readFileSync } from 'node:fs'
+import { importTs } from './lib/tsModule.mjs'
+
+const failures = []
+let checks = 0
+const hr = (t) => console.log(`\n${'='.repeat(78)}\n${t}\n${'='.repeat(78)}`)
+function check(label, ok, detail = '') {
+  checks++
+  console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${label}${detail ? `  ${detail}` : ''}`)
+  if (!ok) failures.push(label)
+}
+const json = (p) => JSON.parse(readFileSync(p, 'utf8'))
+
+const areasMod = await importTs('src/modules/nuzlocke/areas.ts')
+const unlocksMod = await importTs('src/modules/nuzlocke/unlocks.ts')
+const modelMod = await importTs('src/modules/nuzlocke/model.ts')
+const dupesMod = await importTs('src/modules/nuzlocke/dupes.ts')
+const covMod = await importTs('src/modules/nuzlocke/coverage.ts')
+const repelMod = await importTs('src/modules/nuzlocke/repel.ts')
+const rulesMod = await importTs('src/modules/nuzlocke/rules.ts')
+
+const rows = json('public/data/encounters/emerald.json')
+const areaRecs = json('public/data/curated/nuzlocke-areas.json').records
+const unlockRecs = json('public/data/curated/nuzlocke-unlocks.json').records
+const species = json('public/data/species.json')
+const allAreas = areasMod.curatedFor(areaRecs, 3, 'emerald')
+const areas = areasMod.orderedAreas(allAreas)
+const defs = areasMod.curatedFor(unlockRecs, 3, 'emerald')
+const byArea = areasMod.groupRowsByArea(rows, areas)
+const fixture = json('docs/fixtures/nuzlocke-run.json')
+const A = (id) => areas.find((a) => a.id === id)
+
+// A line is every species sharing the chain id (the app uses chainForGeneration; Gen 3 has no leak to test here).
+const lineOf = (id) => Object.values(species).filter((s) => s.evolution_chain_id === species[id].evolution_chain_id).map((s) => s.id ?? Number(Object.keys(species).find((k) => species[k] === s)))
+
+hr('1. ROUTE 104 WALK EQUALS THE BRIEF')
+{
+  const walk = (byArea.get('route-104') ?? []).filter((r) => r.method === 'walk')
+  const pct = (id) => areasMod.chanceOf(walk, id)
+  const lv = (id) => areasMod.levelRange(walk, id).join('-')
+  const got = { Poochyena: [pct(261), lv(261)], Marill: [pct(183), lv(183)], Wurmple: [pct(265), lv(265)], Taillow: [pct(276), lv(276)], Wingull: [pct(278), lv(278)] }
+  const want = { Poochyena: [40, '4-5'], Marill: [20, '4-5'], Wurmple: [20, '4-4'], Taillow: [10, '4-5'], Wingull: [10, '3-5'] }
+  check('Poochyena 4-5 40%, Marill 4-5 20%, Wurmple 4 20%, Taillow 4-5 10%, Wingull 3-5 10%', JSON.stringify(got) === JSON.stringify(want), JSON.stringify(got))
+  check('walk has exactly 5 species', new Set(walk.map((r) => r.species_id)).size === 5)
+}
+
+hr('2. UNLOCKS GATE METHODS, TICKING FLIPS EVERY AREA')
+{
+  const base = modelMod.newRun('t', 'emerald')
+  const oldRodAreas = areas.filter((a) => areasMod.areaMethods(base, a.id, byArea.get(a.id), defs).some((m) => m.method === 'old-rod'))
+  const lockedAll = oldRodAreas.every((a) => areasMod.areaMethods(base, a.id, byArea.get(a.id), defs).find((m) => m.method === 'old-rod').locked === 'old-rod')
+  check('old-rod appears in 44 areas, all locked', oldRodAreas.length === 44 && lockedAll, `${oldRodAreas.length}`)
+  const ticked = modelMod.withUnlock(base, 'old-rod', true)
+  const openAll = oldRodAreas.every((a) => areasMod.areaMethods(ticked, a.id, byArea.get(a.id), defs).find((m) => m.method === 'old-rod').locked === null)
+  check('ticking old-rod opens it in all 44 areas', openAll)
+  check('walk and source methods are never locked', areasMod.areaMethods(base, 'route-104', byArea.get('route-104'), defs).find((m) => m.method === 'walk').locked === null)
+  const counts = unlocksMod.unlockCounts(defs, byArea)
+  check('Old Rod: 3 species in 44 areas', JSON.stringify(counts.get('old-rod')) === '{"species":3,"areas":44}', JSON.stringify(counts.get('old-rod')))
+  check('Surf: 16 species in 44 areas', JSON.stringify(counts.get('surf')) === '{"species":16,"areas":44}', JSON.stringify(counts.get('surf')))
+}
+
+hr('3. FIXTURE RUN: STATES AND BOARD SECTIONS')
+{
+  const run = fixture
+  check('route-101 first encounter is the Zigzagoon (the starter gift is exempt)', areasMod.areaState(run, 'route-101') === 'caught' && areasMod.areaHasExtra(run, 'route-101'))
+  check('route-102 caught, route-103 fled, route-105 open', areasMod.areaState(run, 'route-102') === 'caught' && areasMod.areaState(run, 'route-103') === 'fled' && areasMod.areaState(run, 'route-105') === 'open')
+  const sec = areasMod.boardSections(run, areas, byArea, defs)
+  check('route-104 (caught on walk) is done, not open', sec.done.includes('route-104') && !sec.open.includes('route-104'))
+  check('route-105 (water only) waits on an unlock', sec.waiting.includes('route-105'))
+  check('route-106 (water only) waits, route-110 (walk) is open', sec.waiting.includes('route-106') && sec.open.includes('route-110'))
+  const total = sec.open.length + sec.waiting.length + sec.done.length + sec.noWild.length
+  check('sections partition every visible area', total === areas.length, `${total}/${areas.length}`)
+  check('board counts (literal)', JSON.stringify([sec.open.length, sec.waiting.length, sec.done.length, sec.noWild.length]) === JSON.stringify([34, 26, 4, 16]), JSON.stringify([sec.open.length, sec.waiting.length, sec.done.length, sec.noWild.length]))
+  const withClause = { ...run, rules: { ...run.rules, encounterMethodClause: true } }
+  const m104 = areasMod.areaMethods(withClause, 'route-104', byArea.get('route-104'), defs)
+  check('method clause: walk used, old-rod unused', m104.find((m) => m.method === 'walk').used && !m104.find((m) => m.method === 'old-rod').used)
+}
+
+hr('4. DUPES CLAUSE')
+{
+  const wurmple = 265
+  const block = dupesMod.dupeBlock(fixture, wurmple, lineOf)
+  check('Wurmple blocked by the Silcoon catch (route-102)', block?.speciesId === 266 && block.area === 'route-102')
+  check('rule off: not blocked', dupesMod.dupeBlock({ ...fixture, rules: { ...fixture.rules, dupesClause: false } }, wurmple, lineOf) === null)
+  check('a dead line member still blocks', dupesMod.isDead(fixture, block) && dupesMod.dupeBlock(fixture, wurmple, lineOf) !== null)
+  const st = covMod.speciesStatus(fixture, wurmple, areas, byArea, defs, lineOf)
+  check('Wurmple status is blocked', st.kind === 'blocked' && st.by === 266, JSON.stringify(st))
+  check('Taillow caught, Silcoon dead', covMod.speciesStatus(fixture, 276, areas, byArea, defs, lineOf).kind === 'caught' && covMod.speciesStatus(fixture, 266, areas, byArea, defs, lineOf).kind === 'dead')
+  const surfOnly = covMod.speciesStatus(fixture, 279, areas, byArea, defs, lineOf)
+  check('Pelipper only behind Surf: locked', surfOnly.kind === 'locked' && surfOnly.unlock === 'surf', JSON.stringify(surfOnly))
+  const poochy = covMod.speciesStatus(fixture, 261, areas, byArea, defs, lineOf)
+  check('Poochyena still available somewhere', poochy.kind === 'available' && poochy.where.length > 0)
+}
+
+hr('5. REPEL')
+{
+  const surf119 = (byArea.get('route-119') ?? []).filter((r) => r.method === 'surf')
+  const r31 = repelMod.repel(surf119, 31)
+  check('Route 119 surf, lead 31: Tentacool only', JSON.stringify(r31.appears) === '[72]', JSON.stringify(r31))
+  check('lead 25: all three', repelMod.repel(surf119, 25).appears.length === 3)
+  const iso = repelMod.isolate(surf119, 279)
+  check('target Pelipper: overlap with Tentacool', 'cannot' in iso && iso.cannot.includes(72), JSON.stringify(iso))
+  check('target Tentacool: lead 31', repelMod.isolate(surf119, 72).lead === 31, JSON.stringify(repelMod.isolate(surf119, 72)))
+}
+
+hr('6. CURATED FILES')
+{
+  const locs = new Set(rows.map((r) => r.location_id))
+  const cover = new Map()
+  for (const a of allAreas) for (const id of a.locationIds) cover.set(id, (cover.get(id) ?? 0) + 1)
+  check('every dump location covered exactly once', [...locs].every((l) => cover.get(l) === 1) && [...cover.keys()].every((l) => locs.has(l)))
+  check('orders unique', new Set(allAreas.map((a) => a.order)).size === allAreas.length)
+  check('every area has a source', allAreas.every((a) => a.source.length > 0))
+  const methods = new Set(rows.map((r) => r.method))
+  const unmapped = [...methods].filter((m) => m !== 'walk' && !unlocksMod.SOURCE_METHODS.has(m) && !unlocksMod.unlockFor(m, defs))
+  check('every method is walk, a source kind or unlocked by an entry', JSON.stringify(unmapped.sort()) === '["feebas-tile-fishing"]', unmapped.join(','))
+  check('every unlock has a source', defs.every((d) => d.source.length > 0))
+}
+
+hr('7. DOCUMENT')
+{
+  const doc = { schemaVersion: 1, activeId: fixture.id, runs: [fixture] }
+  const norm = modelMod.normaliseNuzlocke(JSON.parse(JSON.stringify(doc)))
+  check('normalise keeps the fixture run intact', JSON.stringify(norm.runs[0].events) === JSON.stringify(fixture.events) && norm.activeId === fixture.id)
+  check('junk reads as empty', modelMod.normaliseNuzlocke('x').runs.length === 0 && modelMod.isNuzlockeEmpty(modelMod.normaliseNuzlocke(null)))
+  const merged = modelMod.mergeNuzlocke(norm, { ...norm, runs: [fixture, { ...fixture, id: 'run-two' }] })
+  check('merge appends only new runs', merged.runs.length === 2)
+  const r2 = modelMod.withEvent(fixture, { id: 'x', at: 'now', type: 'badge', n: 1 })
+  check('append-only: original untouched', fixture.events.length === 6 && r2.events.length === 7)
+  check('partial rules read as a full set', Object.keys(rulesMod.normaliseRules({ dupesClause: false })).length === 8 && rulesMod.normaliseRules({ dupesClause: false }).dupesClause === false)
+}
+
+console.log(`\n${checks - failures.length}/${checks} checks passed`)
+if (failures.length) {
+  console.log(`FAILED: ${failures.join('; ')}`)
+  process.exit(1)
+}

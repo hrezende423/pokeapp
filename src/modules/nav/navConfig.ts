@@ -1,4 +1,5 @@
 import { findFrontierPage, type FrontierPageId } from '../battle-frontier/pages'
+import { findNuzlockePage, type NuzlockePageId } from '../nuzlocke/pages'
 import { findCalculatorsPage, type CalculatorsPageId } from '../calculators/pages'
 import { findCollectionPage, type CollectionPageId } from '../collection/pages'
 import { StubPage } from '../stubs/StubPage'
@@ -45,6 +46,7 @@ export type PageId =
   | ToolsPageId
   | CollectionPageId
   | FrontierPageId
+  | NuzlockePageId
   | StubPageId
 
 export interface NavEntry {
@@ -131,6 +133,18 @@ export const NAV_TABS: readonly NavTab[] = [
     ],
   },
   {
+    id: 'nuzlocke',
+    label: 'Nuzlocke',
+    /* Clicking the word opens the run's home. A playthrough's game is its own scope
+       (the fifth sanctioned exception to the global selector, root CLAUDE.md). */
+    destination: 'nuzlocke-run',
+    entries: [
+      { id: 'nuzlocke-run', label: 'Run' },
+      { id: 'nuzlocke-areas', label: 'Areas' },
+      { id: 'nuzlocke-species', label: 'Species' },
+    ],
+  },
+  {
     id: 'tools',
     label: 'Tools',
     /* Clicking the word opens the Tools index (owner, 2026-10-15): every tool,
@@ -197,6 +211,8 @@ export function findPage(id: PageId): ResolvedPage {
   if (col) return { id: col.id, label: col.label, Component: col.Component }
   const bf = findFrontierPage(id)
   if (bf) return { id: bf.id, label: bf.label, Component: bf.Component }
+  const nz = findNuzlockePage(id)
+  if (nz) return { id: nz.id, label: nz.label, Component: nz.Component }
   const tool = findToolsPage(id)
   if (tool) return { id: tool.id, label: tool.label, Component: tool.Component }
   const stub = findStub(id)

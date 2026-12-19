@@ -1,0 +1,83 @@
+/*
+  The Nuzlocke tracker's styles. Tokens only; no box-shadow, no badge, status is
+  text. Ported from the approved-for-review mockup (public/mockups/nuzlocke.html).
+  `--accent` is used for the selected tab ONLY (one per screen).
+  App.css's bare `.panel h2` / `.panel section` outrank component classes (MODULE-PATTERNS §10).
+*/
+.panel .nz :is(h1, h2, h3, section) {
+  margin: 0;
+  padding-top: 0;
+  border-top: 0;
+  font-family: inherit;
+  font-weight: var(--font-weight-regular);
+  text-transform: none;
+  color: inherit;
+}
+.nz p, .nz dl { margin: 0; }
+.nz {
+  font-family: var(--font-family-sans);
+  font-size: var(--font-style-body-size);
+  line-height: var(--font-style-body-line-height);
+  color: var(--color-text-default);
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.nz *, .nz *::before, .nz *::after { box-sizing: border-box; }
+.nz-scroll-area { container: nuzlocke / inline-size; }
+/* Bottom padding: the shell's nav can sit over the last row at phone width. */
+.nz-page { max-width: 720px; margin: 0 auto; min-width: 0; padding-bottom: calc(var(--space-8) * 3); }
+.nz button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; text-align: inherit; }
+.nz button:disabled { cursor: default; }
+.nz .ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.nz .cap { font-size: 9px; line-height: 13px; letter-spacing: var(--font-tracking-caps); text-transform: uppercase; color: var(--color-text-muted); }
+.nz .muted { color: var(--color-text-muted); }
+.nz .small { font-size: 12px; line-height: 16px; }
+.nz .mono { font-family: var(--font-family-mono); }
+.nz-top { display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: var(--space-3); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--color-border-hairline); min-height: 56px; }
+.nz-top h2 { font-size: 18px; line-height: 24px; letter-spacing: var(--font-tracking-heading); }
+.nz-top .sub { grid-column: 2; color: var(--color-text-muted); font-size: 12px; line-height: 16px; }
+.nz-top .back { grid-row: 1 / span 2; display: grid; place-items: center; width: 32px; height: 32px; }
+.nz-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-3); align-items: center; padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--color-border-hairline); width: 100%; }
+.nz-row .l { min-width: 0; }
+.nz-row .r { text-align: right; }
+.nz-row.tap { grid-template-columns: minmax(0, 1fr) auto 20px; }
+.nz-row.lockrow { color: var(--color-text-muted); }
+.nz-sec { padding: var(--space-4) var(--space-4) var(--space-2); display: grid; grid-template-columns: 1fr auto; }
+.nz-tabs { display: flex; border-bottom: 1px solid var(--color-border-hairline); overflow: auto; }
+.nz-tabs button { padding: var(--space-3); color: var(--color-text-muted); white-space: nowrap; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.nz-tabs button.sel { color: var(--color-accent-default); border-bottom-color: var(--color-accent-default); }
+.nz-field { margin: var(--space-3) var(--space-4); display: grid; grid-template-columns: 1fr; border-bottom: 1px solid var(--color-border-strong); padding-bottom: var(--space-2); }
+.nz-field input { background: none; border: 0; outline: 0; font: inherit; color: var(--color-text-default); width: 100%; padding: var(--space-1) 0; }
+.nz-field input::placeholder { color: var(--color-text-muted); }
+.st-dead { color: var(--color-status-down); }
+.st-open { color: var(--color-text-muted); }
+.st-block { color: var(--color-feedback-warning-fg); }
+.nz .lock { color: var(--color-text-muted); display: inline-flex; align-items: center; column-gap: var(--space-1); }
+.nz .lock .ic { width: 14px; height: 14px; }
+.nz-note { margin: var(--space-3) var(--space-4); padding: var(--space-3); border: 1px solid var(--color-feedback-warning-border); background: var(--color-feedback-warning-bg); color: var(--color-feedback-warning-fg); border-radius: var(--radius-md); font-size: 12px; line-height: 18px; }
+.nz-note.info { border-color: var(--color-feedback-info-border); background: var(--color-feedback-info-bg); color: var(--color-feedback-info-fg); }
+.nz-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; column-gap: var(--space-2); padding: var(--space-3) var(--space-4); }
+.nz-seg button { border: 1px solid var(--color-border-hairline); border-radius: var(--radius-md); padding: var(--space-3) var(--space-2); color: var(--color-text-muted); text-align: center; }
+.nz-seg button.on { border-color: var(--color-border-focus); color: var(--color-text-default); }
+.nz-stats { display: grid; grid-template-columns: repeat(3, 1fr); padding: var(--space-4); border-bottom: 1px solid var(--color-border-hairline); }
+.nz-stats .v { font-family: var(--font-family-mono); font-size: 24px; line-height: 32px; }
+.nz-step { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); text-align: center; }
+.nz-step button { height: 44px; display: grid; place-items: center; text-align: center; }
+.nz-step .v { font-family: var(--font-family-mono); font-size: 24px; line-height: 32px; }
+.nz-chk { width: 20px; height: 20px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); display: grid; place-items: center; }
+.nz-chk .ic { width: 14px; height: 14px; }
+.nz-chk.off .ic { display: none; }
+.nz-grp { display: grid; grid-template-columns: 1fr auto; align-items: center; padding: var(--space-3) var(--space-4); background: var(--color-bg-subtle); border-bottom: 1px solid var(--color-border-hairline); }
+.nz-sheet-wrap { position: fixed; inset: 0; z-index: 100; display: grid; align-items: end; background: color-mix(in srgb, var(--color-bg-canvas) 60%, transparent); }
+.nz-sheet { width: 100%; max-width: 720px; margin: 0 auto; border-top: 1px solid var(--color-border-strong); border-radius: var(--radius-xl) var(--radius-xl) 0 0; background: var(--color-bg-surface); padding: var(--space-4); display: grid; row-gap: var(--space-4); }
+.nz-sheet .grab { width: 40px; height: 4px; border-radius: var(--radius-full); background: var(--color-border-hairline); justify-self: center; }
+.nz-cta { border: 1px solid var(--color-border-focus); border-radius: var(--radius-md); padding: var(--space-3); text-align: center !important; color: var(--color-text-default); }
+.nz-cta:disabled { color: var(--color-text-muted); border-color: var(--color-border-hairline); }
+.nz-box { margin: var(--space-3) var(--space-4); border: 1px solid var(--color-border-hairline); border-radius: var(--radius-lg); padding: var(--space-4); display: grid; row-gap: var(--space-3); }
+.nz-empty { padding: var(--space-8) var(--space-4); display: grid; row-gap: var(--space-4); justify-items: start; }
+.nz-pad { padding: var(--space-4); }
+@media (min-width: 900px) {
+  .nz-page.wide { max-width: 1040px; }
+}
