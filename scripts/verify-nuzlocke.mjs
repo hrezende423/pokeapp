@@ -35,7 +35,6 @@ const areas = areasMod.orderedAreas(allAreas)
 const defs = areasMod.curatedFor(unlockRecs, 3, 'emerald')
 const byArea = areasMod.groupRowsByArea(rows, areas)
 const fixture = json('docs/fixtures/nuzlocke-run.json')
-const A = (id) => areas.find((a) => a.id === id)
 
 // A line is every species sharing the chain id (the app uses chainForGeneration; Gen 3 has no leak to test here).
 const lineOf = (id) => Object.values(species).filter((s) => s.evolution_chain_id === species[id].evolution_chain_id).map((s) => s.id ?? Number(Object.keys(species).find((k) => species[k] === s)))
