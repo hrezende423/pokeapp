@@ -361,7 +361,7 @@ export function TeamMatchup({
       <p className="tb-matchup-title">Team coverage · {members.length} members</p>
       {rows.length === 0 ? (
         <span className="tb-matchup-empty">
-          Nothing on this team is weak to anything, and nothing is immune to anything either.
+          No weaknesses, no immunities.
         </span>
       ) : (
         <table className="tb-matchup-table">

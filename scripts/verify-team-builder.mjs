@@ -25,6 +25,8 @@ import { startDevServer } from './lib/devServer.mjs'
 
 const PORT = 4193
 
+/* Chrome 159 serializes a computed `justify-content: flex-start` as "flow-start" (2026-12-19). */
+const PACK_LEFT = new Set(['flex-start', 'flow-start'])
 const failures = []
 const log = (...a) => console.log(...a)
 const hr = (t) => {
@@ -3306,7 +3308,7 @@ try {
   )
   check(
     'the cards pack LEFT, so every row starts at the same x',
-    cardGeometry.membersJustify === 'flex-start' && new Set(cardGeometry.firstCardLefts).size === 1,
+    PACK_LEFT.has(cardGeometry.membersJustify) && new Set(cardGeometry.firstCardLefts).size === 1,
     `${cardGeometry.membersJustify} · ${cardGeometry.firstCardLefts.join(',')}`,
   )
   check(
@@ -3318,7 +3320,7 @@ try {
   )
   check(
     'the type run is LEFT-aligned like the lines around it (owner, 2026-09-27)',
-    cardGeometry.typesJustify === 'flex-start',
+    PACK_LEFT.has(cardGeometry.typesJustify),
     cardGeometry.typesJustify,
   )
   check(
