@@ -1,3 +1,19 @@
+# Results: Frontier set table, IV slider + Lv. 50 / Open toggle, final stats only, 2026-12-18
+
+Branch `feature/frontier-iv-slider`, from `main`. Owner's request; no mockup.
+
+| Area | Change |
+|---|---|
+| Columns | Set · Pokémon · Item · four Moves · Nature · HP Atk Def SpA SpD Spe (final stats). Base stats and EVs dropped; one header row. |
+| IV slider | 0–31, the shared Build Form slider (`RangeSlider`), its tokens set from semantic ones (fill is `--color-border-strong`, not the accent). Seeded 31 in the Sets view, the trainer's own IVs in a pool. |
+| Level toggle | Lv. 50 / Open Lv. recomputes the stats; it never filters the sets. |
+| Sideways scroll | The list view turns on the shell ScrollArea's `horizontal` axis (as the Pokédex list), so the drawn bar sits in the frame; the table has no scroller of its own. Layout state moved up to `SetsTrainersPage` for that. |
+| Suite | `verify:frontier-reference`: header, set #0 at IV 0 (121/35/38/66/35/31) and at Open (264/96/105/159/96/86) by hand, 882 rows under Open, the sideways bar in view at 1000px, none in grid. |
+
+Assumptions:
+- **Open Level is shown at Level 100.** In game it is the player's highest level, never below 60 (`GetFrontierEnemyMonLevel`), so it has no one value; the caption says so.
+- The slider and toggle reset when the table remounts (Grid and back, another trainer).
+
 # Results: Frontier Sets & Trainers, every set shown + Grid/List, 2026-12-18
 
 Branch `feature/frontier-sets-list`, from `main`. Owner's request; no mockup (owner: "base it on the existing pages").

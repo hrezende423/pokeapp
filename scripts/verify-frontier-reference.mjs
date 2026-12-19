@@ -867,7 +867,7 @@ try {
   await page.click('[data-testid="sets-open-only"]')
   await page.screenshot({ path: shot('sets-light') })
 
-  /* The list view: Bulbapedia's set table, text only, plus base and final stats. */
+  /* The list view: Bulbapedia's set table, text only, plus final stats at the IV slider's value. */
   const flipLayout = async () => {
     await page.click('[data-testid="sets-layout"] [role="switch"]')
     await page.waitForTimeout(200)
@@ -875,8 +875,8 @@ try {
   await flipLayout()
   await page.waitForSelector('[data-testid="sets-table"]')
   const table = await page.$eval('[data-testid="sets-table"]', (t) => ({
-    groups: [...t.querySelectorAll('thead tr:first-child th')].map((th) => th.textContent.replace(/[▲▼]/g, '').trim()),
-    stats: [...t.querySelectorAll('thead tr:nth-child(2) th')].map((th) => th.textContent.replace(/[▲▼]/g, '').trim()),
+    head: [...t.querySelectorAll('thead th')].map((th) => th.textContent.replace(/[▲▼]/g, '').trim()),
+    headRows: t.querySelectorAll('thead tr').length,
     rows: t.querySelectorAll('tbody tr').length,
     imgs: t.querySelectorAll('img').length,
     first: [...t.querySelector('tbody tr').children].map((td) => td.textContent.trim()),
@@ -884,20 +884,51 @@ try {
   check('List: one row per set (882), no card', table.rows === 882 && (await setCards()).length === 0, table.rows)
   check('... text only: no sprite, no image', table.imgs === 0, table.imgs)
   check(
-    '... Set · Pokémon · Item · Moves · Nature, then Base stats / EVs / Stats (Lv. 50), six each',
-    table.groups.join('|') === 'Set|Pokémon|Item|Moves|Nature|Base stats|EVs|Stats · Lv. 50' &&
-      table.stats.join('|') === Array(3).fill('HP|Atk|Def|SpA|SpD|Spe').join('|'),
-    JSON.stringify(table.groups) + JSON.stringify(table.stats),
+    '... one header row: Set · Pokémon · Item · Moves · Nature · HP Atk Def SpA SpD Spe (final stats only: no base stats, no EVs)',
+    table.headRows === 1 && table.head.join('|') === 'Set|Pokémon|Item|Moves|Nature|HP|Atk|Def|SpA|SpD|Spe',
+    JSON.stringify(table.head),
   )
   /* Set #0, Sunkern (base 30 x6), Relaxed (+Def -Spe), 255 HP / 255 SpA, Lv 50, IV 31:
      HP floor((60+31+63)*50/100)+60 = 137; Atk 45+5 = 50; Def floor(50*1.1) = 55;
      SpA 77+5 = 82; SpD 50; Spe floor(50*0.9) = 45. */
   check(
-    'set #0 by hand: Sunkern, Lax Incense, its four moves, Relaxed, base 30s, EVs 255/255 (510 split over two stats, as pokeemerald does), stats 137/50/55/82/50/45',
-    table.first.join('|') === '0|Sunkern|Lax Incense|Mega Drain|Helping Hand|Sunny Day|Light Screen|Relaxed|30|30|30|30|30|30|255|—|—|255|—|—|137|50|55|82|50|45',
+    'set #0 by hand: Sunkern, Lax Incense, its four moves, Relaxed, stats 137/50/55/82/50/45 (EVs 255 HP / 255 SpA, 510 split as pokeemerald does)',
+    table.first.join('|') === '0|Sunkern|Lax Incense|Mega Drain|Helping Hand|Sunny Day|Light Screen|Relaxed|137|50|55|82|50|45',
     table.first.join('|'),
   )
   check('... and the caption names the assumption (Level 50, 31 IVs)', /Level 50 with 31 IVs/.test(await page.textContent('[data-testid="sets-table-caption"]')))
+  check('the IV slider starts at 31 in the Sets view', (await page.inputValue('[data-testid="sets-table-iv"]')) === '31' && (await page.textContent('[data-testid="sets-table-iv-value"]')).trim() === '31')
+  /* IV 0, same set: HP floor((60+0+63)*50/100)+60 = 121; Atk 30+5 = 35; Def floor(35*1.1) = 38;
+     SpA floor(123/2)+5 = 66; SpD 35; Spe floor(35*0.9) = 31. */
+  await page.fill('[data-testid="sets-table-iv"]', '0')
+  await page.waitForTimeout(200)
+  const atZero = await page.$eval('[data-testid="sets-table"] tbody tr', (tr) => [...tr.querySelectorAll('td[data-stat]')].map((td) => td.textContent.trim()).join('|'))
+  check('slider to 0: set #0 recomputes by hand to 121/35/38/66/35/31, and the caption follows', atZero === '121|35|38|66|35|31' && /with 0 IVs/.test(await page.textContent('[data-testid="sets-table-caption"]')), atZero)
+  await page.fill('[data-testid="sets-table-iv"]', '31')
+  await page.waitForTimeout(200)
+  /* Open Level (shown at Level 100), IV 31, same set: HP floor(154*100/100)+110 = 264;
+     Atk 91+5 = 96; Def floor(96*1.1) = 105; SpA 154+5 = 159; SpD 96; Spe floor(96*0.9) = 86. */
+  await page.click('[data-testid="sets-table-level"] [role="switch"]')
+  await page.waitForTimeout(200)
+  const open = await page.$eval('[data-testid="sets-table"]', (t) => ({
+    stats: [...t.querySelector('tbody tr').querySelectorAll('td[data-stat]')].map((td) => td.textContent.trim()).join('|'),
+    rows: t.querySelectorAll('tbody tr').length,
+  }))
+  check('the level toggle recomputes, never filters: Open Lv. gives set #0 264/96/105/159/96/86 (Level 100), still 882 rows', open.stats === '264|96|105|159|96|86' && open.rows === 882 && /Level 100/.test(await page.textContent('[data-testid="sets-table-caption"]')), JSON.stringify(open))
+  await page.click('[data-testid="sets-table-level"] [role="switch"]')
+  await page.waitForTimeout(200)
+  /* The sideways bar: the page ScrollArea's own, in the frame, so it is reachable without scrolling to row 882. */
+  await page.setViewportSize({ width: 1000, height: 900 })
+  await page.waitForTimeout(300)
+  const sideways = await page.evaluate(() => {
+    const el = document.querySelector('[data-testid="frontier-scroll-area"]')
+    const track = document.querySelector('[data-testid="scroll-track-x"]')
+    const r = track?.getBoundingClientRect()
+    return { overflow: el.scrollWidth - el.clientWidth, track: !!track && !track.hidden, inView: !!r && r.bottom <= innerHeight && r.width > 0 }
+  })
+  check('List at 1000px wide: the table scrolls sideways, with a drawn bar in view (not below the 882 rows)', sideways.overflow > 0 && sideways.track && sideways.inView, JSON.stringify(sideways))
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await page.waitForTimeout(300)
   await page.click('[data-testid="sets-table-sort-stat-speed"]')
   await page.click('[data-testid="sets-table-sort-stat-speed"]')
   await page.waitForTimeout(200)
@@ -913,7 +944,7 @@ try {
   check('300 trainers', trainerRows === 300, trainerRows)
   const regionsTr = await page.$$eval('[data-layout]', (els) => [...new Set(els.map((e) => e.dataset.layout))])
   /* Still in the list view from section 5: the pool is the table, not the cards. */
-  const wantTr = ['trainers-body', 'sets-views', 'trainers', 'trainers-search', 'trainer-list', 'trainer-body', 'trainer-head', 'sets-layout', 'sets-table']
+  const wantTr = ['trainers-body', 'sets-views', 'trainers', 'trainers-search', 'trainer-list', 'trainer-body', 'trainer-head', 'sets-layout', 'sets-table', 'sets-iv', 'sets-level']
   check('Trainers: region names are the redesign mockup’s', wantTr.every((r) => regionsTr.includes(r)), wantTr.filter((r) => !regionsTr.includes(r)).join(','))
   const firstTr = await page.$eval('[data-layout="trainer-body"]', (e) => ({ id: e.dataset.testid, name: e.querySelector('.bf-name').textContent }))
   check('the first trainer (Youngster Brady, #0) is open to start with', firstTr.id === 'trainer-sets-0' && firstTr.name === 'Brady', JSON.stringify(firstTr))
@@ -921,9 +952,10 @@ try {
     page.$eval('[data-layout="trainer-body"]', (el) => ({
       iv: (el.querySelector('.bf-meta')?.textContent.match(/IVs (\d+)/) ?? [])[1] ?? null,
       caption: el.querySelector('[data-testid="trainer-table-caption"]')?.textContent ?? '',
+      slider: el.querySelector('[data-testid="trainer-table-iv"]')?.value ?? null,
     }))
   const brady = await poolIv()
-  check('List carries to the trainer pool, final stats at the trainer’s own IVs (Brady)', brady.iv != null && brady.caption.includes(`with ${brady.iv} IVs`), JSON.stringify(brady))
+  check('List carries to the trainer pool, final stats at the trainer’s own IVs (Brady)', brady.iv != null && brady.caption.includes(`with ${brady.iv} IVs`) && brady.slider === brady.iv, JSON.stringify(brady))
   await page.fill('[data-testid="trainers-search"]', 'Vince')
   check('searching "Vince" finds one trainer', (await page.$$eval('[data-testid="trainers-list"] [data-trainer-id]', (bs) => bs.length)) === 1)
   await page.click('[data-testid="trainer-open-222"]')
@@ -940,6 +972,7 @@ try {
   check('Vince’s pool as a table: 100 rows, at his IVs', vinceRows === 100 && (vinceIv.iv ?? '31') === (vinceIv.caption.match(/with (\d+) IVs/) ?? [])[1], JSON.stringify({ vinceRows, ...vinceIv }))
   await flipLayout()
   v = await vince()
+  check('Grid again: no sideways axis, no bar', !(await page.$('[data-testid="scroll-track-x"]')))
   check('Vince draws from his 100 sets (20 Open Level only): all 100 as cards, no button', v.text === 'Draws from 100 sets (20 Open Level only).' && v.cards === 100, JSON.stringify(v))
   await page.screenshot({ path: shot('trainers-light') })
   const histAfter = await page.evaluate(() => ({ n: history.length, s: JSON.stringify(history.state) }))

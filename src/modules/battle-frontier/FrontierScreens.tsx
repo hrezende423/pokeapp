@@ -1,9 +1,10 @@
+import { useState } from 'react'
 import { Brains } from './Brains'
 import { Facilities } from './Facilities'
 import { Gen4Brains } from './Gen4Brains'
 import { Gen4Facilities } from './OtherFacilities'
 import { FrontierShell } from './parts'
-import { SetsTrainers } from './SetsTrainers'
+import { SetsTrainers, type SetsLayout } from './SetsTrainers'
 import { SpeedFacilityView } from './SpeedFacilities'
 import { facilitiesNotice, speedNotice } from './reference/games'
 import { TRAINER_HILL, TRAINER_TOWER } from './reference/speed'
@@ -41,9 +42,11 @@ export function BrainsPage() {
 }
 
 export function SetsTrainersPage() {
+  /* Held here, above the shell, because the list view's table scrolls the shell sideways. */
+  const [layout, setLayout] = useState<SetsLayout>('grid')
   return (
-    <FrontierShell page="sets" title="Sets & Trainers">
-      {(data) => <SetsTrainers data={data} />}
+    <FrontierShell page="sets" title="Sets & Trainers" horizontal={layout === 'list'}>
+      {(data) => <SetsTrainers data={data} layout={layout} onLayout={setLayout} />}
     </FrontierShell>
   )
 }
