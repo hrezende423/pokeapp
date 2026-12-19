@@ -635,7 +635,7 @@ try {
   sh = await speedHead()
   check('FireRed/LeafGreen: the Trainer Tower article', sh.status === 'ready' && sh.scope === 'FireRed and LeafGreen · Gen 3' && sh.facility === 'trainer-tower', JSON.stringify(sh))
   const tt = await articleOf('[data-layout="speed-article"]')
-  check('Trainer Tower prizes (trainer_tower_sets.c): Up-Grade, Dragon Scale, Metal Coat, King’s Rock; time is a record only', tt.kv.Single === 'Up-Grade' && tt.kv.Double === 'Dragon Scale' && tt.kv.Knockout === 'Metal Coat' && tt.kv.Mixed === 'King’s Rock' && (await page.$eval('[data-layout="speed-prize"]', (e) => /record only/.test(e.textContent))), JSON.stringify(tt.kv))
+  check('Trainer Tower prizes (trainer_tower_sets.c): Up-Grade, Dragon Scale, Metal Coat, King’s Rock; time is a record only', tt.kv.Single === 'Up-Grade' && tt.kv.Double === 'Dragon Scale' && tt.kv.Knockout === 'Metal Coat' && tt.kv.Mixed === 'King’s Rock' && (await page.evaluate(() => [...document.querySelectorAll('.ds-infotip-panel')].some((e) => /record only/.test(e.textContent)))), JSON.stringify(tt.kv))
   check('Trainer Tower: its image (the entrance), credited', /Trainer Tower Entrance\.png/.test(tt.credit ?? ''), tt.credit)
   const towerModes = await walkModes()
   check('FireRed/LeafGreen: 4 Tower modes, Single / Double / Knockout / Mixed', JSON.stringify(Object.keys(towerModes)) === '["Single","Double","Knockout","Mixed"]', Object.keys(towerModes).join(','))

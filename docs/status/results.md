@@ -166,3 +166,17 @@ Five hallways; party "3/0/off" = 3 able, none statused, healing rooms off.
 - Off by default; stored per device under `pokeapp:tracker-artwork`, outside the tracker document, so not exported or synced.
 - Blank silhouette = Tabler `IconPokeball` in `--color-border-strong`.
 - Picks still clear on reload as before (the log row is local until logged); only the box persists.
+
+## Less text (2026-12-19, `feature/less-text`)
+
+Owner: "too much text… at least half can go… explanations inside an info icon, not in plain sight". Poképedia excluded for now; the Glossary keeps its text.
+
+- New `InfoTip` (ds, `design-system/components/info-tip.md`): Tabler info icon; hover, keyboard focus or a tap opens it; Escape, a tap elsewhere or a scroll closes it. The panel is portalled to `<body>` (no scroller clips it, paragraphs can sit behind a heading) and stays in the DOM, hidden.
+- Moved behind it: Team Matchup's notes on every tab (Matrix cell legend, Speed modifiers per gen, damage method, Monte Carlo method, Scan columns, Gauntlet healing rules, Switching "Safe"…); calculator and tool method notes; the Tools index blurbs; Frontier facility rules, Noland's team, the Castle/Pike mechanics, the HGSS caveat (a short line stays in sight).
+- Shortened in place: long labels and their parentheses (Item Clause, Nuzlocke mode, Residual damage, Battle number…), empty states, result lines.
+- Kept in plain sight on purpose: values, names, controls, errors and validation messages, warnings that change the answer, the image credit.
+- Not touched: the frozen Team Building screens (Team Display, Library card, coverage panel, Build Form), the Poképedia.
+- Measured on 86 screens (empty state, Gen 4): explanatory sentences in plain sight 47 sentences / 946 words → 13 / 231 (−76%); the 13 left are data or short states. With a real team vs Champion Cynthia: Matrix 483 → 372 visible words, Speed 218 → 149, Outcome 140 → 69, Scan 119 → 70, Gauntlet 133 → 103. All visible words across the 86 screens: 11,543 → 10,353; the rest are labels, names and values, which stay.
+- Assumption: the Damage Calculator's result sentence (Showdown style) and its rolls are values, so they stay; only the "Move N" captions, the DV notes and the reasons were cut.
+- The Journal is gone from the Scenario links ⓘ wording (dropped feature); the stored link field is unchanged.
+- Parallel work seen in this working tree, not mine, left uncommitted: the Nuzlocke Tracker (`src/modules/nuzlocke/`, curated nuzlocke data, CLAUDE.md lines naming it the fifth selector exception and a phone-first exception).
