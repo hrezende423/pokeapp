@@ -8,6 +8,7 @@ import { TOOL_GROUPS, TOOLS, type ToolEntry } from './registry'
 import '../../components/ds/ds.css'
 import '../calculators/calculators.css'
 import './tools.css'
+import { InfoTip } from '../../components/ds/InfoTip'
 
 /**
  * The Tools index: every tool, grouped, one line each. Clicking the Tools tab
@@ -65,7 +66,9 @@ export function ToolsIndex() {
                         >
                           {tool.label}
                         </button>
-                        <span className="tools-blurb">{tool.blurb}</span>
+                        <InfoTip label={`About ${tool.label}`}>
+                          <p>{tool.blurb}</p>
+                        </InfoTip>
                         {!availability.ok && (
                           <span className="tools-reason" data-testid={`tool-reason-${tool.key}`}>
                             {availability.reason}

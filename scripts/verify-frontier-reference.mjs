@@ -220,7 +220,8 @@ try {
     page.$eval(sel, (a) => ({
       id: a.dataset.facility,
       title: a.querySelector('.bf-article-title')?.textContent ?? null,
-      lead: a.querySelector('[data-layout="facility-main"] .bf-lead, [data-layout="speed-article"] .bf-lead')?.textContent ?? null,
+      /* The rule sits behind the title's ⓘ (owner, 2026-12-19); its panel is portalled to <body>. */
+      lead: a.ownerDocument.querySelector('[data-testid="facility-info-panel"] .bf-lead')?.textContent ?? null,
       kv: Object.fromEntries([...a.querySelectorAll('.bf-kv > div')].filter((r) => !r.closest('[data-layout="member-detail"]')).map((r) => [r.querySelector('dt').textContent, r.querySelector('dd').textContent])),
       when: a.querySelector('[data-layout="brain-appearances"]')?.textContent.replace(/\s*All Brains$/, '') ?? null,
       credit: a.querySelector('[data-layout="facility-image"] figcaption')?.textContent ?? null,
@@ -325,7 +326,7 @@ try {
   check('Arcade: Multi 7,8,9,10,13,14,16,17 (BattleArcade_GetEarnedBP)', arcade4.kv.Multi === 'Sets 1 → 7 · 2 → 8 · 3 → 9 · 4 → 10 · 5 → 13 · 6 → 14 · 7 → 16 · 8 on → 17', arcade4.kv.Multi)
   check('Hall: 10 battles per set, Argenta at 50 and 170 (HALL_BATTLES_PER_ROUND, HALL_STREAK_*)', hall4.kv.Challenge.startsWith('10 battles per set') && hall4.when === 'Silver Print at battle 50. Gold Print at battle 170.', JSON.stringify(hall4))
   check('Hall: 17 type panels in Gen 4 (no Fairy): 17 × rank 10 = 170', /17 panels/.test(hall4.lead) && !/18/.test(hall4.lead), hall4.lead)
-  check('Castle: its Castle Points section, and Darach’s two print teams of six sets as cards', /10 CP when a streak starts/.test(await page.$eval('[data-layout="facility-mechanic"]', (e) => e.textContent)) && JSON.stringify((await teamsOf('[data-layout="facility-brain"]')).map((t) => t.length)) === '[6,6]')
+  check('Castle: its Castle Points section, and Darach’s two print teams of six sets as cards', /10 CP when a streak starts/.test(await page.$eval('[data-testid="facility-mechanic-info-panel"]', (e) => e.textContent)) && JSON.stringify((await teamsOf('[data-layout="facility-brain"]')).map((t) => t.length)) === '[6,6]')
   check('every Gen 4 article credits its image', [tower4, hall4, factory4, arcade4, castle4].every((a) => /^Image: Bulbapedia, .+ · game screenshot, fair use$/.test(a.credit ?? '')), [tower4, hall4, factory4, arcade4, castle4].map((a) => a.credit).join(' | '))
   const untraced = await page.$$eval('[data-layout="facility-detail"] dd', (dds) => dds.filter((d) => /not traced/i.test(d.textContent)).length)
   check('every Gen 4 BP table is traced: no "not traced" row left', untraced === 0, untraced)

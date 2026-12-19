@@ -14,6 +14,7 @@ import {
   type ContestRules,
   type Treat,
 } from './contestMath'
+import { InfoTip } from '../../../components/ds/InfoTip'
 
 const TOOL = findTool('18')!
 const FLAVOR_LABEL = ['Spicy', 'Dry', 'Sweet', 'Bitter', 'Sour']
@@ -100,10 +101,14 @@ function ContestBody({ rules }: { rules: ContestRules }) {
         <p className="calc-result-note" data-testid="con-taste">
           {taste.liked == null
             ? 'Neutral: no flavour liked or disliked.'
-            : `Likes ${FLAVOR_LABEL[taste.liked]} (${CONDITIONS[taste.liked]}), dislikes ${FLAVOR_LABEL[taste.disliked!]} (${CONDITIONS[taste.disliked!]}).`}{' '}
-          {rules === 'gen3'
-            ? 'Gen 3: the nature acts only one way per block — +10% on the liked flavour if the block scores liked overall, −10% on the disliked if it scores disliked, nothing if it scores even.'
-            : 'Gen 4: liked flavour ×1.1, disliked ×0.9, rounded down, on every Poffin.'}
+            : `Likes ${FLAVOR_LABEL[taste.liked]} (${CONDITIONS[taste.liked]}), dislikes ${FLAVOR_LABEL[taste.disliked!]} (${CONDITIONS[taste.disliked!]}).`}
+          <InfoTip label="How the nature acts">
+            <p>
+              {rules === 'gen3'
+                ? 'Gen 3: the nature acts only one way per block — +10% on the liked flavour if the block scores liked overall, −10% on the disliked if it scores disliked, nothing if it scores even.'
+                : 'Gen 4: liked flavour ×1.1, disliked ×0.9, rounded down, on every Poffin.'}
+            </p>
+          </InfoTip>
         </p>
         <div className="calc-row">
           {[...CONDITIONS, 'Sheen'].map((c, i) => (
@@ -177,7 +182,7 @@ function ContestBody({ rules }: { rules: ContestRules }) {
                   const room = servingsUntilFull(fed.final.sheen, rowNums[rows.length - 1].feel)
                   return Number.isFinite(room)
                     ? ` · room for ${room} more of the last one`
-                    : ` · the last one adds no sheen, so it never fills`
+                    : ' · never fills (the last one adds no sheen)'
                 })()}
             </p>
             <div className="tools-compare-scroll">

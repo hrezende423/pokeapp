@@ -19,8 +19,11 @@ export function MoveSlotTile({
   selected,
   onSelect,
   testId,
+  hideLabel = false,
 }: {
   label: string
+  /** Drop the caption when the tile's place already says which slot it is. */
+  hideLabel?: boolean
   /** The value: a move picker, or the move's name when read-only. */
   children: ReactNode
   /** A secondary line under the value (a damage range, a type and power). */
@@ -46,7 +49,7 @@ export function MoveSlotTile({
         >
           {label}
         </button>
-      ) : (
+      ) : hideLabel ? null : (
         <span className="ds-move-slot-label">{label}</span>
       )}
       <div className="ds-move-slot-value">{children}</div>

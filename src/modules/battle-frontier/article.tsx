@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { FacilityArt } from './FrontierCards'
 import type { FacilityView } from './useFacilityView'
+import { InfoTip } from '../../components/ds/InfoTip'
 
 /**
  * The Bulbapedia-style layout the Facilities screen shares across games
@@ -36,8 +37,10 @@ export function IndexEntry({
           <button type="button" className="bf-link" data-testid={`facility-open-${id}`} onClick={open}>
             {name}
           </button>
+          <InfoTip label={`About the ${name}`}>
+            <p>{lead}</p>
+          </InfoTip>
         </h2>
-        <p>{lead}</p>
         {facts.map(([k, v]) => (
           <p key={k} className="bf-entry-fact">
             <span className="bf-caps">{k}</span> <span className="bf-muted">{v}</span>
@@ -53,7 +56,9 @@ export function FacilityIndex({ intro, entries, shared }: { intro: string; entri
   return (
     <div className="bf-index" data-layout="facility-index-page">
       <p className="bf-lead" data-layout="facilities-lead">
-        {intro}
+        <InfoTip label="About the Frontier" testId="facilities-intro">
+          <p>{intro}</p>
+        </InfoTip>
       </p>
       <div className="bf-entries" data-layout="facility-index">
         {entries}
@@ -88,7 +93,9 @@ export function SharedLinks({
             >
               {l.label}
             </button>
-            <p className="bf-muted">{l.hint}</p>
+            <InfoTip label={l.label}>
+              <p className="bf-muted">{l.hint}</p>
+            </InfoTip>
           </div>
         ))}
       </div>
@@ -142,11 +149,14 @@ export function Article({
   main,
   infobox,
   brain,
+  info,
   layout = 'facility-detail',
 }: {
   id: string
   nav?: ReactNode
   title: string
+  /** The facility's rule: behind an ⓘ beside the title (owner, 2026-12-19). */
+  info?: ReactNode
   main: ReactNode
   infobox: ReactNode
   brain?: ReactNode
@@ -157,7 +167,14 @@ export function Article({
     <section className={nav ? 'bf-article' : 'bf-article bf-article-bare'} data-layout={layout} data-facility={id} aria-label={title}>
       {nav && <div style={{ gridArea: 'nav' }}>{nav}</div>}
       <div className="bf-article-main" style={{ gridArea: 'main' }} data-layout="facility-main">
-        <h2 className="bf-name bf-article-title">{title}</h2>
+        <h2 className="bf-name bf-article-title">
+          {title}
+          {info && (
+            <InfoTip label={`About the ${title}`} testId="facility-info">
+              <p className="bf-lead">{info}</p>
+            </InfoTip>
+          )}
+        </h2>
         {main}
       </div>
       <aside className="bf-infobox" style={{ gridArea: 'info' }} data-layout="facility-infobox">

@@ -218,5 +218,8 @@ export const GEN4_BANNED: readonly number[] = [
 /** HGSS's one extra ban: a form, not a species (Pichu itself is allowed). */
 export const HGSS_EXTRA_BAN = 'Spiky-eared Pichu'
 
+/** What the HGSS screens show in plain sight; HGSS_FLAG is behind its ⓘ. */
+export const HGSS_FLAG_SHORT = 'HeartGold/SoulSilver: rules are Platinum’s, unconfirmed'
+
 export const HGSS_FLAG =
   'HeartGold and SoulSilver: these rules are Platinum’s. Their own Frontier data is not extracted, so they are unconfirmed here; only the banned list was checked (it adds Spiky-eared Pichu).'

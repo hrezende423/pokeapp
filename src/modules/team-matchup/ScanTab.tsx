@@ -52,6 +52,14 @@ export function ScanTab({ view }: { view: MatchupView }) {
       <Section
         title={`Every boss in ${ctx.label} (${targets.length})`}
         testId="tm-scan"
+        info={
+          <p>
+            Columns: the share of that boss's team each of yours beats or trades with one-on-one
+            (Matrix verdicts). Win: a short Monte Carlo against the boss's AI ({runs} battles;
+            open the boss for the full one). Green from two thirds, red under a third — the number
+            is always printed.
+          </p>
+        }
         aside={
           <span className="tm-row">
             <select
@@ -153,12 +161,6 @@ export function ScanTab({ view }: { view: MatchupView }) {
             </table>
           </div>
         )}
-        <Note>
-          Columns: the share of that boss's team each of yours beats or trades with one-on-one
-          (Matrix verdicts). Win: a short Monte Carlo against the boss's AI ({runs} battles; open
-          the boss for the full one). Green from two thirds, red under a third — the number is
-          always printed.
-        </Note>
       </Section>
     </div>
   )

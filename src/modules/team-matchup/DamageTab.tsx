@@ -116,7 +116,16 @@ export function DamageTab({ view }: { view: MatchupView }) {
   const unit = ctx.spreadModel === 'ev' ? 'EVs' : 'Stat Exp'
   return (
     <div className="tm-damage-page" data-layout="tm-damage-page">
-      <Section title="Matchup" testId="tm-damage-inputs">
+      <Section
+        title="Matchup"
+        testId="tm-damage-inputs"
+        info={
+          <p>
+            Residual damage: status, weather, Leech Seed and Leftovers between uses. Weather,
+            screens and hazards come from the Field in Setup.
+          </p>
+        }
+      >
         <div className="tm-row">
           <label className="tm-inline-field">
             <span>Attacker</span>
@@ -213,7 +222,7 @@ export function DamageTab({ view }: { view: MatchupView }) {
               checked={residual}
               onChange={(e) => setResidual(e.target.checked)}
             />
-            Residual damage between uses (status, weather, Leech Seed, Leftovers)
+            Residual damage
           </label>
           <label className="tm-check">
             <input type="checkbox" checked={seeded} onChange={(e) => setSeeded(e.target.checked)} />
@@ -224,13 +233,21 @@ export function DamageTab({ view }: { view: MatchupView }) {
             Focus Energy
           </label>
         </div>
-        <Note>Weather, screens and hazards come from the Field in Setup.</Note>
       </Section>
 
       {result && (
         <Section
           title={`${attacker.label} → ${defender.label}: ${result.name}`}
           testId="tm-damage-result"
+          info={
+            <p>
+              {ctx.generation <= 2 ? '39 rolls, 217–255 of 255' : '16 rolls, 85–100%'}, each
+              equally likely; a range covers the spreads' extremes (S7c). Hits to KO is from rolls
+              alone (no misses or crits); expected per use includes accuracy and crits. KO
+              chances are exact (a convolution over every roll, crit, hit count and miss), not
+              sampled.
+            </p>
+          }
         >
           <p className="tm-damage-names">
             <MonName spec={attacker} /> → <MonName spec={defender} />
@@ -241,7 +258,7 @@ export function DamageTab({ view }: { view: MatchupView }) {
                 ? 'A status move: no damage.'
                 : result.status === 'immune'
                   ? 'It is immune.'
-                  : 'Damage not calculated for this move (its power depends on the battle).'}
+                  : 'Not calculated: its power depends on the battle.'}
             </Note>
           ) : (
             <>
@@ -266,11 +283,11 @@ export function DamageTab({ view }: { view: MatchupView }) {
                 )}
                 <dt>Hits to KO</dt>
                 <dd className="tm-mono">
-                  {hits(result.hitsToKO)} (from rolls alone; no misses or crits)
+                  {hits(result.hitsToKO)}
                 </dd>
                 <dt>Expected per use</dt>
                 <dd className="tm-mono">
-                  {result.expectedPct.toFixed(1)}% (accuracy and crits included)
+                  {result.expectedPct.toFixed(1)}%
                 </dd>
               </dl>
               <table className="tm-table" data-testid="tm-ko-table">
@@ -301,9 +318,8 @@ export function DamageTab({ view }: { view: MatchupView }) {
                 return (
                   <div key={c} className="tm-rolls" data-testid={`tm-rolls-${c}`}>
                     <p className="tm-muted">
-                      {c === 'low' ? 'Least damage' : 'Most damage'} end of the spreads —{' '}
-                      {corner.rolls.length} rolls of {corner.maxHp} HP
-                      {corner.startHp !== corner.maxHp ? ` (at ${corner.startHp})` : ''}:
+                      {c === 'low' ? 'Least damage' : 'Most damage'} · {corner.maxHp} HP
+                      {corner.startHp !== corner.maxHp ? ` (at ${corner.startHp})` : ''}
                     </p>
                     <p className="tm-mono tm-roll-list">{corner.rolls.join(' ')}</p>
                     {corner.critRolls.length > 0 && (
@@ -320,11 +336,6 @@ export function DamageTab({ view }: { view: MatchupView }) {
                   {n}
                 </Note>
               ))}
-              <Note>
-                {ctx.generation <= 2 ? '39 rolls, 217–255 of 255' : '16 rolls, 85–100%'}, each
-                equally likely; a range covers the spreads' extremes (S7c). KO chances are exact (a
-                convolution over every roll, crit, hit count and miss), not sampled.
-              </Note>
             </>
           )}
         </Section>
@@ -336,6 +347,13 @@ export function DamageTab({ view }: { view: MatchupView }) {
             solver.kind === 'attack' ? 'Attack investment to KO' : 'Bulk investment to survive'
           }
           testId="tm-damage-solver"
+          info={
+            <p>
+              Guaranteed means every roll at every end of the spreads; investment steps are the
+              game's own ({ctx.spreadModel === 'ev' ? 'EVs in 4s' : 'Stat Exp where the stat steps up'}
+              ).
+            </p>
+          }
         >
           <label className="tm-inline-field">
             <span>{solver.kind === 'attack' ? 'KO within' : 'Survive'}</span>
@@ -389,14 +407,10 @@ export function DamageTab({ view }: { view: MatchupView }) {
                 {solver.b.mix
                   ? `${solver.b.mix.hp} HP / ${solver.b.mix.def} ${solver.b.defenseStat.replace('-', ' ')}`
                   : 'none'}
-                {solver.b.exceedsCap && ' — over the 510 EV total with the rest of the spread'}
+                {solver.b.exceedsCap && ' (over the 510 total)'}
               </dd>
             </dl>
           )}
-          <Note>
-            Guaranteed means every roll at every end of the spreads; investment steps are the game's
-            own ({ctx.spreadModel === 'ev' ? 'EVs in 4s' : 'Stat Exp where the stat steps up'}).
-          </Note>
         </Section>
       )}
     </div>

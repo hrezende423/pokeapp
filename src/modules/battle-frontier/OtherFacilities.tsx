@@ -9,11 +9,13 @@ import {
   GEN4_FACILITIES,
   HGSS_EXTRA_BAN,
   HGSS_FLAG,
+  HGSS_FLAG_SHORT,
   type Gen4Facility,
   type Gen4Game,
 } from './reference/gen4'
 import { gen4BrainTeams } from './reference/gen4Brains'
 import { useTrainerPartition } from './reference/useTrainerPartition'
+import { InfoTip } from '../../components/ds/InfoTip'
 
 /**
  * Facilities for Platinum and HeartGold/SoulSilver (HGSS flagged as reusing
@@ -25,7 +27,10 @@ export function Gen4Facilities({ game }: { game: Gen4Game }) {
   const [view, go, ref] = useFacilityView()
   const flag = game === 'heartgold-soulsilver' && (
     <p className="bf-flag" data-layout="frontier-flag" data-testid="frontier-hgss-flag">
-      {HGSS_FLAG}
+      {HGSS_FLAG_SHORT}
+      <InfoTip label="About HeartGold/SoulSilver">
+        <p>{HGSS_FLAG}</p>
+      </InfoTip>
     </p>
   )
   const current = view.kind === 'facility' ? GEN4_FACILITIES.find((f) => f.id === view.id) : undefined
@@ -80,13 +85,17 @@ function Gen4Article({ f, game, go }: { f: Gen4Facility; game: Gen4Game; go: (v:
       id={f.id}
       title={f.name}
       nav={<ArticleNav current={f.id} facilities={GEN4_FACILITIES} go={go} />}
+      info={f.rule}
       main={
         <>
-          <p className="bf-lead">{f.rule}</p>
           {f.mechanic && (
             <section data-layout="facility-mechanic" aria-label={f.mechanic[0]}>
-              <h3 className="bf-section-title">{f.mechanic[0]}</h3>
-              <p className="bf-lead">{f.mechanic[1]}</p>
+              <h3 className="bf-section-title">
+                {f.mechanic[0]}
+                <InfoTip label={f.mechanic[0]} testId="facility-mechanic-info">
+                  <p className="bf-lead">{f.mechanic[1]}</p>
+                </InfoTip>
+              </h3>
             </section>
           )}
           <section data-layout="facility-bp" aria-label="Battle Points">
@@ -198,7 +207,7 @@ function Gen4Shared({ game }: { game: Gen4Game }) {
         <Kv
           rows={[
             ['Opens', GEN4_ENTRY[game]],
-            ['Prints', 'Each Brain gives a Silver Print, then a Gold Print, at the battles above'],
+            ['Prints', 'Silver, then Gold, at the battles above'],
           ]}
         />
       </div>

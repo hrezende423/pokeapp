@@ -1,4 +1,8 @@
 # Changelog
+## 2.2.0 — 2026-12-19 (non-breaking)
+- Less text (owner, 2026-12-19): new `InfoTip` (info-tip.md), an ⓘ that holds an explanation off the screen. Team Matchup (every tab), the Damage Calculator, the calculators, every tool page and the Tools index, and the Battle Frontier screens moved their method notes, legends, rules and caveats behind one; long labels lost their parentheses. The Poképedia and the frozen Team Building screens are unchanged
+- `MoveSlotTile` gains `hideLabel` (move-slot-tile.md); the damage calculator's four tiles drop their "Move N" captions
+- Tools index rows are name, ⓘ (the blurb), then the reason a tool cannot answer
 ## 2.1.23 — 2026-11-14 (non-breaking)
 - Battle Frontier tab (`battle-frontier/`, mockups `public/mockups/frontier-{facilities,brains,sets}.html`, approved with the owner's review batch): a fourth app-bar tab between Team Building and Tools, with Facilities, Brains, Challenge Tracker (a stub) and Sets & Trainers. Key-value rows and tables are hairline rows with no row gap; numbers in the mono face; "Open Level only" is a text column and a text filter, never a badge. The Pokémon cell of a Brain team row and of a set row is the Emerald sprite at 32px (the Trainer Dex party strip's) before the name
 - Its dropdown marks the open entry by WEIGHT (semibold), not the accent, so Sets & Trainers' selected view tab is the screen's second accent (nav.md)

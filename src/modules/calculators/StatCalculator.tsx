@@ -121,9 +121,6 @@ export function StatCalculator() {
 
   return (
     <div className="calc-tool" data-testid="calc-stat">
-      <p className="calc-tool-note">
-        A species' real stats at a level and spread, without opening the Build Form.
-      </p>
 
       <div className="calc-section">
         <div className="calc-row">

@@ -7,6 +7,7 @@ import { useVersionGroup } from '../version-group/context'
 import { speciesEntries } from '../dex/entrySources'
 import { computeStat, effortMax, individualMax, type NatureMods } from '../team-builder/statMath'
 import { determineTurnOrder, effectiveSpeed, type SpeedParticipant } from './speedMath'
+import { InfoTip } from '../../components/ds/InfoTip'
 
 /**
  * Speed / Turn-Order Calculator.
@@ -208,10 +209,12 @@ export function SpeedCalculator() {
 
   return (
     <div className="calc-tool" data-testid="calc-speed">
-      <p className="calc-tool-note">
-        Priority decides first; Speed only breaks a tie inside the same priority bracket, exactly
-        as a battle does.
-      </p>
+      <InfoTip label="How turn order is decided">
+        <p>
+          Priority decides first; Speed only breaks a tie inside the same priority bracket, exactly
+          as a battle does.
+        </p>
+      </InfoTip>
 
       <SidePanel
         label="Pokémon A"

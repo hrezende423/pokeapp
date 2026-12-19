@@ -5,6 +5,7 @@ import { useGameMoveTable } from '../../calculators/useGameMoveTable'
 import { findTool } from '../registry'
 import { ToolInputs, ToolResult, ToolShell } from '../ToolShell'
 import { GROUPS, palaceGroup, palaceOdds, type Group, type PalaceMove } from './palaceMath'
+import { InfoTip } from '../../../components/ds/InfoTip'
 
 const TOOL = findTool('20')!
 const GROUP_LABEL: Record<Group, string> = {
@@ -88,12 +89,14 @@ function PalaceBody({ game }: { game: string }) {
             />
           ))}
         </div>
-        <p className="calc-result-note">
-          A move’s group is the game’s: Defense is a move on the user only; Support is a status move
-          on the target, or one on the field; everything else is Attack. Within a group the Frontier
-          AI picks. If the nature picks a group the Pokémon has no move in, it uses a random move
-          from the others — and half the time does nothing instead.
-        </p>
+        <InfoTip label="About move groups">
+          <p>
+            A move’s group is the game’s: Defense is a move on the user only; Support is a status
+            move on the target, or one on the field; everything else is Attack. Within a group the
+            Frontier AI picks. If the nature picks a group the Pokémon has no move in, it uses a
+            random move from the others — and half the time does nothing instead.
+          </p>
+        </InfoTip>
       </ToolInputs>
       <ToolResult reason={reason}>
         {bands && (

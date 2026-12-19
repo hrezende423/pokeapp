@@ -60,6 +60,12 @@ export const SUITES_BY_PATH = [
   ['src/modules/stubs/', ['frontier-reference']],
   ['src/modules/stubs/', ['ds']],
   ['src/components/', ['scroll-nav', 'ds']],
+  // Less text (owner, 2026-12-19): the ⓘ and every screen whose explanations moved behind one.
+  ['src/components/ds/InfoTip', ['less-text']],
+  ['src/modules/team-matchup/', ['less-text']],
+  ['src/modules/tools/', ['less-text']],
+  ['src/modules/calculators/', ['less-text']],
+  ['src/modules/battle-frontier/', ['less-text']],
   ['src/modules/design-system/', ['ds']],
   ['src/data/moveEra', ['legal-moveset', 'movedex']],
   ['src/data/versionGroupData', ['eggmoves']],
