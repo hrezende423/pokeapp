@@ -188,3 +188,10 @@ Owner: "too much text… at least half can go… explanations inside an info ico
 - Open: Repel rule per game is unverified (`repel.ts`); `feebas-tile-fishing` has no unlock; curated areas artisan-cave, mirage-island, roaming-hoenn are `verified:false`.
 - Fixed in browser pass at 390 px: the shell nav covered the last row (`.nz-page` bottom padding) and the log sheet (now a portal to `<body>`).
 - Checked: tsc, eslint, `verify:curated`, `verify:nuzlocke` 36/36 (run from a Linux copy); browser: save a catch, reload persistence, Old Rod unlock (open areas 38 → 62), species tabs, `?layout=1`, dark theme, no shadows, no horizontal scroll. Not run here: `npm run check -- --since <base>` (Windows tooling), offline.
+
+## Nuzlocke tracker, slice 2 run core (`feature/nuzlocke-run-core`)
+- Built: Party / Box / Graveyard tabs (first six catches are the party, six at most, explicit moves are `party` events); a death sheet (area pre-filled with the catch area, optional cause); Revive only when "No revives" is off; a Rules screen on the Run home. Area detail now splits floors/rooms with per-floor chances and has prev/next arrows (earlier commit).
+- Assumption: rules are read live by every projection, so a rule change applies to the whole log with no migration; no separate "retroactive" step.
+- Assumption: all six presets keep identical toggles until the variant screens (slice 4) give them something to differ on.
+- Not done: linking a catch to a Collection entry (needs a UX decision on how to pick the entry; the Collection schema stays untouched).
+- Checked: tsc, eslint, `verify:nuzlocke` 50/50; browser at 390 px: catch, to box, mark dead with cause, graveyard text, rules toggle, revive, counts.

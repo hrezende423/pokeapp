@@ -141,6 +141,39 @@ hr('6. CURATED FILES')
   check('every unlock has a source', defs.every((d) => d.source.length > 0))
 }
 
+hr('6b. RUN CORE: party, deaths, revive ban, rules apply retroactively')
+{
+  let r = modelMod.newRun('core', 'emerald')
+  const ev = (i) => ({ id: `e${i}`, at: '2026-01-01T00:00:00Z' })
+  for (let i = 1; i <= 8; i++) r = modelMod.withEvent(r, { ...ev(i), type: 'encounter', area: `a${i}`, outcome: 'caught', speciesId: 10 + i, level: 5 })
+  let slots = modelMod.slotsOf(r)
+  check('the first six catches are the party, the rest box', [...slots.values()].filter((x) => x === 'party').length === 6 && slots.get('e7') === 'box')
+  check('the party is capped at six', modelMod.withSlot(r, 'e7', 'party', ev(90)) === r)
+  r = modelMod.withSlot(r, 'e1', 'box', ev(91))
+  r = modelMod.withSlot(r, 'e7', 'party', ev(92))
+  slots = modelMod.slotsOf(r)
+  check('boxing one frees a party slot', slots.get('e1') === 'box' && slots.get('e7') === 'party')
+  r = modelMod.withDeath(r, 'e2', 'a5', ' Roxanne crit ', ev(93))
+  const death = r.events.find((x) => x.type === 'death')
+  check('a death carries area and trimmed cause', death.area === 'a5' && death.cause === 'Roxanne crit')
+  check('a catch dies once only', modelMod.withDeath(r, 'e2', 'a5', 'again', ev(94)) === r)
+  check('a dead catch leaves the party', !modelMod.slotsOf(r).has('e2'))
+  check('No revives: a death cannot be undone', modelMod.withRevive(r, 'e2') === r)
+  const open = { ...r, rules: { ...r.rules, reviveBan: false } }
+  check('With the ban off a revive removes the death', !modelMod.deadIds(modelMod.withRevive(open, 'e2')).has('e2'))
+  // rules are read live: flipping the method clause re-evaluates old events
+  const defs = JSON.parse(readFileSync('public/data/curated/nuzlocke-unlocks.json', 'utf8')).records
+  const unlocks = areasMod.curatedFor(defs, 3, 'emerald')
+  const areasList = areasMod.orderedAreas(areasMod.curatedFor(areaRecs, 3, 'emerald'))
+  const byArea = areasMod.groupRowsByArea(rows, areasList)
+  let q = modelMod.newRun('rules', 'emerald')
+  q = modelMod.withEvent(q, { ...ev(1), type: 'encounter', area: 'route-102', outcome: 'caught', speciesId: 263, level: 3, method: 'walk', source: 'wild' })
+  const before = areasMod.areaMethods(q, 'route-102', byArea.get('route-102'), unlocks).filter((m) => m.wild).every((m) => m.used)
+  q = { ...q, rules: { ...q.rules, encounterMethodClause: true } }
+  const after = areasMod.areaMethods(q, 'route-102', byArea.get('route-102'), unlocks)
+  check('a rule change re-reads past events (method clause)', before === true && after.some((m) => m.wild && !m.used) === (after.filter((m) => m.wild).length > 1))
+}
+
 hr('7. DOCUMENT')
 {
   const doc = { schemaVersion: 1, activeId: fixture.id, runs: [fixture] }

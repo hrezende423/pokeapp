@@ -121,3 +121,41 @@ export function caughtEvents(run: Run): EncounterEvent[] {
 export function deadIds(run: Run): Set<string> {
   return new Set(run.events.filter((e) => e.type === 'death').map((e) => (e as Extract<RunEvent, { type: 'death' }>).ref))
 }
+
+export const PARTY_SIZE = 6
+
+/** Where each living catch sits: its last explicit party event, else the first six are the party. */
+export function slotsOf(run: Run): Map<string, 'party' | 'box'> {
+  const dead = deadIds(run)
+  const explicit = new Map<string, 'party' | 'box'>()
+  for (const e of run.events) if (e.type === 'party') explicit.set(e.ref, e.slot)
+  const out = new Map<string, 'party' | 'box'>()
+  let inParty = 0
+  for (const e of caughtEvents(run)) {
+    if (dead.has(e.id)) continue
+    const slot = explicit.get(e.id) ?? (inParty < PARTY_SIZE ? 'party' : 'box')
+    if (slot === 'party') inParty += 1
+    out.set(e.id, slot)
+  }
+  return out
+}
+
+/** Moves a living catch between party and box; the party holds six at most. */
+export function withSlot(run: Run, ref: string, slot: 'party' | 'box', event: { id: string; at: string }): Run {
+  const slots = slotsOf(run)
+  if (slots.get(ref) === undefined || slots.get(ref) === slot) return run
+  if (slot === 'party' && [...slots.values()].filter((s) => s === 'party').length >= PARTY_SIZE) return run
+  return withEvent(run, { ...event, type: 'party', ref, slot })
+}
+
+/** A death moves the catch to the graveyard; once dead it stays in the log (never twice). */
+export function withDeath(run: Run, ref: string, area: string, cause: string | undefined, event: { id: string; at: string }): Run {
+  if (deadIds(run).has(ref) || !caughtEvents(run).some((e) => e.id === ref)) return run
+  return withEvent(run, { ...event, type: 'death', ref, area, cause: cause?.trim() || undefined })
+}
+
+/** Takes a death back. Refused while the No revives rule is on: the graveyard is one-way then. */
+export function withRevive(run: Run, ref: string): Run {
+  if (run.rules.reviveBan) return run
+  return { ...run, events: run.events.filter((e) => !(e.type === 'death' && e.ref === ref)) }
+}
