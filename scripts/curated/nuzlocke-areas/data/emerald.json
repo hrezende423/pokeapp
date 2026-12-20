@@ -34,11 +34,26 @@
     }
   },
   {
-    "id": "route-103",
+    "id": "oldale-town",
     "generations": {
       "3": {
         "emerald": {
           "order": 3,
+          "name": "Oldale Town",
+          "kind": "town",
+          "locationIds": [],
+          "source": "Bulbapedia, Walkthrough:Pokémon Emerald; no wild, gift or static encounter in this game",
+          "verified": true
+        }
+      }
+    }
+  },
+  {
+    "id": "route-103",
+    "generations": {
+      "3": {
+        "emerald": {
+          "order": 4,
           "name": "Route 103",
           "kind": "route",
           "locationIds": [
@@ -55,7 +70,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 4,
+          "order": 5,
           "name": "Route 102",
           "kind": "route",
           "locationIds": [
@@ -72,7 +87,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 5,
+          "order": 6,
           "name": "Petalburg City",
           "kind": "town",
           "locationIds": [
@@ -89,7 +104,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 6,
+          "order": 7,
           "name": "Route 104",
           "kind": "route",
           "locationIds": [
@@ -106,7 +121,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 7,
+          "order": 8,
           "name": "Petalburg Woods",
           "kind": "dungeon",
           "locationIds": [
@@ -123,7 +138,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 8,
+          "order": 9,
           "name": "Rustboro City",
           "kind": "town",
           "locationIds": [
@@ -140,7 +155,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 9,
+          "order": 10,
           "name": "Route 116",
           "kind": "route",
           "locationIds": [
@@ -157,7 +172,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 10,
+          "order": 11,
           "name": "Rusturf Tunnel",
           "kind": "dungeon",
           "locationIds": [
@@ -174,7 +189,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 11,
+          "order": 12,
           "name": "Route 105",
           "kind": "route",
           "locationIds": [
@@ -191,7 +206,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 12,
+          "order": 13,
           "name": "Route 106",
           "kind": "route",
           "locationIds": [
@@ -208,7 +223,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 13,
+          "order": 14,
           "name": "Dewford Town",
           "kind": "town",
           "locationIds": [
@@ -225,7 +240,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 14,
+          "order": 15,
           "name": "Granite Cave",
           "kind": "dungeon",
           "locationIds": [
@@ -242,7 +257,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 15,
+          "order": 16,
           "name": "Route 107",
           "kind": "route",
           "locationIds": [
@@ -259,7 +274,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 16,
+          "order": 17,
           "name": "Route 108",
           "kind": "route",
           "locationIds": [
@@ -276,7 +291,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 17,
+          "order": 18,
           "name": "Route 109",
           "kind": "route",
           "locationIds": [
@@ -293,7 +308,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 18,
+          "order": 19,
           "name": "Slateport City",
           "kind": "town",
           "locationIds": [
@@ -310,7 +325,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 19,
+          "order": 20,
           "name": "Route 110",
           "kind": "route",
           "locationIds": [
@@ -323,11 +338,26 @@
     }
   },
   {
+    "id": "mauville-city",
+    "generations": {
+      "3": {
+        "emerald": {
+          "order": 21,
+          "name": "Mauville City",
+          "kind": "town",
+          "locationIds": [],
+          "source": "Bulbapedia, Walkthrough:Pokémon Emerald; no wild, gift or static encounter in this game",
+          "verified": true
+        }
+      }
+    }
+  },
+  {
     "id": "route-117",
     "generations": {
       "3": {
         "emerald": {
-          "order": 20,
+          "order": 22,
           "name": "Route 117",
           "kind": "route",
           "locationIds": [
@@ -340,11 +370,26 @@
     }
   },
   {
+    "id": "verdanturf-town",
+    "generations": {
+      "3": {
+        "emerald": {
+          "order": 23,
+          "name": "Verdanturf Town",
+          "kind": "town",
+          "locationIds": [],
+          "source": "Bulbapedia, Walkthrough:Pokémon Emerald; no wild, gift or static encounter in this game",
+          "verified": true
+        }
+      }
+    }
+  },
+  {
     "id": "route-111",
     "generations": {
       "3": {
         "emerald": {
-          "order": 21,
+          "order": 24,
           "name": "Route 111",
           "kind": "route",
           "locationIds": [
@@ -361,7 +406,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 22,
+          "order": 25,
           "name": "Route 112",
           "kind": "route",
           "locationIds": [
@@ -378,7 +423,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 23,
+          "order": 26,
           "name": "Fiery Path",
           "kind": "dungeon",
           "locationIds": [
@@ -395,7 +440,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 24,
+          "order": 27,
           "name": "Route 113",
           "kind": "route",
           "locationIds": [
@@ -408,11 +453,26 @@
     }
   },
   {
+    "id": "fallarbor-town",
+    "generations": {
+      "3": {
+        "emerald": {
+          "order": 28,
+          "name": "Fallarbor Town",
+          "kind": "town",
+          "locationIds": [],
+          "source": "Bulbapedia, Walkthrough:Pokémon Emerald; no wild, gift or static encounter in this game",
+          "verified": true
+        }
+      }
+    }
+  },
+  {
     "id": "route-114",
     "generations": {
       "3": {
         "emerald": {
-          "order": 25,
+          "order": 29,
           "name": "Route 114",
           "kind": "route",
           "locationIds": [
@@ -429,7 +489,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 26,
+          "order": 30,
           "name": "Meteor Falls",
           "kind": "dungeon",
           "locationIds": [
@@ -446,7 +506,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 27,
+          "order": 31,
           "name": "Route 115",
           "kind": "route",
           "locationIds": [
@@ -463,7 +523,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 28,
+          "order": 32,
           "name": "Jagged Pass",
           "kind": "dungeon",
           "locationIds": [
@@ -480,7 +540,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 29,
+          "order": 33,
           "name": "Lavaridge Town",
           "kind": "town",
           "locationIds": [
@@ -497,7 +557,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 30,
+          "order": 34,
           "name": "Mirage Tower",
           "kind": "dungeon",
           "locationIds": [
@@ -514,7 +574,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 31,
+          "order": 35,
           "name": "Abandoned Ship",
           "kind": "dungeon",
           "locationIds": [
@@ -531,7 +591,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 32,
+          "order": 36,
           "name": "New Mauville",
           "kind": "dungeon",
           "locationIds": [
@@ -548,7 +608,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 33,
+          "order": 37,
           "name": "Route 118",
           "kind": "route",
           "locationIds": [
@@ -565,7 +625,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 34,
+          "order": 38,
           "name": "Route 119",
           "kind": "route",
           "locationIds": [
@@ -582,7 +642,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 35,
+          "order": 39,
           "name": "Fortree City",
           "kind": "town",
           "locationIds": [
@@ -599,7 +659,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 36,
+          "order": 40,
           "name": "Route 120",
           "kind": "route",
           "locationIds": [
@@ -616,7 +676,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 37,
+          "order": 41,
           "name": "Route 121",
           "kind": "route",
           "locationIds": [
@@ -633,7 +693,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 38,
+          "order": 42,
           "name": "Safari Zone",
           "kind": "special",
           "locationIds": [
@@ -650,7 +710,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 39,
+          "order": 43,
           "name": "Route 122",
           "kind": "route",
           "locationIds": [
@@ -667,7 +727,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 40,
+          "order": 44,
           "name": "Mt. Pyre",
           "kind": "dungeon",
           "locationIds": [
@@ -684,7 +744,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 41,
+          "order": 45,
           "name": "Route 123",
           "kind": "route",
           "locationIds": [
@@ -701,7 +761,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 42,
+          "order": 46,
           "name": "Magma Hideout",
           "kind": "dungeon",
           "locationIds": [
@@ -718,7 +778,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 43,
+          "order": 47,
           "name": "Team Magma Hideout",
           "kind": "dungeon",
           "locationIds": [
@@ -735,7 +795,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 44,
+          "order": 48,
           "name": "Lilycove City",
           "kind": "town",
           "locationIds": [
@@ -752,7 +812,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 45,
+          "order": 49,
           "name": "Team Aqua Hideout",
           "kind": "dungeon",
           "locationIds": [
@@ -769,7 +829,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 46,
+          "order": 50,
           "name": "Route 124",
           "kind": "route",
           "locationIds": [
@@ -786,7 +846,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 47,
+          "order": 51,
           "name": "Mossdeep City",
           "kind": "town",
           "locationIds": [
@@ -803,7 +863,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 48,
+          "order": 52,
           "name": "Route 125",
           "kind": "route",
           "locationIds": [
@@ -820,7 +880,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 49,
+          "order": 53,
           "name": "Shoal Cave",
           "kind": "dungeon",
           "locationIds": [
@@ -837,7 +897,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 50,
+          "order": 54,
           "name": "Route 127",
           "kind": "route",
           "locationIds": [
@@ -854,7 +914,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 51,
+          "order": 55,
           "name": "Route 128",
           "kind": "route",
           "locationIds": [
@@ -871,7 +931,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 52,
+          "order": 56,
           "name": "Seafloor Cavern",
           "kind": "dungeon",
           "locationIds": [
@@ -888,7 +948,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 53,
+          "order": 57,
           "name": "Route 126",
           "kind": "route",
           "locationIds": [
@@ -905,7 +965,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 54,
+          "order": 58,
           "name": "Sootopolis City",
           "kind": "town",
           "locationIds": [
@@ -922,7 +982,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 55,
+          "order": 59,
           "name": "Cave of Origin",
           "kind": "dungeon",
           "locationIds": [
@@ -939,7 +999,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 56,
+          "order": 60,
           "name": "Route 129",
           "kind": "route",
           "locationIds": [
@@ -956,7 +1016,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 57,
+          "order": 61,
           "name": "Route 130",
           "kind": "route",
           "locationIds": [
@@ -973,7 +1033,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 58,
+          "order": 62,
           "name": "Route 131",
           "kind": "route",
           "locationIds": [
@@ -990,7 +1050,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 59,
+          "order": 63,
           "name": "Pacifidlog Town",
           "kind": "town",
           "locationIds": [
@@ -1007,7 +1067,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 60,
+          "order": 64,
           "name": "Route 132",
           "kind": "route",
           "locationIds": [
@@ -1024,7 +1084,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 61,
+          "order": 65,
           "name": "Route 133",
           "kind": "route",
           "locationIds": [
@@ -1041,7 +1101,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 62,
+          "order": 66,
           "name": "Route 134",
           "kind": "route",
           "locationIds": [
@@ -1058,7 +1118,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 63,
+          "order": 67,
           "name": "Desert Ruins",
           "kind": "dungeon",
           "locationIds": [
@@ -1075,7 +1135,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 64,
+          "order": 68,
           "name": "Island Cave",
           "kind": "dungeon",
           "locationIds": [
@@ -1092,7 +1152,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 65,
+          "order": 69,
           "name": "Ancient Tomb",
           "kind": "dungeon",
           "locationIds": [
@@ -1109,7 +1169,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 66,
+          "order": 70,
           "name": "Sky Pillar",
           "kind": "dungeon",
           "locationIds": [
@@ -1126,7 +1186,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 67,
+          "order": 71,
           "name": "Ever Grande City",
           "kind": "town",
           "locationIds": [
@@ -1143,7 +1203,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 68,
+          "order": 72,
           "name": "Victory Road",
           "kind": "dungeon",
           "locationIds": [
@@ -1160,7 +1220,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 69,
+          "order": 73,
           "name": "Altering Cave",
           "kind": "dungeon",
           "locationIds": [
@@ -1177,7 +1237,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 70,
+          "order": 74,
           "name": "Desert Underpass",
           "kind": "dungeon",
           "locationIds": [
@@ -1194,7 +1254,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 71,
+          "order": 75,
           "name": "Terra Cave",
           "kind": "dungeon",
           "locationIds": [
@@ -1211,7 +1271,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 72,
+          "order": 76,
           "name": "Marine Cave",
           "kind": "dungeon",
           "locationIds": [
@@ -1228,7 +1288,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 73,
+          "order": 77,
           "name": "Hoenn Battle Frontier",
           "kind": "special",
           "locationIds": [
@@ -1245,7 +1305,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 74,
+          "order": 78,
           "name": "Faraway Island",
           "kind": "island",
           "locationIds": [
@@ -1262,7 +1322,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 75,
+          "order": 79,
           "name": "Southern Island",
           "kind": "island",
           "locationIds": [
@@ -1279,7 +1339,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 76,
+          "order": 80,
           "name": "Birth Island",
           "kind": "island",
           "locationIds": [
@@ -1296,7 +1356,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 77,
+          "order": 81,
           "name": "Navel Rock",
           "kind": "island",
           "locationIds": [
@@ -1313,7 +1373,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 78,
+          "order": 82,
           "name": "Artisan Cave",
           "kind": "dungeon",
           "locationIds": [
@@ -1330,7 +1390,7 @@
     "generations": {
       "3": {
         "emerald": {
-          "order": 79,
+          "order": 83,
           "name": "Roaming Hoenn",
           "kind": "special",
           "locationIds": [
@@ -1343,11 +1403,28 @@
     }
   },
   {
+    "id": "mirage-island",
+    "generations": {
+      "3": {
+        "emerald": {
+          "order": 84,
+          "name": "Mirage Island",
+          "kind": "dungeon",
+          "locationIds": [
+            1094
+          ],
+          "source": "Not in the walkthrough list; placed last",
+          "verified": false
+        }
+      }
+    }
+  },
+  {
     "id": "hoenn-pokecenter",
     "generations": {
       "3": {
         "emerald": {
-          "order": 80,
+          "order": 85,
           "name": "hoenn-pokecenter",
           "kind": "dungeon",
           "locationIds": [
@@ -1356,23 +1433,6 @@
           "source": "Encounter dump method colosseum-bonus-disc-jpn",
           "verified": true,
           "hiddenReason": "Pokémon Colosseum bonus disc (Japan) only; not obtainable in a normal run"
-        }
-      }
-    }
-  },
-  {
-    "id": "mirage-island",
-    "generations": {
-      "3": {
-        "emerald": {
-          "order": 81,
-          "name": "Mirage Island",
-          "kind": "dungeon",
-          "locationIds": [
-            1094
-          ],
-          "source": "Not in the walkthrough list; placed last",
-          "verified": false
         }
       }
     }

@@ -4,20 +4,12 @@ import { dupeBlock } from './dupes'
 import { useNav } from '../nav/navContext'
 import { LogSheet, type LogDraft } from './LogSheet'
 import { caughtEvents, type Run } from './model'
-import { Frame, Gate, Tabs, TopBar } from './parts'
+import { Frame, Gate, TopBar } from './parts'
 import { Ic, eventId, methodLabel, speciesName, useRunContext } from './helpers'
 import { setOpenArea, useOpenArea } from './ui'
+import { AreaMap, type MapState } from './AreaMap'
 import { sourceKindOf, type UnlockDef } from './unlocks'
 import type { NuzlockeData } from './data'
-
-type Tab = 'open' | 'waiting' | 'done' | 'towns' | 'all'
-const TABS = [
-  { id: 'open', label: 'Open' },
-  { id: 'waiting', label: 'Waiting' },
-  { id: 'done', label: 'Done' },
-  { id: 'towns', label: 'Cities' },
-  { id: 'all', label: 'All' },
-] as const
 
 function stateText(run: Run, areaId: string): string {
   const first = run.events.find((e) => e.type === 'encounter' && e.area === areaId && (!run.rules.exemptGiftsTradesStarter || e.source == null || e.source === 'wild'))
@@ -53,54 +45,45 @@ function Areas({ run, data, addEvent, mutate }: Ctx) {
 }
 
 function AreasBoard({ run, data }: { run: Run; data: NuzlockeData }) {
-  const [tab, setTab] = useState<Tab>('open')
   const [q, setQ] = useState('')
   const sections = useMemo(() => boardSections(run, data.areas, data.rowsByArea, data.unlocks), [run, data])
+  const states = useMemo(() => {
+    const m = new Map<string, MapState>()
+    for (const k of ['open', 'waiting', 'done', 'noWild'] as const) for (const id of sections[k]) m.set(id, k)
+    return m
+  }, [sections])
+  const ids = data.areas.filter((a) => (q.trim() ? a.name.toLowerCase().includes(q.trim().toLowerCase()) : true)).map((a) => a.id)
   const byId = useMemo(() => new Map(data.areas.map((a) => [a.id, a])), [data])
-  const match = (id: string) => (q.trim() ? byId.get(id)!.name.toLowerCase().includes(q.trim().toLowerCase()) : true)
-  const groups: { key: string; title: string; ids: string[]; show: boolean }[] = [
-    { key: 'open', title: 'Open now', ids: sections.open, show: tab === 'open' || tab === 'all' },
-    { key: 'waiting', title: 'Waiting on an unlock', ids: sections.waiting, show: tab === 'waiting' || tab === 'all' },
-    { key: 'done', title: 'Done', ids: sections.done, show: tab === 'done' || tab === 'all' },
-    { key: 'noWild', title: 'No wild encounters', ids: sections.noWild, show: tab === 'all' },
-    { key: 'towns', title: 'Towns and cities', ids: data.areas.filter((a) => a.kind === 'town').map((a) => a.id), show: tab === 'towns' },
-  ]
   return (
     <Frame name="areas" memory="areas">
-      <TopBar title="Areas" sub={`${run.name} · ${data.areas.length} areas`} />
+      <TopBar title="Areas" sub={`${run.name} · ${sections.done.length} of ${data.areas.length} done`} />
+      <AreaMap areas={data.areas} states={states} onPick={setOpenArea} />
       <label className="nz-field" data-layout="search">
         <span className="cap">Search</span>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Route, city or cave" aria-label="Search areas" />
       </label>
-      <Tabs items={TABS} value={tab} onChange={setTab} />
-      <div data-layout="areas-list">
-        {groups.filter((g) => g.show).map((g) => {
-          const ids = g.ids.filter(match)
+      <div data-layout="areas-list" data-testid="areas-all">
+        <div className="nz-sec">
+          <span className="cap">In game order</span>
+          <span className="cap" data-testid="areas-count">{ids.length}</span>
+        </div>
+        {ids.map((id) => {
+          const a = byId.get(id)!
+          const views = areaMethods(run, a.id, data.rowsByArea.get(a.id) ?? [], data.unlocks)
+          const st = areaState(run, a.id)
+          const kind = states.get(id) ?? 'noWild'
           return (
-            <div key={g.key} data-testid={`areas-${g.key}`}>
-              <div className="nz-sec">
-                <span className="cap">{g.title}</span>
-                <span className="cap" data-testid={`areas-${g.key}-count`}>{ids.length}</span>
-              </div>
-              {ids.map((id) => {
-                const a = byId.get(id)!
-                const views = areaMethods(run, a.id, data.rowsByArea.get(a.id) ?? [], data.unlocks)
-                const st = areaState(run, a.id)
-                return (
-                  <button key={id} type="button" className="nz-row tap" onClick={() => setOpenArea(id)} data-testid="area-row" data-area={id}>
-                    <span className="l">
-                      <div>{a.name}</div>
-                      <div className="small muted">{g.key === 'done' ? stateText(run, id) : remaining(views, data.unlocks)}</div>
-                    </span>
-                    <span className={`small ${st === 'failed' ? 'st-dead' : 'st-open'}`}>{g.key === 'open' || g.key === 'waiting' ? '' : stateText(run, id)}</span>
-                    <Ic.Chev className="ic" />
-                  </button>
-                )
-              })}
-              {ids.length === 0 ? <p className="nz-pad muted small">Nothing here.</p> : null}
-            </div>
+            <button key={id} type="button" className={`nz-row tap ${kind}`} onClick={() => setOpenArea(id)} data-testid="area-row" data-area={id} data-state={kind}>
+              <span className="l">
+                <div>{a.name}</div>
+                <div className="small muted">{kind === 'done' ? stateText(run, id) : remaining(views, data.unlocks)}</div>
+              </span>
+              <span className={`small ${st === 'failed' ? 'st-dead' : 'st-open'}`}>{kind === 'open' || kind === 'waiting' || kind === 'noWild' ? '' : stateText(run, id)}</span>
+              <Ic.Chev className="ic" />
+            </button>
           )
         })}
+        {ids.length === 0 ? <p className="nz-pad muted small">Nothing matches.</p> : null}
       </div>
     </Frame>
   )

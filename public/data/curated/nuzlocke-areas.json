@@ -9,7 +9,7 @@
               447
             ],
             "name": "Abandoned Ship",
-            "order": 31,
+            "order": 35,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 9",
             "verified": true
           }
@@ -26,7 +26,7 @@
               490
             ],
             "name": "Altering Cave",
-            "order": 69,
+            "order": 73,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 20",
             "verified": true
           }
@@ -43,7 +43,7 @@
               583
             ],
             "name": "Ancient Tomb",
-            "order": 65,
+            "order": 69,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 17",
             "verified": true
           }
@@ -60,7 +60,7 @@
               489
             ],
             "name": "Artisan Cave",
-            "order": 78,
+            "order": 82,
             "source": "Placed post-game by owner review; not in the Bulbapedia walkthrough part list",
             "verified": false
           }
@@ -77,7 +77,7 @@
               810
             ],
             "name": "Birth Island",
-            "order": 76,
+            "order": 80,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 22",
             "verified": true
           }
@@ -94,7 +94,7 @@
               443
             ],
             "name": "Cave of Origin",
-            "order": 55,
+            "order": 59,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 16",
             "verified": true
           }
@@ -111,7 +111,7 @@
               582
             ],
             "name": "Desert Ruins",
-            "order": 63,
+            "order": 67,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 17",
             "verified": true
           }
@@ -128,7 +128,7 @@
               488
             ],
             "name": "Desert Underpass",
-            "order": 70,
+            "order": 74,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 20",
             "verified": true
           }
@@ -145,7 +145,7 @@
               484
             ],
             "name": "Dewford Town",
-            "order": 13,
+            "order": 14,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 3",
             "verified": true
           }
@@ -162,7 +162,7 @@
               434
             ],
             "name": "Ever Grande City",
-            "order": 67,
+            "order": 71,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 18",
             "verified": true
           }
@@ -174,12 +174,27 @@
       "generations": {
         "3": {
           "emerald": {
+            "kind": "town",
+            "locationIds": [],
+            "name": "Fallarbor Town",
+            "order": 28,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald; no wild, gift or static encounter in this game",
+            "verified": true
+          }
+        }
+      },
+      "id": "fallarbor-town"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
             "kind": "island",
             "locationIds": [
               812
             ],
             "name": "Faraway Island",
-            "order": 74,
+            "order": 78,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 22",
             "verified": true
           }
@@ -196,7 +211,7 @@
               440
             ],
             "name": "Fiery Path",
-            "order": 23,
+            "order": 26,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 6",
             "verified": true
           }
@@ -213,7 +228,7 @@
               574
             ],
             "name": "Fortree City",
-            "order": 35,
+            "order": 39,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 10",
             "verified": true
           }
@@ -230,7 +245,7 @@
               437
             ],
             "name": "Granite Cave",
-            "order": 14,
+            "order": 15,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 3",
             "verified": true
           }
@@ -247,7 +262,7 @@
               813
             ],
             "name": "Hoenn Battle Frontier",
-            "order": 73,
+            "order": 77,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 21",
             "verified": true
           }
@@ -265,7 +280,7 @@
               1089
             ],
             "name": "hoenn-pokecenter",
-            "order": 80,
+            "order": 85,
             "source": "Encounter dump method colosseum-bonus-disc-jpn",
             "verified": true
           }
@@ -282,7 +297,7 @@
               581
             ],
             "name": "Island Cave",
-            "order": 64,
+            "order": 68,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 17",
             "verified": true
           }
@@ -299,7 +314,7 @@
               439
             ],
             "name": "Jagged Pass",
-            "order": 28,
+            "order": 32,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 7",
             "verified": true
           }
@@ -316,7 +331,7 @@
               569
             ],
             "name": "Lavaridge Town",
-            "order": 29,
+            "order": 33,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 7",
             "verified": true
           }
@@ -333,7 +348,7 @@
               431
             ],
             "name": "Lilycove City",
-            "order": 44,
+            "order": 48,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 13",
             "verified": true
           }
@@ -367,7 +382,7 @@
               486
             ],
             "name": "Magma Hideout",
-            "order": 42,
+            "order": 46,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 12",
             "verified": true
           }
@@ -384,7 +399,7 @@
               804
             ],
             "name": "Marine Cave",
-            "order": 72,
+            "order": 76,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 20",
             "verified": true
           }
@@ -396,12 +411,27 @@
       "generations": {
         "3": {
           "emerald": {
+            "kind": "town",
+            "locationIds": [],
+            "name": "Mauville City",
+            "order": 21,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald; no wild, gift or static encounter in this game",
+            "verified": true
+          }
+        }
+      },
+      "id": "mauville-city"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
             "kind": "dungeon",
             "locationIds": [
               435
             ],
             "name": "Meteor Falls",
-            "order": 26,
+            "order": 30,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 7",
             "verified": true
           }
@@ -418,7 +448,7 @@
               1094
             ],
             "name": "Mirage Island",
-            "order": 81,
+            "order": 84,
             "source": "Not in the walkthrough list; placed last",
             "verified": false
           }
@@ -435,7 +465,7 @@
               487
             ],
             "name": "Mirage Tower",
-            "order": 30,
+            "order": 34,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 8",
             "verified": true
           }
@@ -452,7 +482,7 @@
               432
             ],
             "name": "Mossdeep City",
-            "order": 47,
+            "order": 51,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 14",
             "verified": true
           }
@@ -469,7 +499,7 @@
               441
             ],
             "name": "Mt. Pyre",
-            "order": 40,
+            "order": 44,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 12",
             "verified": true
           }
@@ -486,7 +516,7 @@
               811
             ],
             "name": "Navel Rock",
-            "order": 77,
+            "order": 81,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 22",
             "verified": true
           }
@@ -503,7 +533,7 @@
               446
             ],
             "name": "New Mauville",
-            "order": 32,
+            "order": 36,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 9",
             "verified": true
           }
@@ -516,11 +546,26 @@
         "3": {
           "emerald": {
             "kind": "town",
+            "locationIds": [],
+            "name": "Oldale Town",
+            "order": 3,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald; no wild, gift or static encounter in this game",
+            "verified": true
+          }
+        }
+      },
+      "id": "oldale-town"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "kind": "town",
             "locationIds": [
               485
             ],
             "name": "Pacifidlog Town",
-            "order": 59,
+            "order": 63,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 16",
             "verified": true
           }
@@ -537,7 +582,7 @@
               429
             ],
             "name": "Petalburg City",
-            "order": 5,
+            "order": 6,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 1",
             "verified": true
           }
@@ -554,7 +599,7 @@
               438
             ],
             "name": "Petalburg Woods",
-            "order": 7,
+            "order": 8,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 2",
             "verified": true
           }
@@ -571,7 +616,7 @@
               801
             ],
             "name": "Roaming Hoenn",
-            "order": 79,
+            "order": 83,
             "source": "Roamers; no fixed area. Placed last",
             "verified": false
           }
@@ -605,7 +650,7 @@
               450
             ],
             "name": "Route 102",
-            "order": 4,
+            "order": 5,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 1",
             "verified": true
           }
@@ -622,7 +667,7 @@
               451
             ],
             "name": "Route 103",
-            "order": 3,
+            "order": 4,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 1",
             "verified": true
           }
@@ -639,7 +684,7 @@
               452
             ],
             "name": "Route 104",
-            "order": 6,
+            "order": 7,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 2",
             "verified": true
           }
@@ -656,7 +701,7 @@
               453
             ],
             "name": "Route 105",
-            "order": 11,
+            "order": 12,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 3",
             "verified": true
           }
@@ -673,7 +718,7 @@
               454
             ],
             "name": "Route 106",
-            "order": 12,
+            "order": 13,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 3",
             "verified": true
           }
@@ -690,7 +735,7 @@
               455
             ],
             "name": "Route 107",
-            "order": 15,
+            "order": 16,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 3",
             "verified": true
           }
@@ -707,7 +752,7 @@
               456
             ],
             "name": "Route 108",
-            "order": 16,
+            "order": 17,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 3",
             "verified": true
           }
@@ -724,7 +769,7 @@
               457
             ],
             "name": "Route 109",
-            "order": 17,
+            "order": 18,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 3",
             "verified": true
           }
@@ -741,7 +786,7 @@
               458
             ],
             "name": "Route 110",
-            "order": 19,
+            "order": 20,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 4",
             "verified": true
           }
@@ -758,7 +803,7 @@
               459
             ],
             "name": "Route 111",
-            "order": 21,
+            "order": 24,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 6",
             "verified": true
           }
@@ -775,7 +820,7 @@
               460
             ],
             "name": "Route 112",
-            "order": 22,
+            "order": 25,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 6",
             "verified": true
           }
@@ -792,7 +837,7 @@
               461
             ],
             "name": "Route 113",
-            "order": 24,
+            "order": 27,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 6",
             "verified": true
           }
@@ -809,7 +854,7 @@
               462
             ],
             "name": "Route 114",
-            "order": 25,
+            "order": 29,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 6",
             "verified": true
           }
@@ -826,7 +871,7 @@
               463
             ],
             "name": "Route 115",
-            "order": 27,
+            "order": 31,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 7",
             "verified": true
           }
@@ -843,7 +888,7 @@
               464
             ],
             "name": "Route 116",
-            "order": 9,
+            "order": 10,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 2",
             "verified": true
           }
@@ -860,7 +905,7 @@
               465
             ],
             "name": "Route 117",
-            "order": 20,
+            "order": 22,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 5",
             "verified": true
           }
@@ -877,7 +922,7 @@
               466
             ],
             "name": "Route 118",
-            "order": 33,
+            "order": 37,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 9",
             "verified": true
           }
@@ -894,7 +939,7 @@
               467
             ],
             "name": "Route 119",
-            "order": 34,
+            "order": 38,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 10",
             "verified": true
           }
@@ -911,7 +956,7 @@
               468
             ],
             "name": "Route 120",
-            "order": 36,
+            "order": 40,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 10",
             "verified": true
           }
@@ -928,7 +973,7 @@
               469
             ],
             "name": "Route 121",
-            "order": 37,
+            "order": 41,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 11",
             "verified": true
           }
@@ -945,7 +990,7 @@
               470
             ],
             "name": "Route 122",
-            "order": 39,
+            "order": 43,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 11",
             "verified": true
           }
@@ -962,7 +1007,7 @@
               471
             ],
             "name": "Route 123",
-            "order": 41,
+            "order": 45,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 12",
             "verified": true
           }
@@ -979,7 +1024,7 @@
               472
             ],
             "name": "Route 124",
-            "order": 46,
+            "order": 50,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 14",
             "verified": true
           }
@@ -996,7 +1041,7 @@
               473
             ],
             "name": "Route 125",
-            "order": 48,
+            "order": 52,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 14",
             "verified": true
           }
@@ -1013,7 +1058,7 @@
               474
             ],
             "name": "Route 126",
-            "order": 53,
+            "order": 57,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 16",
             "verified": true
           }
@@ -1030,7 +1075,7 @@
               475
             ],
             "name": "Route 127",
-            "order": 50,
+            "order": 54,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 15",
             "verified": true
           }
@@ -1047,7 +1092,7 @@
               476
             ],
             "name": "Route 128",
-            "order": 51,
+            "order": 55,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 15",
             "verified": true
           }
@@ -1064,7 +1109,7 @@
               477
             ],
             "name": "Route 129",
-            "order": 56,
+            "order": 60,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 16",
             "verified": true
           }
@@ -1081,7 +1126,7 @@
               478
             ],
             "name": "Route 130",
-            "order": 57,
+            "order": 61,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 16",
             "verified": true
           }
@@ -1098,7 +1143,7 @@
               479
             ],
             "name": "Route 131",
-            "order": 58,
+            "order": 62,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 16",
             "verified": true
           }
@@ -1115,7 +1160,7 @@
               480
             ],
             "name": "Route 132",
-            "order": 60,
+            "order": 64,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 17",
             "verified": true
           }
@@ -1132,7 +1177,7 @@
               481
             ],
             "name": "Route 133",
-            "order": 61,
+            "order": 65,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 17",
             "verified": true
           }
@@ -1149,7 +1194,7 @@
               482
             ],
             "name": "Route 134",
-            "order": 62,
+            "order": 66,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 17",
             "verified": true
           }
@@ -1166,7 +1211,7 @@
               573
             ],
             "name": "Rustboro City",
-            "order": 8,
+            "order": 9,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 2",
             "verified": true
           }
@@ -1183,7 +1228,7 @@
               436
             ],
             "name": "Rusturf Tunnel",
-            "order": 10,
+            "order": 11,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 2",
             "verified": true
           }
@@ -1200,7 +1245,7 @@
               483
             ],
             "name": "Safari Zone",
-            "order": 38,
+            "order": 42,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 11",
             "verified": true
           }
@@ -1217,7 +1262,7 @@
               442
             ],
             "name": "Seafloor Cavern",
-            "order": 52,
+            "order": 56,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 15",
             "verified": true
           }
@@ -1234,7 +1279,7 @@
               445
             ],
             "name": "Shoal Cave",
-            "order": 49,
+            "order": 53,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 15",
             "verified": true
           }
@@ -1251,7 +1296,7 @@
               448
             ],
             "name": "Sky Pillar",
-            "order": 66,
+            "order": 70,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 17",
             "verified": true
           }
@@ -1268,7 +1313,7 @@
               430
             ],
             "name": "Slateport City",
-            "order": 18,
+            "order": 19,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 4",
             "verified": true
           }
@@ -1285,7 +1330,7 @@
               433
             ],
             "name": "Sootopolis City",
-            "order": 54,
+            "order": 58,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 16",
             "verified": true
           }
@@ -1302,7 +1347,7 @@
               578
             ],
             "name": "Southern Island",
-            "order": 75,
+            "order": 79,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 22",
             "verified": true
           }
@@ -1319,7 +1364,7 @@
               692
             ],
             "name": "Team Aqua Hideout",
-            "order": 45,
+            "order": 49,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 13",
             "verified": true
           }
@@ -1336,7 +1381,7 @@
               694
             ],
             "name": "Team Magma Hideout",
-            "order": 43,
+            "order": 47,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 12",
             "verified": true
           }
@@ -1353,7 +1398,7 @@
               803
             ],
             "name": "Terra Cave",
-            "order": 71,
+            "order": 75,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 20",
             "verified": true
           }
@@ -1365,12 +1410,27 @@
       "generations": {
         "3": {
           "emerald": {
+            "kind": "town",
+            "locationIds": [],
+            "name": "Verdanturf Town",
+            "order": 23,
+            "source": "Bulbapedia, Walkthrough:Pokémon Emerald; no wild, gift or static encounter in this game",
+            "verified": true
+          }
+        }
+      },
+      "id": "verdanturf-town"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
             "kind": "dungeon",
             "locationIds": [
               444
             ],
             "name": "Victory Road",
-            "order": 68,
+            "order": 72,
             "source": "Bulbapedia, Walkthrough:Pokémon Emerald, Part 18",
             "verified": true
           }
