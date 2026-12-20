@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { dataUrl, getEvolutionChain, getSpecies } from '../../data/loader'
 import { chainForGeneration } from '../../data/evolutionEra'
 import type { EvolutionNode } from '../../data/types'
-import { curatedFor, groupRowsByArea, orderedAreas, type AreaDef, type EncounterRow } from './areas'
+import { curatedFor, groupRowsByArea, orderedAreas, subAreaLabel, type AreaDef, type EncounterRow } from './areas'
 import type { LineOf } from './dupes'
 import type { UnlockDef } from './unlocks'
 
@@ -18,6 +18,10 @@ export interface NuzlockeData {
   unlocks: UnlockDef[]
   rowsByArea: Map<string, EncounterRow[]>
   lineOf: LineOf
+  /** Label of each location area inside its area ("B1F", "Summit", "Main"). */
+  subLabel: (locationAreaId: number) => string
+  /** Location areas that make up each area: more than one means floors/rooms to tell apart. */
+  floorsByArea: Map<string, number>
 }
 
 const cache = new Map<string, Promise<NuzlockeData>>()
@@ -58,17 +62,33 @@ export function loadNuzlockeData(game: string): Promise<NuzlockeData> {
       fetchJson<EncounterRow[]>(`encounters/${game}.json`),
       fetchJson<{ records: never[] }>('curated/nuzlocke-areas.json'),
       fetchJson<{ records: never[] }>('curated/nuzlocke-unlocks.json'),
-    ]).then(([rows, areaFile, unlockFile]) => {
+      fetchJson<{ areas: Record<string, { display_name: string; name: string; location_id: number }> }>('locations.json'),
+    ]).then(([rows, areaFile, unlockFile, locs]) => {
       const areas = orderedAreas(curatedFor<Omit<AreaDef, 'id'>>(areaFile.records, meta.generation, game) as AreaDef[])
       const unlocks = curatedFor<Omit<UnlockDef, 'id'>>(unlockFile.records, meta.generation, game) as UnlockDef[]
+      const rowsByArea = groupRowsByArea(rows, areas)
+      const base = new Map<number, string>()
+      for (const a of Object.values(locs.areas)) {
+        const plain = a.display_name.replace(/\s*\(.*\)\s*$/, '')
+        const cur = base.get(a.location_id)
+        if (cur === undefined || plain.length < cur.length) base.set(a.location_id, plain)
+      }
+      const floorsByArea = new Map<string, number>()
+      for (const [id, list] of rowsByArea) floorsByArea.set(id, new Set(list.map((r) => r.location_area_id)).size)
+      const subLabel = (id: number) => {
+        const a = locs.areas[String(id)]
+        return a ? subAreaLabel(a.display_name, a.name, base.get(a.location_id) ?? '') : 'Main'
+      }
       return {
         game,
         generation: meta.generation,
         rows,
         areas,
         unlocks,
-        rowsByArea: groupRowsByArea(rows, areas),
+        rowsByArea,
         lineOf: makeLineOf(meta.generation),
+        subLabel,
+        floorsByArea,
       }
     })
     p.catch(() => cache.delete(game))

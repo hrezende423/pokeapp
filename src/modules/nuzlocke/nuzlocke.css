@@ -93,3 +93,8 @@
 .nz-map .pt.done .dot { fill: var(--color-border-strong); stroke: var(--color-bg-surface); }
 .nz-map text { letter-spacing: 0; text-transform: none; font-size: 6.5px; fill: var(--color-text-default); stroke: var(--color-bg-surface); stroke-width: 1.6px; paint-order: stroke; font-family: var(--font-family-sans); pointer-events: none; }
 .nz-row.done { opacity: 0.6; }
+
+.nz-sub { padding: var(--space-2) var(--space-4) var(--space-1); letter-spacing: 0; text-transform: none; border-bottom: 1px solid var(--color-border-hairline); }
+.nz-top .steps { grid-row: 1 / span 2; grid-column: 3; display: flex; gap: var(--space-1); }
+.nz-top .steps button { display: grid; place-items: center; width: 36px; height: 36px; }
+.nz-top .steps button:disabled { opacity: .3; }

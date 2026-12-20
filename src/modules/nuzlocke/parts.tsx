@@ -18,7 +18,9 @@ export function Frame({ name, children, memory }: { name: string; children: Reac
   )
 }
 
-export function TopBar({ title, sub, onBack }: { title: string; sub?: string; onBack?: () => void }) {
+export interface Step { label: string; go: () => void }
+
+export function TopBar({ title, sub, onBack, prev, next }: { title: string; sub?: string; onBack?: () => void; prev?: Step | null; next?: Step | null }) {
   return (
     <header className="nz-top" data-layout="topbar">
       {onBack ? (
@@ -29,7 +31,18 @@ export function TopBar({ title, sub, onBack }: { title: string; sub?: string; on
         <span />
       )}
       <h2>{title}</h2>
-      <span />
+      {prev !== undefined || next !== undefined ? (
+        <span className="steps" data-layout="steps">
+          <button type="button" aria-label={prev ? `Previous: ${prev.label}` : 'Previous area'} title={prev?.label} disabled={!prev} onClick={prev?.go} data-testid="area-prev">
+            <Ic.Back className="ic" />
+          </button>
+          <button type="button" aria-label={next ? `Next: ${next.label}` : 'Next area'} title={next?.label} disabled={!next} onClick={next?.go} data-testid="area-next">
+            <Ic.Chev className="ic" />
+          </button>
+        </span>
+      ) : (
+        <span />
+      )}
       {sub ? <span className="sub">{sub}</span> : null}
     </header>
   )

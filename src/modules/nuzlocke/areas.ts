@@ -88,9 +88,39 @@ export function areaHasExtra(run: Run, areaId: string): boolean {
   return run.events.some((e) => e.type === 'encounter' && e.area === areaId && e.source != null && e.source !== 'wild')
 }
 
+/** Methods whose rows are a slot table: the chances of one floor/area add up to 100. */
+export const PERCENT_METHODS: ReadonlySet<string> = new Set(['walk', 'old-rod', 'good-rod', 'super-rod', 'surf', 'rock-smash'])
+
+/** One floor / room / side of an area (a PokeAPI location area), with its own rows and chances. */
+export interface SubAreaView {
+  id: number
+  label: string
+  rows: EncounterRow[]
+}
+
+/**
+ * Short name of a location area inside its area: "Granite Cave (B1F)" -> "B1F", the plain
+ * name -> "Main". `base` is the area's plain name ("Granite Cave"), `slug` the PokeAPI slug.
+ */
+export function subAreaLabel(display: string, slug: string, base: string): string {
+  const up = (s: string) => (/^[a-z]?\d+f$/i.test(s) ? s.toUpperCase() : s.charAt(0).toUpperCase() + s.slice(1))
+  const paren = /^(.*?)\s*\(([^)]+)\)\s*$/.exec(display)
+  if (paren) return /^(road|route) \d+$/i.test(paren[2]) ? up(paren[1]) : up(paren[2])
+  if (/^[a-z0-9]+(-[a-z0-9]+)+$/.test(display)) {
+    const b = base.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+    const rest = display.startsWith(b + '-') ? display.slice(b.length + 1) : display
+    return up(rest.replace(/-/g, ' '))
+  }
+  void slug
+  if (display.length > base.length && display.startsWith(base)) return up(display.slice(base.length).trim())
+  return 'Main'
+}
+
 export interface MethodView {
   method: string
   rows: EncounterRow[]
+  /** The rows split by location area, in location-area order (one entry when the area has no floors). */
+  subs: { id: number; rows: EncounterRow[] }[]
   /** The unlock id still missing, or null when the method is open. */
   locked: string | null
   /** The first encounter for this method (or area) is already spent. */
@@ -125,6 +155,9 @@ export function areaMethods(
     .map(([method, rows]) => ({
       method,
       rows,
+      subs: [...new Set(rows.map((r) => r.location_area_id))]
+        .sort((a, b) => a - b)
+        .map((id) => ({ id, rows: rows.filter((r) => r.location_area_id === id) })),
       wild: isWildMethod(method),
       locked: lockedBy(method, defs, run.unlocks),
       used: run.rules.encounterMethodClause ? events.some((e) => e.method === method) : areaUsed,

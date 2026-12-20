@@ -117,6 +117,22 @@ hr('6. CURATED FILES')
   check('every dump location covered exactly once', [...locs].every((l) => cover.get(l) === 1) && [...cover.keys()].every((l) => locs.has(l)))
   check('areas run in game order, cities included', ['littleroot-town', 'route-101', 'oldale-town', 'route-103', 'route-102', 'petalburg-city', 'route-104'].every((id, i) => areas[i].id === id), areas.slice(0, 8).map((x) => x.id).join(','))
   check('every Hoenn town is an area', ['oldale-town', 'mauville-city', 'verdanturf-town', 'fallarbor-town', 'rustboro-city', 'lavaridge-town', 'fortree-city'].every((id) => areas.some((x) => x.id === id)))
+  const locAreas = json('public/data/locations.json').areas
+  const baseOf = (locId) => Object.values(locAreas).filter((x) => x.location_id === locId).map((x) => x.display_name.replace(/\s*\(.*\)\s*$/, '')).sort((p, q) => p.length - q.length)[0]
+  const lab = (id) => { const x = locAreas[String(id)]; return areasMod.subAreaLabel(x.display_name, x.name, baseOf(x.location_id)) }
+  const overs = []
+  for (const m of areasMod.PERCENT_METHODS) {
+    const sums = new Map()
+    for (const r of rows) if (r.method === m) sums.set(r.location_area_id, (sums.get(r.location_area_id) ?? 0) + r.chance)
+    for (const [id, t] of sums) if (Math.abs(t - 100) > 0.5) overs.push(`${m}@${id}=${t}`)
+  }
+  check('slot chances add up to 100 per floor', overs.length === 0, overs.slice(0, 4).join(','))
+  const pyre = areaRecs.find((r) => r.id === 'mt-pyre').generations['3'].emerald.locationIds
+  const pyreFloors = [...new Set(rows.filter((r) => pyre.includes(r.location_id)).map((r) => r.location_area_id))].sort((p, q) => p - q).map(lab)
+  check('Mt. Pyre floors are told apart', JSON.stringify(pyreFloors) === '["1F","2F","3F","4F","5F","6F","Outside","Summit"]', pyreFloors.join(','))
+  const perLoc = new Map(); for (const r of rows) { const k = r.location_id; const set = perLoc.get(k) ?? new Map(); set.set(r.location_area_id, lab(r.location_area_id)); perLoc.set(k, set) }
+  const clash = [...perLoc].filter(([, m]) => new Set(m.values()).size !== m.size).map(([k, m]) => `${k}:${[...m.values()]}`)
+  check('floor labels are unique inside a location', clash.length === 0, clash.slice(0, 3).join(' | '))
   check('orders unique', new Set(allAreas.map((a) => a.order)).size === allAreas.length)
   check('every area has a source', allAreas.every((a) => a.source.length > 0))
   const methods = new Set(rows.map((r) => r.method))

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { areaMethods, areaState, boardSections, chanceOf, levelRange, type AreaDef, type MethodView } from './areas'
+import { areaMethods, areaState, boardSections, chanceOf, levelRange, PERCENT_METHODS, type AreaDef, type MethodView } from './areas'
 import { dupeBlock } from './dupes'
 import { useNav } from '../nav/navContext'
 import { LogSheet, type LogDraft } from './LogSheet'
@@ -92,6 +92,8 @@ function AreasBoard({ run, data }: { run: Run; data: NuzlockeData }) {
 interface Pick {
   speciesId: number
   method: string
+  /** The floor/room the Pokémon was picked from (a location area), when the area has several. */
+  sub?: number
 }
 
 function Detail({
@@ -110,6 +112,12 @@ function Detail({
   const [pick, setPick] = useState<Pick | null>(null)
   const rows = data.rowsByArea.get(area.id) ?? []
   const views = areaMethods(run, area.id, rows, data.unlocks)
+  const floors = data.floorsByArea.get(area.id) ?? 1
+  const at = data.areas.findIndex((a) => a.id === area.id)
+  const stepTo = (d: number) => {
+    const t = data.areas[at + d]
+    return t ? { label: t.name, go: () => setOpenArea(t.id) } : null
+  }
   const st = areaState(run, area.id)
   const last = [...run.events].reverse().find((e) => e.type === 'encounter' && e.area === area.id)
   const log = (outcome: 'failed' | 'fled' | 'skipped') =>
@@ -133,7 +141,7 @@ function Detail({
   const subtitle = st === 'open' ? 'First encounter open' : stateText(run, area.id)
   return (
     <Frame name="area" memory={`area-${area.id}`}>
-      <TopBar title={area.name} sub={subtitle} onBack={() => setOpenArea(null)} />
+      <TopBar title={area.name} sub={subtitle} onBack={() => setOpenArea(null)} prev={stepTo(-1)} next={stepTo(1)} />
       {!area.verified ? <p className="nz-note info">Position in the order is unverified: {area.source}</p> : null}
       {views.some((v) => v.wild) ? (
         <>
@@ -148,7 +156,7 @@ function Detail({
       {views.length === 0 ? <p className="nz-pad muted">No encounters recorded for this area.</p> : null}
       <div data-layout="methods">
         {views.map((v) => {
-          const ids = [...new Set(v.rows.map((r) => r.species_id))].sort((a, b) => chanceOf(v.rows, b) - chanceOf(v.rows, a))
+          const speciesCount = new Set(v.rows.map((r) => r.species_id)).size
           const closed = v.wild && v.used
           return (
             <div key={v.method} data-testid={`method-${v.method}`} data-locked={v.locked ?? undefined}>
@@ -159,32 +167,40 @@ function Detail({
                 ) : closed ? (
                   <span className="small muted">First encounter used</span>
                 ) : (
-                  <span className="mono muted small">{ids.length} species</span>
+                  <span className="mono muted small">{speciesCount} species</span>
                 )}
               </div>
-              {ids.map((id) => {
-                const block = v.wild ? dupeBlock(run, id, data.lineOf) : null
-                const own = caughtEvents(run).some((e) => e.speciesId === id)
-                const off = !!v.locked || closed || !!block
-                const range = levelRange(v.rows, id)!
-                const body = (
-                  <>
-                    <span className="l">
-                      <div>{speciesName(id)}</div>
-                      {block ? <div className="small st-block">Dupes clause: {speciesName(block.speciesId!)} line already caught</div> : null}
-                      {own && !block ? <div className="small muted">Caught</div> : null}
-                    </span>
-                    <span className="mono muted small">{range[0] === range[1] ? range[0] : `${range[0]}–${range[1]}`}</span>
-                    <span className="mono small r">{v.rows.some((r) => r.chance) ? `${chanceOf(v.rows, id)}%` : ''}</span>
-                  </>
-                )
-                const style = { gridTemplateColumns: 'minmax(0,1fr) 64px 48px' }
-                return off ? (
-                  <div key={id} className="nz-row lockrow" style={style} data-testid="species-row" data-species={id}>{body}</div>
-                ) : (
-                  <button key={id} type="button" className="nz-row" style={style} onClick={() => setPick({ speciesId: id, method: v.method })} data-testid="species-row" data-species={id}>
-                    {body}
-                  </button>
+              {v.subs.map((sub) => {
+                const ids = [...new Set(sub.rows.map((r) => r.species_id))].sort((x, y) => chanceOf(sub.rows, y) - chanceOf(sub.rows, x))
+                return (
+                  <div key={sub.id} data-testid="sub-area" data-sub={sub.id}>
+                    {floors > 1 ? <div className="nz-sub small muted">{data.subLabel(sub.id)}</div> : null}
+                    {ids.map((id) => {
+                      const block = v.wild ? dupeBlock(run, id, data.lineOf) : null
+                      const own = caughtEvents(run).some((e) => e.speciesId === id)
+                      const off = !!v.locked || closed || !!block
+                      const range = levelRange(sub.rows, id)!
+                      const body = (
+                        <>
+                          <span className="l">
+                            <div>{speciesName(id)}</div>
+                            {block ? <div className="small st-block">Dupes clause: {speciesName(block.speciesId!)} line already caught</div> : null}
+                            {own && !block ? <div className="small muted">Caught</div> : null}
+                          </span>
+                          <span className="mono muted small">{range[0] === range[1] ? range[0] : `${range[0]}–${range[1]}`}</span>
+                          <span className="mono small r">{PERCENT_METHODS.has(v.method) ? `${chanceOf(sub.rows, id)}%` : ''}</span>
+                        </>
+                      )
+                      const style = { gridTemplateColumns: 'minmax(0,1fr) 64px 48px' }
+                      return off ? (
+                        <div key={id} className="nz-row lockrow" style={style} data-testid="species-row" data-species={id}>{body}</div>
+                      ) : (
+                        <button key={id} type="button" className="nz-row" style={style} onClick={() => setPick({ speciesId: id, method: v.method, sub: floors > 1 ? sub.id : undefined })} data-testid="species-row" data-species={id}>
+                          {body}
+                        </button>
+                      )
+                    })}
+                  </div>
                 )
               })}
             </div>
@@ -208,7 +224,10 @@ function Detail({
           areaName={area.name}
           speciesId={pick.speciesId}
           method={pick.method}
-          rows={views.find((v) => v.method === pick.method)?.rows ?? []}
+          rows={(() => {
+            const v = views.find((x) => x.method === pick.method)
+            return (pick.sub != null ? v?.subs.find((x) => x.id === pick.sub)?.rows : v?.rows) ?? []
+          })()}
           nicknameRequired={run.rules.nicknameRequired}
           onSave={save}
           onClose={() => setPick(null)}
