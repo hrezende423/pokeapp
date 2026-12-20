@@ -1,5 +1,7 @@
 import { IconChevronLeft, IconChevronRight, IconLock, IconMinus, IconPlus } from '@tabler/icons-react'
-import { useCallback } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { loadTrainers } from '../../data/trainers'
+import { bossesOf, type Boss } from './bosses'
 import { getSpecies } from '../../data/loader'
 import { useNuzlockeData, type DataState } from './data'
 import { activeRun, updateRun, withEvent, withUnlock, type Run, type RunEvent } from './model'
@@ -51,4 +53,20 @@ export function useRunContext() {
   const addEvent = useCallback((e: RunEvent) => mutate((r) => withEvent(r, e)), [mutate])
   const setUnlock = useCallback((id: string, on: boolean) => mutate((r) => withUnlock(r, id, on)), [mutate])
   return { doc, run, state, mutate, addEvent, setUnlock }
+}
+
+/** The game's bosses in play order, loaded on first use (the trainer bundle is large). */
+export function useBosses(game: string): Boss[] | null {
+  const [state, setState] = useState<{ game: string; bosses: Boss[] } | null>(null)
+  useEffect(() => {
+    let live = true
+    loadTrainers(game).then(
+      (p) => live && setState({ game, bosses: bossesOf(p.trainers) }),
+      () => live && setState({ game, bosses: [] }),
+    )
+    return () => {
+      live = false
+    }
+  }, [game])
+  return state && state.game === game ? state.bosses : null
 }

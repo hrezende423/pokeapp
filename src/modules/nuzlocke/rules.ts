@@ -11,8 +11,10 @@ export interface RuleSet {
   exemptGiftsTradesStarter: boolean
   /** One first encounter per METHOD per area, instead of one per area. */
   encounterMethodClause: boolean
-  /** Slice 4. */
+  /** Shows the cap (the next boss's top level) on the Run home and the battle prep. */
   levelCap: boolean
+  /** Every catch is paired with a partner's; when one dies the other is lost too. */
+  soulLink: boolean
   nicknameRequired: boolean
 }
 
@@ -24,6 +26,7 @@ export const RULE_KEYS = [
   'exemptGiftsTradesStarter',
   'encounterMethodClause',
   'levelCap',
+  'soulLink',
   'nicknameRequired',
 ] as const satisfies readonly (keyof RuleSet)[]
 
@@ -35,6 +38,7 @@ export const RULE_LABELS: Record<keyof RuleSet, string> = {
   exemptGiftsTradesStarter: 'Gifts, trades and the starter are exempt',
   encounterMethodClause: 'One first encounter per method',
   levelCap: 'Level cap',
+  soulLink: 'Soul Link (paired catches)',
   nicknameRequired: 'Nickname every catch',
 }
 
@@ -46,6 +50,7 @@ const STANDARD: RuleSet = {
   exemptGiftsTradesStarter: true,
   encounterMethodClause: false,
   levelCap: false,
+  soulLink: false,
   nicknameRequired: true,
 }
 
@@ -54,7 +59,7 @@ export type PresetId = 'standard' | 'wedlocke' | 'soulLink' | 'egglocke' | 'mono
 export const PRESETS: Record<PresetId, RuleSet> = {
   standard: STANDARD,
   wedlocke: { ...STANDARD },
-  soulLink: { ...STANDARD },
+  soulLink: { ...STANDARD, soulLink: true },
   egglocke: { ...STANDARD },
   monotype: { ...STANDARD },
   randomlocke: { ...STANDARD },

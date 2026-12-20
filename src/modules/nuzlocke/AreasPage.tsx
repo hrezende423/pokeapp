@@ -134,6 +134,7 @@ function Detail({
       level: d.level,
       method: pick.method,
       nickname: d.nickname || undefined,
+      partner: run.rules.soulLink && d.partner ? d.partner : undefined,
       source: sourceKindOf(pick.method),
     })
     setPick(null)
@@ -229,6 +230,7 @@ function Detail({
             return (pick.sub != null ? v?.subs.find((x) => x.id === pick.sub)?.rows : v?.rows) ?? []
           })()}
           nicknameRequired={run.rules.nicknameRequired}
+          soulLink={run.rules.soulLink}
           onSave={save}
           onClose={() => setPick(null)}
         />

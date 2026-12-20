@@ -9,6 +9,7 @@ export interface LogDraft {
   outcome: Outcome
   level: number
   nickname: string
+  partner: string
 }
 
 /** Bottom sheet after tapping a species: everything is pre-filled, so a catch is one more tap. */
@@ -18,6 +19,7 @@ export function LogSheet({
   method,
   rows,
   nicknameRequired,
+  soulLink,
   onSave,
   onClose,
 }: {
@@ -26,6 +28,7 @@ export function LogSheet({
   method: string
   rows: readonly EncounterRow[]
   nicknameRequired: boolean
+  soulLink: boolean
   onSave: (d: LogDraft) => void
   onClose: () => void
 }) {
@@ -33,7 +36,9 @@ export function LogSheet({
   const [outcome, setOutcome] = useState<Outcome>('caught')
   const [level, setLevel] = useState(range[0])
   const [nickname, setNickname] = useState('')
+  const [partner, setPartner] = useState('')
   const needsName = outcome === 'caught' && nicknameRequired && nickname.trim() === ''
+  const needsPartner = outcome === 'caught' && soulLink && partner.trim() === ''
   // Portal to <body>: inside the scroll area the sheet sits below the shell's fixed nav.
   return createPortal(
     <div className="nz" style={{ display: 'contents' }}><div className="nz-sheet-wrap" data-layout="sheet-wrap" onClick={onClose}>
@@ -63,7 +68,13 @@ export function LogSheet({
             <input value={nickname} onChange={(e) => setNickname(e.target.value)} placeholder="Nickname" aria-label="Nickname" />
           </label>
         ) : null}
-        <button type="button" className="nz-cta" disabled={needsName} data-testid="log-save" onClick={() => onSave({ outcome, level, nickname: nickname.trim() })}>
+        {outcome === 'caught' && soulLink ? (
+          <label className="nz-field" style={{ margin: 0 }}>
+            <span className="cap">Partner's catch</span>
+            <input value={partner} onChange={(e) => setPartner(e.target.value)} placeholder="Species or nickname" aria-label="Partner catch" />
+          </label>
+        ) : null}
+        <button type="button" className="nz-cta" disabled={needsName || needsPartner} data-testid="log-save" onClick={() => onSave({ outcome, level, nickname: nickname.trim(), partner: partner.trim() })}>
           Save
         </button>
       </div>

@@ -20,6 +20,8 @@ export type RunEvent =
       method?: string
       nickname?: string
       source?: SourceKind
+      /** Soul Link: the partner's Pokémon, as typed (species and/or nickname). */
+      partner?: string
     }
   | { id: string; at: string; type: 'death'; ref: string; area: string; cause?: string }
   | { id: string; at: string; type: 'badge'; n: number }
@@ -158,4 +160,19 @@ export function withDeath(run: Run, ref: string, area: string, cause: string | u
 export function withRevive(run: Run, ref: string): Run {
   if (run.rules.reviveBan) return run
   return { ...run, events: run.events.filter((e) => !(e.type === 'death' && e.ref === ref)) }
+}
+
+/** Bosses beaten so far (8 gym leaders, the Elite Four, the Champion). */
+export function bossesBeaten(run: Run): number {
+  return run.events.filter((e) => e.type === 'badge').length
+}
+
+export function withBoss(run: Run, event: { id: string; at: string }): Run {
+  return withEvent(run, { ...event, type: 'badge', n: bossesBeaten(run) + 1 })
+}
+
+/** Takes the newest boss back (a mis-tap). */
+export function withoutBoss(run: Run): Run {
+  const last = [...run.events].reverse().find((e) => e.type === 'badge')
+  return last ? { ...run, events: run.events.filter((e) => e.id !== last.id) } : run
 }

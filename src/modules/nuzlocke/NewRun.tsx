@@ -55,7 +55,7 @@ export function NewRunForm({ onDone }: { onDone?: () => void }) {
             disabled={locked}
             onClick={() => setRules({ ...rules, [k]: !rules[k] })}
           >
-            <span className={locked ? 'muted' : ''}>{RULE_LABELS[k]}{k === 'levelCap' ? ' (later)' : ''}</span>
+            <span className={locked ? 'muted' : ''}>{RULE_LABELS[k]}</span>
             <span className={`nz-chk${rules[k] ? '' : ' off'}`}>
               <svg className="ic" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7" /></svg>
             </span>

@@ -9,6 +9,7 @@ export function DeathSheet({
   speciesId,
   areas,
   defaultArea,
+  partner,
   onSave,
   onClose,
 }: {
@@ -16,6 +17,7 @@ export function DeathSheet({
   speciesId: number
   areas: readonly AreaDef[]
   defaultArea: string
+  partner?: string
   onSave: (area: string, cause: string) => void
   onClose: () => void
 }) {
@@ -29,6 +31,7 @@ export function DeathSheet({
           <div style={{ fontSize: 18, lineHeight: '24px' }}>{name}</div>
           <div className="small muted">{speciesName(speciesId)}</div>
         </div>
+        {partner ? <p className="nz-note" data-testid="link-note">Soul Link: your partner loses {partner} too.</p> : null}
         <label className="nz-field" style={{ margin: 0 }}>
           <span className="cap">Died in</span>
           <select value={area} onChange={(e) => setArea(e.target.value)} aria-label="Area of death">

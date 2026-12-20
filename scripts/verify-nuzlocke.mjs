@@ -25,6 +25,7 @@ const dupesMod = await importTs('src/modules/nuzlocke/dupes.ts')
 const covMod = await importTs('src/modules/nuzlocke/coverage.ts')
 const repelMod = await importTs('src/modules/nuzlocke/repel.ts')
 const rulesMod = await importTs('src/modules/nuzlocke/rules.ts')
+const bossMod = await importTs('src/modules/nuzlocke/bosses.ts')
 
 const rows = json('public/data/encounters/emerald.json')
 const areaRecs = json('public/data/curated/nuzlocke-areas.json').records
@@ -177,6 +178,23 @@ hr('6b. RUN CORE: party, deaths, revive ban, rules apply retroactively')
   check('a rule change re-reads past events (method clause)', before === true && after.some((m) => m.wild && !m.used) === (after.filter((m) => m.wild).length > 1))
 }
 
+hr('6c. BOSSES, LEVEL CAP, SOUL LINK')
+{
+  const tr = json('public/data/trainers/emerald.json').trainers
+  const bosses = bossMod.bossesOf(tr)
+  check('13 bosses: 8 gyms, 4 Elite Four, the Champion', bosses.length === 13 && bosses.filter((b) => b.kind === 'gym').length === 8 && bosses.filter((b) => b.kind === 'elite').length === 4 && bosses[12].kind === 'champion', bosses.map((b) => b.name).join(','))
+  check('first fights only, in play order', bosses.slice(0, 3).map((b) => b.name).join() === 'Roxanne,Brawly,Wattson' && bosses[7].name === 'Juan' && bosses[12].name === 'Wallace')
+  check('caps match the aces (Roxanne 15, Juan 46, Wallace 58)', bosses[0].cap === 15 && bosses[7].cap === 46 && bosses[12].cap === 58)
+  let r = modelMod.newRun('boss', 'emerald')
+  const st = (i) => ({ id: `b${i}`, at: '2026-01-01T00:00:00Z' })
+  check('next boss follows the count', bossMod.nextBoss(bosses, modelMod.bossesBeaten(r)).name === 'Roxanne')
+  r = modelMod.withBoss(modelMod.withBoss(r, st(1)), st(2))
+  check('two wins: Wattson is next', bossMod.nextBoss(bosses, modelMod.bossesBeaten(r)).name === 'Wattson')
+  check('undo takes the newest win back', modelMod.bossesBeaten(modelMod.withoutBoss(r)) === 1)
+  check('the Soul Link preset turns the rule on, Standard leaves it off', rulesMod.PRESETS.soulLink.soulLink === true && rulesMod.PRESETS.standard.soulLink === false)
+  check('old stored rules gain soulLink=false', rulesMod.normaliseRules({ dupesClause: false }).soulLink === false)
+}
+
 hr('7. DOCUMENT')
 {
   const doc = { schemaVersion: 1, activeId: fixture.id, runs: [fixture] }
@@ -187,7 +205,7 @@ hr('7. DOCUMENT')
   check('merge appends only new runs', merged.runs.length === 2)
   const r2 = modelMod.withEvent(fixture, { id: 'x', at: 'now', type: 'badge', n: 1 })
   check('append-only: original untouched', fixture.events.length === 6 && r2.events.length === 7)
-  check('partial rules read as a full set', Object.keys(rulesMod.normaliseRules({ dupesClause: false })).length === 8 && rulesMod.normaliseRules({ dupesClause: false }).dupesClause === false)
+  check('partial rules read as a full set', Object.keys(rulesMod.normaliseRules({ dupesClause: false })).length === rulesMod.RULE_KEYS.length && rulesMod.normaliseRules({ dupesClause: false }).dupesClause === false)
 }
 
 console.log(`\n${checks - failures.length}/${checks} checks passed`)

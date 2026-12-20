@@ -201,3 +201,10 @@ Owner: "too much text… at least half can go… explanations inside an info ico
 - Repel rule VERIFIED for Emerald against pret/pokeemerald `wild_encounter.c`: lead = first non-fainted, non-egg mon; walking, surfing and Rock Smash check it; fishing does NOT, so rods are not offered. Other games stay unverified.
 - Not done: time-of-day / swarm rows (Emerald has none; they arrive with a Gen 2/4 game); "manual override" (undefined beyond the existing Failed / Fled / Skip and unlock ticks: owner to say what is missing); route map overlay is the Areas map.
 - Checked: tsc, eslint, `verify:nuzlocke` 52/52; browser at 390 px.
+
+## Nuzlocke tracker, slice 4 heavy (`feature/nuzlocke-heavy`)
+- Built: Next-battle row on the Run home (Emerald gym leaders, Elite Four, Wallace, in play order from the trainer bundle; rematches excluded), Boss beaten / Undo (stored as `badge` events), a Prep screen (level cap = the boss's top level, their team, how many of yours are alive), Soul Link as a rule and preset, with a partner-catch field on the log sheet, a Partner died button and a link note on the death sheet.
+- Assumption (Soul Link): one run document with a text `partner` on each catch event, not two linked documents; the partner's side is logged by hand.
+- Assumption: level cap = the boss's highest party level (Roxanne 15 ... Wallace 58), shown as a note; the rule only informs, nothing is enforced.
+- Not done: over-cap warning on party levels (the run does not store party levels after the catch); Collection link.
+- Checked: tsc, eslint, `verify:nuzlocke` 60/60; browser at 390 px: boss/undo/prep, Soul Link catch, partner died note, no horizontal scroll.

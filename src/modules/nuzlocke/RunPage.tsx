@@ -1,17 +1,18 @@
 import { useState } from 'react'
 import { boardSections } from './areas'
 import { NewRunForm } from './NewRun'
-import { caughtEvents, deadIds, PARTY_SIZE, slotsOf, withDeath, withRevive, withSlot, type EncounterEvent } from './model'
+import { bossesBeaten, caughtEvents, deadIds, PARTY_SIZE, slotsOf, withBoss, withDeath, withoutBoss, withRevive, withSlot, type EncounterEvent } from './model'
 import { DeathSheet } from './DeathSheet'
 import { RulesBody } from './RulesPage'
+import { PrepScreen } from './PrepPage'
 import { nuzlockeDocument } from './nuzlockeStore'
 import { Frame, Gate, Tabs, TopBar } from './parts'
-import { Ic, eventId, speciesName, useRunContext } from './helpers'
+import { Ic, eventId, speciesName, useBosses, useRunContext } from './helpers'
 import { setOpenArea } from './ui'
 import { useNav } from '../nav/navContext'
 import { UnlocksBody } from './UnlocksPage'
 
-type View = 'home' | 'unlocks' | 'rules' | 'new'
+type View = 'home' | 'unlocks' | 'rules' | 'prep' | 'new'
 type Tab = 'party' | 'box' | 'graveyard'
 
 /** Run home: counts, what is next, the team, the graveyard. Unlocks and New run are screens inside it. */
@@ -28,6 +29,7 @@ export function RunPage() {
   }
   if (view === 'unlocks') return <UnlocksBody onBack={() => setView('home')} />
   if (view === 'rules') return <RulesBody onBack={() => setView('home')} />
+  if (view === 'prep') return <Gate name="prep">{({ run }) => <PrepScreen run={run} onBack={() => setView('home')} />}</Gate>
   return <Gate name="run">{({ run, data, mutate }) => <Home run={run} data={data} mutate={mutate} go={setView} />}</Gate>
 }
 
@@ -45,12 +47,15 @@ function Home({
   const [tab, setTab] = useState<Tab>('party')
   const [dying, setDying] = useState<EncounterEvent | null>(null)
   const nav = useNav()
+  const bosses = useBosses(run.game)
   const doc = nuzlockeDocument.useDocument()
   const dead = deadIds(run)
   const caught = caughtEvents(run)
   const alive = caught.filter((e) => !dead.has(e.id))
   const gone = caught.filter((e) => dead.has(e.id))
   const slots = slotsOf(run)
+  const beaten = bossesBeaten(run)
+  const nextB = bosses ? (bosses[beaten] ?? null) : null
   const party = alive.filter((e) => slots.get(e.id) === 'party')
   const box = alive.filter((e) => slots.get(e.id) === 'box')
   const shown = tab === 'party' ? party : tab === 'box' ? box : gone
@@ -80,6 +85,21 @@ function Home({
         <span />
         <Ic.Chev className="ic" />
       </button>
+      <div className="nz-sec"><span className="cap">Next battle</span></div>
+      <button type="button" className="nz-row tap" onClick={() => go('prep')} data-testid="open-prep">
+        <span className="l">
+          <div data-testid="next-boss">{nextB ? nextB.name : bosses ? 'Every boss is down' : 'Loading…'}</div>
+          <div className="small muted">
+            {beaten} beaten{nextB && run.rules.levelCap ? ` · level cap ${nextB.cap}` : nextB ? ` · top level ${nextB.cap}` : ''}
+          </div>
+        </span>
+        <span />
+        <Ic.Chev className="ic" />
+      </button>
+      <div className="nz-seg" data-layout="boss-step" style={{ gridAutoColumns: '1fr' }}>
+        <button type="button" data-testid="boss-won" onClick={() => mutate((r) => withBoss(r, stamp()))} disabled={!nextB}>Boss beaten</button>
+        <button type="button" data-testid="boss-undo" onClick={() => mutate(withoutBoss)} disabled={beaten === 0}>Undo</button>
+      </div>
       <div className="nz-sec"><span className="cap">Next up</span></div>
       {next.map((a) => (
         <button key={a.id} type="button" className="nz-row tap" onClick={() => goArea(a.id)}>
@@ -102,13 +122,13 @@ function Home({
         {shown.map((e) => {
           const death = run.events.find((x) => x.type === 'death' && x.ref === e.id)
           return (
-            <div key={e.id} className="nz-row" data-testid="mon-row" style={{ gridTemplateColumns: 'minmax(0,1fr) auto auto' }}>
+            <div key={e.id} className="nz-row" data-testid="mon-row" style={{ gridTemplateColumns: 'minmax(0,1fr) auto auto auto' }}>
               <span className="l">
                 <div>{e.nickname ? `${e.nickname} · ${speciesName(e.speciesId!)}` : speciesName(e.speciesId!)}</div>
                 <div className="small muted">
                   {tab === 'graveyard' && death?.type === 'death'
                     ? `Died in ${nameOf(death.area)}${death.cause ? ` · ${death.cause}` : ''}`
-                    : `${nameOf(e.area)}${e.level ? ` · Lv ${e.level}` : ''}`}
+                    : `${nameOf(e.area)}${e.level ? ` · Lv ${e.level}` : ''}${e.partner ? ` · linked: ${e.partner}` : ''}`}
                 </div>
               </span>
               {tab === 'graveyard' ? (
@@ -129,6 +149,9 @@ function Home({
                     {tab === 'party' ? 'To box' : 'To party'}
                   </button>
                   <button type="button" className="small muted" data-testid="mark-dead" onClick={() => setDying(e)}>Mark dead</button>
+                  {run.rules.soulLink && e.partner ? (
+                    <button type="button" className="small muted" data-testid="partner-died" onClick={() => mutate((r) => withDeath(r, e.id, e.area, `Soul Link: ${e.partner} died`, stamp()))}>Partner died</button>
+                  ) : null}
                 </>
               )}
             </div>
@@ -142,6 +165,7 @@ function Home({
           speciesId={dying.speciesId!}
           areas={data.areas}
           defaultArea={dying.area}
+          partner={run.rules.soulLink ? dying.partner : undefined}
           onClose={() => setDying(null)}
           onSave={(area, cause) => {
             mutate((r) => withDeath(r, dying.id, area, cause, stamp()))
