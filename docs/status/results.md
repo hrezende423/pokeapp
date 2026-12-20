@@ -195,3 +195,9 @@ Owner: "too much text… at least half can go… explanations inside an info ico
 - Assumption: all six presets keep identical toggles until the variant screens (slice 4) give them something to differ on.
 - Not done: linking a catch to a Collection entry (needs a UX decision on how to pick the entry; the Collection schema stays untouched).
 - Checked: tsc, eslint, `verify:nuzlocke` 50/50; browser at 390 px: catch, to box, mark dead with cause, graveyard text, rules toggle, revive, counts.
+
+## Nuzlocke tracker, slice 3 Repel planner (`feature/nuzlocke-repel`)
+- Built: Repel tab (By lead level / By species) over walk, surf and Rock Smash rows; reproduces the mockup (Route 119 surf, lead 31 = Tentacool only; Pelipper cannot be isolated, overlap named).
+- Repel rule VERIFIED for Emerald against pret/pokeemerald `wild_encounter.c`: lead = first non-fainted, non-egg mon; walking, surfing and Rock Smash check it; fishing does NOT, so rods are not offered. Other games stay unverified.
+- Not done: time-of-day / swarm rows (Emerald has none; they arrive with a Gen 2/4 game); "manual override" (undefined beyond the existing Failed / Fled / Skip and unlock ticks: owner to say what is missing); route map overlay is the Areas map.
+- Checked: tsc, eslint, `verify:nuzlocke` 52/52; browser at 390 px.

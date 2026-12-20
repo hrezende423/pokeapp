@@ -29,3 +29,4 @@ is `docs/tools/PROGRESS.md`; the current task's result is `docs/status/results.m
 | 2026-12-17 | Frontier tracker: "Show artwork" box, a Team Library card above every species picker | `feature/tracker-artwork-cards` | — | frontier-tracker 469/469 | not merged |
 | 2026-12-19 | Nuzlocke tracker slice 1: Emerald encounter board, species coverage, unlocks, curated areas | `feature/nuzlocke-encounters` | — | nuzlocke 36/36; curated verified | preview only |
 - Nuzlocke slice 2 (run core: party/box, deaths with cause, revive ban, rules screen; floors per area, prev/next) — `feature/nuzlocke-run-core`, preview only
+- Nuzlocke slice 3 (Repel planner, Emerald rule verified against pokeemerald) — `feature/nuzlocke-repel`, preview only

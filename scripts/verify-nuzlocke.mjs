@@ -107,6 +107,9 @@ hr('5. REPEL')
   const iso = repelMod.isolate(surf119, 279)
   check('target Pelipper: overlap with Tentacool', 'cannot' in iso && iso.cannot.includes(72), JSON.stringify(iso))
   check('target Tentacool: lead 31', repelMod.isolate(surf119, 72).lead === 31, JSON.stringify(repelMod.isolate(surf119, 72)))
+  const tab31 = repelMod.repelTable(surf119, 31)
+  check('repel table: lead 31 lets only Tentacool through, at Lv 31-35', tab31.filter((t) => t.through).length === 1 && JSON.stringify(tab31[0].through) === '[31,35]' && tab31[0].speciesId === 72)
+  check('Repel applies to walking, surfing and Rock Smash, not rods (pokeemerald)', ['walk', 'surf', 'rock-smash'].every((m) => repelMod.REPEL_METHODS.has(m)) && !['old-rod', 'good-rod', 'super-rod'].some((m) => repelMod.REPEL_METHODS.has(m)))
 }
 
 hr('6. CURATED FILES')

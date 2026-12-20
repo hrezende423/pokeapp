@@ -6,13 +6,14 @@
  * export/import finds it (nuzlockeStore.ts imports only the pure model).
  */
 import type { ComponentType } from 'react'
-import { NuzlockeAreasLazy, NuzlockeRunLazy, NuzlockeSpeciesLazy } from './NuzlockeLazy'
+import { NuzlockeAreasLazy, NuzlockeRepelLazy, NuzlockeRunLazy, NuzlockeSpeciesLazy } from './NuzlockeLazy'
 import './nuzlockeStore'
 
 export const NUZLOCKE_PAGES = [
   { id: 'nuzlocke-run', label: 'Run', Component: NuzlockeRunLazy },
   { id: 'nuzlocke-areas', label: 'Areas', Component: NuzlockeAreasLazy },
   { id: 'nuzlocke-species', label: 'Species', Component: NuzlockeSpeciesLazy },
+  { id: 'nuzlocke-repel', label: 'Repel', Component: NuzlockeRepelLazy },
 ] as const
 
 export type NuzlockePageId = (typeof NUZLOCKE_PAGES)[number]['id']
