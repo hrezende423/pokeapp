@@ -38,6 +38,12 @@ export const SUITES_BY_PATH = [
   ['docs/fixtures/bf-tracker', ['frontier-tracker']],
   // The Pyramid's floor log: its two fixtures feed pyramidData.ts (scripts/frontier/build-pyramid.mjs).
   ['docs/fixtures/pyramid-', ['frontier-tracker']],
+  // The Nuzlocke tracker: its pure core and curated data (browser-free suite).
+  ['src/modules/nuzlocke/', ['nuzlocke']],
+  ['public/mockups/nuzlocke', ['nuzlocke']],
+  ['scripts/curated/nuzlocke-', ['nuzlocke']],
+  ['public/data/curated/nuzlocke-', ['nuzlocke']],
+  ['docs/fixtures/nuzlocke-', ['nuzlocke']],
   ['src/store/', ['frontier-tracker']],
   ['src/sync/', ['frontier-tracker']],
   ['scripts/frontier/', ['frontier-data']],

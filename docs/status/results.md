@@ -184,5 +184,33 @@ Owner: "too much text… at least half can go… explanations inside an info ico
 - Assumption: the Damage Calculator's result sentence (Showdown style) and its rolls are values, so they stay; only the "Move N" captions, the DV notes and the reasons were cut.
 - The Journal is gone from the Scenario links ⓘ wording (dropped feature); the stored link field is unchanged.
 - Parallel work seen in this working tree, not mine, left uncommitted: the Nuzlocke Tracker (`src/modules/nuzlocke/`, curated nuzlocke data, CLAUDE.md lines naming it the fifth selector exception and a phone-first exception).
+
+## Nuzlocke tracker, slice 1 (`feature/nuzlocke-encounters`)
+- Built: Run home, Areas board + per-area page (all methods on one page, grouped by method), Species coverage, Unlocks; Emerald only (`NUZLOCKE_GAMES`). Run = append-only event log; document `nuzlocke` (key `pokeapp:nuzlocke:v1`, `sync:false`).
+- Assumption: board "waiting" = no wild method open but a locked one still unused. An area whose first encounter is already caught is "done" even with locked methods left, unless the per-method clause is on.
+- Assumption: added "Undo last entry" and "Mark dead" (not in DESIGN.md), needed to correct mistakes and to feed the graveyard before slice 2.
+- Open: Repel rule per game is unverified (`repel.ts`); `feebas-tile-fishing` has no unlock; curated areas artisan-cave, mirage-island, roaming-hoenn are `verified:false`.
+- Fixed in browser pass at 390 px: the shell nav covered the last row (`.nz-page` bottom padding) and the log sheet (now a portal to `<body>`).
+- Checked: tsc, eslint, `verify:curated`, `verify:nuzlocke` 36/36 (run from a Linux copy); browser: save a catch, reload persistence, Old Rod unlock (open areas 38 → 62), species tabs, `?layout=1`, dark theme, no shadows, no horizontal scroll. Not run here: `npm run check -- --since <base>` (Windows tooling), offline.
+
+## Nuzlocke tracker, slice 2 run core (`feature/nuzlocke-run-core`)
+- Built: Party / Box / Graveyard tabs (first six catches are the party, six at most, explicit moves are `party` events); a death sheet (area pre-filled with the catch area, optional cause); Revive only when "No revives" is off; a Rules screen on the Run home. Area detail now splits floors/rooms with per-floor chances and has prev/next arrows (earlier commit).
+- Assumption: rules are read live by every projection, so a rule change applies to the whole log with no migration; no separate "retroactive" step.
+- Assumption: all six presets keep identical toggles until the variant screens (slice 4) give them something to differ on.
+- Not done: linking a catch to a Collection entry (needs a UX decision on how to pick the entry; the Collection schema stays untouched).
+- Checked: tsc, eslint, `verify:nuzlocke` 50/50; browser at 390 px: catch, to box, mark dead with cause, graveyard text, rules toggle, revive, counts.
+
+## Nuzlocke tracker, slice 3 Repel planner (`feature/nuzlocke-repel`)
+- Built: Repel tab (By lead level / By species) over walk, surf and Rock Smash rows; reproduces the mockup (Route 119 surf, lead 31 = Tentacool only; Pelipper cannot be isolated, overlap named).
+- Repel rule VERIFIED for Emerald against pret/pokeemerald `wild_encounter.c`: lead = first non-fainted, non-egg mon; walking, surfing and Rock Smash check it; fishing does NOT, so rods are not offered. Other games stay unverified.
+- Not done: time-of-day / swarm rows (Emerald has none; they arrive with a Gen 2/4 game); "manual override" (undefined beyond the existing Failed / Fled / Skip and unlock ticks: owner to say what is missing); route map overlay is the Areas map.
+- Checked: tsc, eslint, `verify:nuzlocke` 52/52; browser at 390 px.
+
+## Nuzlocke tracker, slice 4 heavy (`feature/nuzlocke-heavy`)
+- Built: Next-battle row on the Run home (Emerald gym leaders, Elite Four, Wallace, in play order from the trainer bundle; rematches excluded), Boss beaten / Undo (stored as `badge` events), a Prep screen (level cap = the boss's top level, their team, how many of yours are alive), Soul Link as a rule and preset, with a partner-catch field on the log sheet, a Partner died button and a link note on the death sheet.
+- Assumption (Soul Link): one run document with a text `partner` on each catch event, not two linked documents; the partner's side is logged by hand.
+- Assumption: level cap = the boss's highest party level (Roxanne 15 ... Wallace 58), shown as a note; the rule only informs, nothing is enforced.
+- Not done: over-cap warning on party levels (the run does not store party levels after the catch); Collection link.
+- Checked: tsc, eslint, `verify:nuzlocke` 60/60; browser at 390 px: boss/undo/prep, Soul Link catch, partner died note, no horizontal scroll.
 - Team Building (owner, 2026-12-19: "yes" to the locked screens). Measured with seeded teams: My Teams, the Team Display, the Build Library and the Build Form show no explanatory sentence in plain sight (move lists only, and the Build Form already keeps its notes in label tooltips, `LabelTip`, by the owner's 2026-10-04 design). Cut: the team coverage panel's empty state ("No weaknesses, no immunities."), the transfer modal's two notes (the lossy-export reason behind an ⓘ). Layout, sizes and the confirmation dialogs unchanged.
 - `verify-team-builder`: Chrome 159 reports `justify-content: flex-start` as `flow-start`; the two Team Display alignment checks accept both (owner, 2026-12-19).

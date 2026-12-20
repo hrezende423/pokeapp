@@ -1,0 +1,26 @@
+{
+  "id": "run-fixture",
+  "name": "Emerald fixture",
+  "game": "emerald",
+  "createdAt": "2026-12-19T12:00:00.000Z",
+  "status": "ongoing",
+  "rules": {
+    "firstEncounterPerArea": true,
+    "dupesClause": true,
+    "shinyClause": true,
+    "reviveBan": true,
+    "exemptGiftsTradesStarter": true,
+    "encounterMethodClause": false,
+    "levelCap": false,
+    "nicknameRequired": true
+  },
+  "unlocks": [],
+  "events": [
+    { "id": "e1", "at": "2026-12-19T12:01:00.000Z", "type": "encounter", "area": "route-101", "outcome": "caught", "speciesId": 258, "level": 5, "source": "gift", "nickname": "Mud" },
+    { "id": "e2", "at": "2026-12-19T12:02:00.000Z", "type": "encounter", "area": "route-101", "outcome": "caught", "speciesId": 263, "level": 3, "method": "walk", "nickname": "Zig" },
+    { "id": "e3", "at": "2026-12-19T12:03:00.000Z", "type": "encounter", "area": "route-102", "outcome": "caught", "speciesId": 266, "level": 3, "method": "walk", "nickname": "Sil" },
+    { "id": "e4", "at": "2026-12-19T12:04:00.000Z", "type": "encounter", "area": "route-103", "outcome": "fled", "method": "walk" },
+    { "id": "e5", "at": "2026-12-19T12:05:00.000Z", "type": "encounter", "area": "route-104", "outcome": "caught", "speciesId": 276, "level": 4, "method": "walk", "nickname": "Gust" },
+    { "id": "e6", "at": "2026-12-19T12:06:00.000Z", "type": "death", "area": "route-102", "ref": "e3", "cause": "Rival" }
+  ]
+}
