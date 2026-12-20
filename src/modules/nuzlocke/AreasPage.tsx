@@ -10,11 +10,12 @@ import { setOpenArea, useOpenArea } from './ui'
 import { sourceKindOf, type UnlockDef } from './unlocks'
 import type { NuzlockeData } from './data'
 
-type Tab = 'open' | 'waiting' | 'done' | 'all'
+type Tab = 'open' | 'waiting' | 'done' | 'towns' | 'all'
 const TABS = [
   { id: 'open', label: 'Open' },
   { id: 'waiting', label: 'Waiting' },
   { id: 'done', label: 'Done' },
+  { id: 'towns', label: 'Cities' },
   { id: 'all', label: 'All' },
 ] as const
 
@@ -62,6 +63,7 @@ function AreasBoard({ run, data }: { run: Run; data: NuzlockeData }) {
     { key: 'waiting', title: 'Waiting on an unlock', ids: sections.waiting, show: tab === 'waiting' || tab === 'all' },
     { key: 'done', title: 'Done', ids: sections.done, show: tab === 'done' || tab === 'all' },
     { key: 'noWild', title: 'No wild encounters', ids: sections.noWild, show: tab === 'all' },
+    { key: 'towns', title: 'Towns and cities', ids: data.areas.filter((a) => a.kind === 'town').map((a) => a.id), show: tab === 'towns' },
   ]
   return (
     <Frame name="areas" memory="areas">
