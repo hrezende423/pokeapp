@@ -84,12 +84,12 @@
 
 /* Areas: schematic map and the single list in game order */
 .nz-map { padding: var(--space-2) var(--space-4) var(--space-3); display: grid; row-gap: var(--space-2); }
-.nz-map svg { width: 100%; height: auto; display: block; touch-action: manipulation; }
+.nz-map svg { width: 100%; height: auto; display: block; touch-action: manipulation; image-rendering: pixelated; }
 .nz-map .pt { cursor: pointer; }
 .nz-map .hit { fill: transparent; }
-.nz-map .dot { fill: var(--color-text-default); stroke: var(--color-text-default); stroke-width: 0.12; }
-.nz-map .pt.waiting .dot { fill: var(--color-bg-surface); stroke: var(--color-text-muted); }
-.nz-map .pt.noWild .dot { fill: var(--color-bg-surface); stroke: var(--color-text-muted); }
-.nz-map .pt.done .dot { fill: var(--color-border-strong); stroke: var(--color-border-strong); }
-.nz-map text { letter-spacing: 0; text-transform: none; font-size: 0.85px; fill: var(--color-text-muted); font-family: var(--font-family-sans); pointer-events: none; }
+.nz-map .dot { fill: var(--color-text-default); stroke: var(--color-bg-surface); stroke-width: 0.8; }
+.nz-map .pt.waiting .dot { fill: var(--color-bg-surface); stroke: var(--color-text-default); }
+.nz-map .pt.noWild .dot { fill: var(--color-bg-surface); stroke: var(--color-text-default); }
+.nz-map .pt.done .dot { fill: var(--color-border-strong); stroke: var(--color-bg-surface); }
+.nz-map text { letter-spacing: 0; text-transform: none; font-size: 6.5px; fill: var(--color-text-default); stroke: var(--color-bg-surface); stroke-width: 1.6px; paint-order: stroke; font-family: var(--font-family-sans); pointer-events: none; }
 .nz-row.done { opacity: 0.6; }
