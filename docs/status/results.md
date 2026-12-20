@@ -1,15 +1,19 @@
+# Results: Frontier set table, IV slider + Lv. 50 / Open toggle, final stats only, 2026-12-18
 # Results: Pokédex BST range + Rarity drop-down; no link underlines, 2026-12-18
 
-Branch `feature/pokedex-rarity-bst-links`, from `main`. Owner's request.
+Branch `feature/frontier-iv-slider`, from `main`. Owner's request; no mockup.
 
 | Area | Change |
 |---|---|
-| Pokédex filters | "Base stat total" range, first in Base stats (placeholders 175–720). Rarity is a drop-down of checkboxes, Common · Legendary · Mythical · Baby, OR-ed: Common alone excludes the other three. |
-| Filter model | `MultiFilter.presentation: 'dropdown'` draws a multi as a select-shaped trigger over checkboxes (`CheckDropdown` in FilterPanel). Same value and matching as the middot row. |
-| Links | Every link underline removed: species-page egg groups and learnset moves, species-card egg groups on hover, Frontier `.bf-link` hover, Damage calc `.dcalc-link`, Team Matchup `.tm-link`, Type Coverage "clear", credit-line anchors. Hover colour changes stay. |
-| Suites | dex-filters (BST, Rarity), species-page (move link has no underline), frontier-reference (link has no underline at rest or hover). |
+| Columns | Set · Pokémon · Item · four Moves · Nature · HP Atk Def SpA SpD Spe (final stats). Base stats and EVs dropped; one header row. |
+| IV slider | 0–31, the shared Build Form slider (`RangeSlider`), its tokens set from semantic ones (fill is `--color-border-strong`, not the accent). Seeded 31 in the Sets view, the trainer's own IVs in a pool. |
+| Level toggle | Lv. 50 / Open Lv. recomputes the stats; it never filters the sets. |
+| Sideways scroll | The list view turns on the shell ScrollArea's `horizontal` axis (as the Pokédex list), so the drawn bar sits in the frame; the table has no scroller of its own. Layout state moved up to `SetsTrainersPage` for that. |
+| Suite | `verify:frontier-reference`: header, set #0 at IV 0 (121/35/38/66/35/31) and at Open (264/96/105/159/96/86) by hand, 882 rows under Open, the sideways bar in view at 1000px, none in grid. |
 
-## Assumptions
+Assumptions:
+- **Open Level is shown at Level 100.** In game it is the player's highest level, never below 60 (`GetFrontierEnemyMonLevel`), so it has no one value; the caption says so.
+- The slider and toggle reset when the table remounts (Grid and back, another trainer).
 
 - "Common" = not legendary, not mythical, not baby (each species has exactly one rarity).
 - Underlines that mark a selected state (Type Coverage's filter, tabs) and field underlines are not links and stay.
@@ -32,6 +36,22 @@ Branch `feature/frontier-sets-list`, from `main`. Owner's request; no mockup (ow
 - **Final stats at Level 50**: Open Level scales to the player's highest level (60+), so there is no one level to print. IVs: 31 in the Sets view (the best a set rolls; the IV depends on the trainer that draws it), the trainer's own IV in a trainer pool. The table's caption says so.
 - Open Level-only sets are marked "Open" after the set number in the list.
 - Moves are plain text (Bulbapedia's type-coloured cells would be fills, which the design system forbids).
+# Results: Pokédex BST range + Rarity drop-down; no link underlines, 2026-12-18
+
+Branch `feature/pokedex-rarity-bst-links`, from `main`. Owner's request.
+
+| Area | Change |
+|---|---|
+| Pokédex filters | "Base stat total" range, first in Base stats (placeholders 175–720). Rarity is a drop-down of checkboxes, Common · Legendary · Mythical · Baby, OR-ed: Common alone excludes the other three. |
+| Filter model | `MultiFilter.presentation: 'dropdown'` draws a multi as a select-shaped trigger over checkboxes (`CheckDropdown` in FilterPanel). Same value and matching as the middot row. |
+| Links | Every link underline removed: species-page egg groups and learnset moves, species-card egg groups on hover, Frontier `.bf-link` hover, Damage calc `.dcalc-link`, Team Matchup `.tm-link`, Type Coverage "clear", credit-line anchors. Hover colour changes stay. |
+| Suites | dex-filters (BST, Rarity), species-page (move link has no underline), frontier-reference (link has no underline at rest or hover). |
+
+## Assumptions
+
+- "Common" = not legendary, not mythical, not baby (each species has exactly one rarity).
+- Underlines that mark a selected state (Type Coverage's filter, tabs) and field underlines are not links and stay.
+- `verify:team-builder` fails 2 checks on this machine because Chrome now serialises `justify-content: flex-start` as `flow-start`; the card positions are unchanged. Not touched by this branch.
 
 # Results: Battle Frontier redesign (all pages but the Challenge Tracker), 2026-12-15
 
@@ -143,3 +163,26 @@ Five hallways; party "3/0/off" = 3 able, none statused, healing rooms off.
   - `verify:frontier-tracker` re-run after the screenshot additions: **402/402**.
 - So everything this change touches passes. The gate as a whole stays red only on `verify:app`'s pre-existing learnset fetch, which fails on the base too.
 - Screenshots: `docs/status/frontier-pike-tracker/`, light and dark at 1440 px (open hallway, log, home, insights) and 390 px. Also the refusal, Lucy, an edit, and the odds tool prefilled.
+
+## Tracker "Show artwork" (2026-12-17)
+
+- The box lives in every Emerald run head (the Gen 4 tracker has no species pickers).
+- Off by default; stored per device under `pokeapp:tracker-artwork`, outside the tracker document, so not exported or synced.
+- Blank silhouette = Tabler `IconPokeball` in `--color-border-strong`.
+- Picks still clear on reload as before (the log row is local until logged); only the box persists.
+
+## Less text (2026-12-19, `feature/less-text`)
+
+Owner: "too much text… at least half can go… explanations inside an info icon, not in plain sight". Poképedia excluded for now; the Glossary keeps its text.
+
+- New `InfoTip` (ds, `design-system/components/info-tip.md`): Tabler info icon; hover, keyboard focus or a tap opens it; Escape, a tap elsewhere or a scroll closes it. The panel is portalled to `<body>` (no scroller clips it, paragraphs can sit behind a heading) and stays in the DOM, hidden.
+- Moved behind it: Team Matchup's notes on every tab (Matrix cell legend, Speed modifiers per gen, damage method, Monte Carlo method, Scan columns, Gauntlet healing rules, Switching "Safe"…); calculator and tool method notes; the Tools index blurbs; Frontier facility rules, Noland's team, the Castle/Pike mechanics, the HGSS caveat (a short line stays in sight).
+- Shortened in place: long labels and their parentheses (Item Clause, Nuzlocke mode, Residual damage, Battle number…), empty states, result lines.
+- Kept in plain sight on purpose: values, names, controls, errors and validation messages, warnings that change the answer, the image credit.
+- Not touched: the frozen Team Building screens (Team Display, Library card, coverage panel, Build Form), the Poképedia.
+- Measured on 86 screens (empty state, Gen 4): explanatory sentences in plain sight 47 sentences / 946 words → 13 / 231 (−76%); the 13 left are data or short states. With a real team vs Champion Cynthia: Matrix 483 → 372 visible words, Speed 218 → 149, Outcome 140 → 69, Scan 119 → 70, Gauntlet 133 → 103. All visible words across the 86 screens: 11,543 → 10,353; the rest are labels, names and values, which stay.
+- Assumption: the Damage Calculator's result sentence (Showdown style) and its rolls are values, so they stay; only the "Move N" captions, the DV notes and the reasons were cut.
+- The Journal is gone from the Scenario links ⓘ wording (dropped feature); the stored link field is unchanged.
+- Parallel work seen in this working tree, not mine, left uncommitted: the Nuzlocke Tracker (`src/modules/nuzlocke/`, curated nuzlocke data, CLAUDE.md lines naming it the fifth selector exception and a phone-first exception).
+- Team Building (owner, 2026-12-19: "yes" to the locked screens). Measured with seeded teams: My Teams, the Team Display, the Build Library and the Build Form show no explanatory sentence in plain sight (move lists only, and the Build Form already keeps its notes in label tooltips, `LabelTip`, by the owner's 2026-10-04 design). Cut: the team coverage panel's empty state ("No weaknesses, no immunities."), the transfer modal's two notes (the lossy-export reason behind an ⓘ). Layout, sizes and the confirmation dialogs unchanged.
+- `verify-team-builder`: Chrome 159 reports `justify-content: flex-start` as `flow-start`; the two Team Display alignment checks accept both (owner, 2026-12-19).

@@ -207,7 +207,7 @@ function Provenance({
   return (
     <div className="tm-provenance" data-testid="tm-provenance" data-layout="tm-provenance">
       <span>
-        Your spreads: <b>{mode(mineCustom, resolved.mine.length, 'current (saved builds)')}</b>
+        Your spreads: <b>{mode(mineCustom, resolved.mine.length, 'saved builds')}</b>
       </span>
       <span>
         Theirs: <b>{mode(theirsCustom, resolved.theirs.length, 'game data')}</b>
@@ -215,7 +215,7 @@ function Provenance({
       <span>
         Scenario:{' '}
         <b data-testid="tm-provenance-scenario">
-          {scenario ? scenario.name : 'none (working setup)'}
+          {scenario ? scenario.name : 'working setup'}
         </b>
       </span>
       {view && (
@@ -225,7 +225,7 @@ function Provenance({
       )}
       {ceiling && (
         <span className="tm-ceiling" data-testid="tm-ceiling">
-          Best-case ceiling: "Maximize all EVs" exceeds the 510 EV cap — not a real spread
+          Best-case ceiling spread (over 510)
         </span>
       )}
     </div>

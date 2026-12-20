@@ -1243,3 +1243,77 @@ span.ds-move-slot-label {
   font-family: var(--font-numeric);
   font-size: var(--font-size-label);
 }
+
+/* InfoTip (components/info-tip.md): the explanation behind an ⓘ. The panel is
+   fixed at the trigger's measured place (InfoTip.tsx), so no scroller clips it.
+   Elevation is a tone-step (surface over canvas) and a hairline, never a shadow. */
+.ds-infotip {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-left: var(--space-1);
+  line-height: 0;
+}
+.ds-infotip-trigger {
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  color: var(--color-text-muted);
+  background: none;
+  border: 0;
+  cursor: help;
+  line-height: 0;
+}
+.ds-infotip-trigger:hover,
+.ds-infotip-trigger[aria-expanded='true'] {
+  color: var(--color-text-default);
+}
+.ds-infotip-trigger:focus-visible {
+  outline: var(--border-width-thin) solid var(--color-border-strong);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+.ds-infotip-panel {
+  position: fixed;
+  z-index: var(--z-dropdown);
+  display: block;
+  width: max-content;
+  max-width: min(22rem, calc(100vw - 2 * var(--space-2)));
+  padding: var(--space-2) var(--space-3);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-style-caption-size);
+  line-height: var(--font-style-caption-line-height);
+  font-weight: var(--font-weight-regular);
+  letter-spacing: normal;
+  text-transform: none;
+  text-align: left;
+  white-space: normal;
+  color: var(--color-text-default);
+  background: var(--color-bg-surface);
+  border: var(--border-width-thin) solid var(--color-border-hairline);
+  border-radius: var(--radius-md);
+}
+.ds-infotip-panel[hidden] {
+  display: none;
+}
+/* The 6px between trigger and panel would drop the hover on the way in. */
+.ds-infotip-panel::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(-1 * var(--space-2));
+  bottom: calc(-1 * var(--space-2));
+  z-index: -1;
+}
+.ds-infotip-panel p,
+.ds-infotip-panel ul {
+  margin: 0;
+}
+.ds-infotip-panel p + p,
+.ds-infotip-panel p + ul,
+.ds-infotip-panel ul + p {
+  margin-top: var(--space-2);
+}
+.ds-infotip-panel ul {
+  padding-left: var(--space-4);
+}

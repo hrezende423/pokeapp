@@ -55,6 +55,19 @@ export function MatrixTab({ view }: { view: MatchupView }) {
       <Section
         title={`Matrix — ${mine.length} × ${resolved.theirs.length}`}
         testId="tm-matrix"
+        info={
+          <>
+            <p>
+              Each cell: your best move and its damage, theirs, the chance you move first, and
+              hits to KO each way (worst–best case over rolls and spread ranges, residual damage
+              included).
+            </p>
+            <p>
+              Click a cell to open that pair in the Damage Calculator (ranged values go over at
+              their high end; badge boosts do not go over).
+            </p>
+          </>
+        }
         aside={
           <span className="tm-legend" data-testid="tm-legend">
             <VerdictMark verdict="wins" /> <VerdictMark verdict="trades" />{' '}
@@ -134,22 +147,25 @@ export function MatrixTab({ view }: { view: MatchupView }) {
             </table>
           </div>
         )}
-        <Note>
-          Each cell: your best move and its damage, theirs, the chance you move first, and hits to
-          KO each way (worst–best case over rolls and spread ranges, residual damage included).
-          Click a cell to open that pair in the Damage Calculator (ranged values go over at their
-          high end; badge boosts do not go over).
-        </Note>
       </Section>
 
       {matrix && (
-        <Section title="Coverage gaps" testId="tm-gaps">
+        <Section
+          title="Coverage gaps"
+          testId="tm-gaps"
+          info={
+            <p>
+              No answer: nothing of yours wins or trades with it. No winning matchup: one of yours
+              that wins against none of theirs.
+            </p>
+          }
+        >
           {matrix.unanswered.length === 0 && matrix.noSafeMatchup.length === 0 && (
-            <p>Every one of theirs has an answer, and every one of yours has a winning matchup.</p>
+            <p>No gaps.</p>
           )}
           {matrix.unanswered.length > 0 && (
             <p data-testid="tm-unanswered">
-              <b>No answer</b> (nothing of yours wins or trades):{' '}
+              <b>No answer</b>:{' '}
               {matrix.unanswered.map(label).join(', ')}
             </p>
           )}
@@ -164,6 +180,13 @@ export function MatrixTab({ view }: { view: MatchupView }) {
       <Section
         title="Improvements"
         testId="tm-suggestions"
+        info={
+          <p>
+            Moves your Pokemon can learn in {ctx.label} (level-up at or below its level, TM/HM,
+            tutor), the Speed or bulk investment that flips a close cell, and the level that wins.
+            Each is checked by recomputing the cell; none is applied.
+          </p>
+        }
         aside={
           <button
             type="button"
@@ -190,7 +213,7 @@ export function MatrixTab({ view }: { view: MatchupView }) {
         {suggest.state.status === 'done' && (
           <ol className="tm-list" data-testid="tm-suggestion-list">
             {suggest.state.value.length === 0 && (
-              <li>Nothing found that turns a loss into a win.</li>
+              <li>Nothing found.</li>
             )}
             {suggest.state.value.map((s, k) => (
               <li key={k} data-kind={s.kind}>
@@ -199,11 +222,6 @@ export function MatrixTab({ view }: { view: MatchupView }) {
             ))}
           </ol>
         )}
-        <Note>
-          Moves your Pokemon can learn in {ctx.label} (level-up at or below its level, TM/HM,
-          tutor), the Speed or bulk investment that flips a close cell, and the level that wins.
-          Each is checked by recomputing the cell; none is applied.
-        </Note>
       </Section>
     </div>
   )

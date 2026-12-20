@@ -9,6 +9,7 @@ import { jobInput } from './jobInput'
 import { JobStatus, MonName, Note, Section } from './parts'
 import { prob, probRange } from './format'
 import { useJob } from './useJob'
+import { InfoTip } from '../../components/ds/InfoTip'
 
 export function McView({ r, view, testId }: { r: McResult; view: MatchupView; testId: string }) {
   return (
@@ -18,10 +19,19 @@ export function McView({ r, view, testId }: { r: McResult; view: MatchupView; te
         <dd className="tm-big tm-mono" data-testid={`${testId}-win`}>
           {probRange(r.winRate)}
         </dd>
-        <dt>95% interval</dt>
+        <dt>
+          95% interval
+          {r.plans.length > 1 && (
+            <InfoTip label="About ranges">
+              <p>
+                {r.runsPerPlan} battles at each end of the spreads. The low figure is your least
+                favourable values against their most favourable, the high one the reverse.
+              </p>
+            </InfoTip>
+          )}
+        </dt>
         <dd className="tm-mono">
-          {prob(r.interval[0])}–{prob(r.interval[1])} ({r.runsPerPlan} battles
-          {r.plans.length > 1 ? ' at each end of the spreads' : ''})
+          {prob(r.interval[0])}–{prob(r.interval[1])} ({r.runsPerPlan} battles)
         </dd>
         <dt>Win with no faint</dt>
         <dd className="tm-mono" data-testid={`${testId}-clean`}>
@@ -38,17 +48,7 @@ export function McView({ r, view, testId }: { r: McResult; view: MatchupView; te
           {r.avgTurns.toFixed(1)} turns{r.undecided ? ` · ${r.undecided} hit the turn limit` : ''}
         </dd>
       </dl>
-      {r.plans.length > 1 && (
-        <Note>
-          Spreads with ranges: the low figure is your least favourable values against their most
-          favourable, the high one the reverse.
-        </Note>
-      )}
-      {r.ceiling && (
-        <Note tone="warn">
-          Uses a best-case ceiling spread ("Maximize all EVs" past the 510 cap).
-        </Note>
-      )}
+      {r.ceiling && <Note tone="warn">Best-case ceiling spread, past the 510 cap.</Note>}
       <table className="tm-table" data-testid={`${testId}-faints`}>
         <thead>
           <tr>
@@ -90,6 +90,15 @@ export function OutcomeTab({ view }: { view: MatchupView }) {
       <Section
         title="Win probability"
         testId="tm-mc"
+        info={
+          <p>
+            Every battle draws every roll, crit, miss and side effect; the opponent is played by{' '}
+            {view.ctx.label}'s own AI and yours by a policy that uses the move doing the most
+            expected damage and sends in the Pokemon that hits hardest.{' '}
+            {resolved.pool ? "Each battle draws the facility trainer's team from its pool. " : ''}
+            Risk report: the share of losses with an unlucky event of 25% or less against you.
+          </p>
+        }
         aside={
           <span className="tm-row">
             <select
@@ -122,11 +131,10 @@ export function OutcomeTab({ view }: { view: MatchupView }) {
             <McView r={mc.state.value} view={view} testId="tm-mc-result" />
             <h3 className="tm-subhead">Risk report</h3>
             <p data-testid="tm-mc-luck">
-              {prob(mc.state.value.lossesToLuck)} of the losses had an unlucky event of 25% or less
-              against you.
+              Losses to luck (≤ 25%): {prob(mc.state.value.lossesToLuck)}
             </p>
             {mc.state.value.risks.length === 0 ? (
-              <p>No chance event stands out in the losses.</p>
+              <p>No standout chance event.</p>
             ) : (
               <table className="tm-table" data-testid="tm-risks">
                 <thead>
@@ -151,21 +159,23 @@ export function OutcomeTab({ view }: { view: MatchupView }) {
             )}
           </>
         )}
-        <Note>
-          Every battle draws every roll, crit, miss and side effect; the opponent is played by{' '}
-          {view.ctx.label}'s own AI and yours by a policy that uses the move doing the most expected
-          damage and sends in the Pokemon that hits hardest.{' '}
-          {resolved.pool ? "Each battle draws the facility trainer's team from its pool." : ''}
-        </Note>
       </Section>
 
       <Section
         title={
           setup.nuzlocke
-            ? 'Recommended lead and line (Nuzlocke: no faints)'
+            ? 'Recommended lead and line · Nuzlocke'
             : 'Recommended lead and line'
         }
         testId="tm-search"
+        info={
+          <p>
+            {setup.nuzlocke ? 'Nuzlocke: ranked by winning with no faints. ' : ''}Each lead is
+            scored by its own battles; each turn's action by seeded battles played out from it (the
+            same seeds for every option, so the comparison is fair). The line follows average
+            rolls and the opponent's likeliest action.
+          </p>
+        }
         aside={
           <span className="tm-row">
             <label className="tm-check">
@@ -246,7 +256,7 @@ export function OutcomeTab({ view }: { view: MatchupView }) {
               ))}
             </ol>
             <p className="tm-muted">
-              The line follows average rolls and the opponent's likeliest action; after it,{' '}
+              After the line:{' '}
               {search.state.value.lineOutcome === 'won'
                 ? 'the battle is won'
                 : search.state.value.lineOutcome === 'lost'
@@ -256,10 +266,6 @@ export function OutcomeTab({ view }: { view: MatchupView }) {
             </p>
           </>
         )}
-        <Note>
-          Each lead is scored by its own battles; each turn's action by seeded battles played out
-          from it (the same seeds for every option, so the comparison is fair).
-        </Note>
       </Section>
     </div>
   )

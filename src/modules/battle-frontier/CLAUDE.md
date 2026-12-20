@@ -22,5 +22,13 @@ Module rules; the root `CLAUDE.md` still applies. Layout source: the redesign mo
 - **No animated image on these screens** (owner, 2026-11-23): the cards' artwork is static;
   `frontier-art` is the only pokeapp-sprites release a Frontier screen may request.
 - **Sets & Trainers show every set, never a page of them** (owner, 2026-12-18), as cards or, under
-  the Grid/List switch, `SetsTable`: Bulbapedia's set table, text only, plus base stats and final
-  stats at Level 50 (IVs 31, or the trainer's own in a pool). No ability column: it is random in Gen 3.
+  the Grid/List switch, `SetsTable`: Bulbapedia's set table, text only, final stats only (no base stats, no
+  EVs), from an IV slider (seeded 31, or the trainer's own in a pool) and a Lv. 50 / Open
+  toggle that recomputes, never filters (Open shown at Level 100). The list view turns on
+  the shell ScrollArea's `horizontal` axis, so the sideways bar is in the frame. No ability column: it is random in Gen 3.
+- **The tracker's "Show artwork" box** (`tracker/artwork.ts`, `tracker/SpeciesArt.tsx`) puts the
+  same card above every species picker, from the species alone: no item, nature or ability.
+  Nothing picked, Unknown or Not seen is the blank silhouette, built from the card's own lines
+  so it is exactly as tall. Ticked, every species column is the card's 127px; unticked, the
+  screen is as before. The setting is the device's (`pokeapp:tracker-artwork`), never in the
+  tracker document (mockup `frontier-tracker-artwork.html`, approved 2026-12-17).

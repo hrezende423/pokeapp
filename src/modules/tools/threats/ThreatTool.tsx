@@ -7,6 +7,7 @@ import { useTeamBuilderData } from '../../team-builder/store'
 import { findTool } from '../registry'
 import { ToolInputs, ToolResult, ToolShell } from '../ToolShell'
 import { teamThreats, typeName, type Member } from './threatMath'
+import { InfoTip } from '../../../components/ds/InfoTip'
 
 const TOOL = findTool('15')!
 const TEAM_SIZE = 6
@@ -89,10 +90,12 @@ function ThreatBody({ generation }: { generation: number }) {
             />
           ))}
         </div>
-        <p className="calc-result-note" data-testid="thr-formula">
-          Threat = the number of team members one of its own types hits super-effectively, on this
-          generation&rsquo;s type chart. Ties go to the higher base stat total.
-        </p>
+        <InfoTip label="How Threat is worked out">
+          <p data-testid="thr-formula">
+            Threat = the number of team members one of its own types hits super-effectively, on
+            this generation&rsquo;s type chart. Ties go to the higher base stat total.
+          </p>
+        </InfoTip>
       </ToolInputs>
       <ToolResult
         reason={

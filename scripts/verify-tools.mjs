@@ -1586,7 +1586,9 @@ try {
   await page.waitForSelector('[data-testid="tool-game-row-platinum"][data-active="true"]')
   const castle = await page.$eval('[data-testid="rnt-castle"]', (e) => e.textContent).catch(() => null)
   const ptFacility = await page.$('[data-testid="rnt-facility"]')
-  check('on the page: Platinum says the Battle Castle has no rental Pokemon, and offers no tent', castle === 'The Battle Castle has no rental Pokémon: its rentals are held items, paid in Castle Points.' && ptFacility === null, `${castle}`)
+  /* The short line in plain sight, the full note behind its ⓘ (owner, 2026-12-19). */
+  const castleTip = await page.evaluate(() => [...document.querySelectorAll('.ds-infotip-panel')].map((p) => p.textContent).find((t) => t.includes('Castle Points')) ?? null)
+  check('on the page: Platinum says the Battle Castle has no rental Pokemon, and offers no tent', castle === 'Battle Castle: no rental Pokémon' && castleTip === 'The Battle Castle has no rental Pokémon: its rentals are held items, paid in Castle Points.' && ptFacility === null, `${castle} | ${castleTip}`)
 
   // ------------------------------------------------------------------ #24
   hr('#24 BATTLE PIKE -- battle_pike.c SetHintedRoom / GetNextRoomType / GetPikeQueenFightType / TryInflictRandomStatus')

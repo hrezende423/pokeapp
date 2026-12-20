@@ -1053,7 +1053,7 @@ try {
   const poolText = await page.textContent('[data-testid="tm-pool"]')
   check(
     'R6: a facility trainer is a pool, each set with its chance',
-    /Pool of \d+; the trainer draws 3/.test(poolText) && /\d+\.\d%/.test(poolText),
+    /Pool of \d+ · draws 3/.test(poolText) && /\d+\.\d%/.test(poolText),
     poolText.slice(0, 80),
   )
   await tab('Outcome')
@@ -1063,7 +1063,8 @@ try {
   check(
     'R6: battles against the pool draw a team each time',
     /%/.test(await page.textContent('[data-testid="tm-mc-result-win"]')) &&
-      /draws the facility trainer/.test(await page.textContent('[data-testid="tm-mc"]')),
+      /* The method note sits behind the section's ⓘ (owner, 2026-12-19). */
+      /draws the facility trainer/.test(await page.textContent('[data-testid="tm-mc-info-panel"]')),
   )
   // Tate & Liza: an in-game double battle.
   await tab('Setup')

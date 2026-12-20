@@ -292,7 +292,7 @@ export function SpreadEditor({
         )}
         {readOnly && (
           <span className="tm-muted">
-            Read-only: the saved values. Choose Customize to edit a copy.
+            Read-only · Customize edits a copy
           </span>
         )}
       </div>

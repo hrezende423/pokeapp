@@ -5,6 +5,7 @@
  */
 
 import type { ReactNode } from 'react'
+import { InfoTip } from '../../components/ds/InfoTip'
 import type { BattlerSpec } from '../battle/battler'
 import { effectiveLevel } from '../battle/battler'
 import type { Verdict } from '../battle/analysis/matrix'
@@ -59,16 +60,26 @@ export function Section({
   children,
   testId,
   aside,
+  info,
 }: {
   title: string
   children: ReactNode
   testId?: string
   aside?: ReactNode
+  /** How the section's figures are worked out: behind an ⓘ beside the title. */
+  info?: ReactNode
 }) {
   return (
     <section className="tm-section" data-testid={testId}>
       <div className="tm-section-head">
-        <h2 className="tm-section-title">{title}</h2>
+        <h2 className="tm-section-title">
+          {title}
+          {info && (
+            <InfoTip label={`About ${title}`} testId={testId ? `${testId}-info` : undefined}>
+              {info}
+            </InfoTip>
+          )}
+        </h2>
         {aside}
       </div>
       {children}

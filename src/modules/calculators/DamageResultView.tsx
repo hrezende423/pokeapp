@@ -1,5 +1,6 @@
 import { FormSectionLabel } from '../../components/ds/FormParts'
 import type { DamageResult } from './damage'
+import { InfoTip } from '../../components/ds/InfoTip'
 
 /**
  * The top of the screen, the reference calculator's arrangement: each Pokemon's
@@ -123,16 +124,25 @@ export function DamageResultView({ selected }: { selected: MoveResult | null }) 
       </p>
       {reason != null && (
         <p className="dcalc-note" data-testid="calc-damage-reason">
-          {reason === 'status' && 'A status move — it deals no damage.'}
-          {reason === 'immune' && 'No effect — the defender is immune to this type.'}
-          {reason === 'ability' && 'No effect — blocked by the defender’s ability.'}
-          {reason === 'variable' &&
-            'Not calculated: this move’s damage comes from something the calculator does not model (a one-hit KO, a counter-attack, a fraction of HP).'}
+          {reason === 'status' && 'Status move: no damage.'}
+          {reason === 'immune' && 'No effect: immune.'}
+          {reason === 'ability' && 'No effect: its ability.'}
+          {reason === 'variable' && (
+            <>
+              Not calculated
+              <InfoTip label="Why not calculated">
+                <p>
+                  This move’s damage comes from something the calculator does not model (a one-hit
+                  KO, a counter-attack, a fraction of HP).
+                </p>
+              </InfoTip>
+            </>
+          )}
         </p>
       )}
       {rolls && (
         <p className="dcalc-result-rolls" data-testid="calc-damage-rolls">
-          Possible damage amounts:{' '}
+          Rolls:{' '}
           {rolls.map((line, i) => (
             <span key={i} className="num">
               {rolls.length > 1 ? `${i > 0 ? ' · ' : ''}hit ${i + 1}: ` : ''}({line.join(', ')})

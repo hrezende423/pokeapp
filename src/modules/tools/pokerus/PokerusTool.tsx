@@ -4,6 +4,7 @@ import { TextField } from '../../../components/ds/TextField'
 import { findTool } from '../registry'
 import { ToolInputs, ToolResult, ToolShell } from '../ToolShell'
 import { chancesAfter, rulesFor, settle, type Reach, type Rules, type Slot } from './pokerusMath'
+import { InfoTip } from '../../../components/ds/InfoTip'
 
 const TOOL = findTool('17')!
 const MAX_BATTLES = 500
@@ -112,11 +113,20 @@ function PokerusBody({ game }: { game: string }) {
             />
           ))}
         </div>
-        {rules && rules !== 'none' && <p className="calc-result-note">{WHEN[rules]}</p>}
+        {rules && rules !== 'none' && (
+          <InfoTip label="How Pokérus spreads">
+            <p>{WHEN[rules]}</p>
+          </InfoTip>
+        )}
         {rules === 'gen2' && days === 4 && (
           <p className="calc-result-note" data-testid="pkr-gen2-quirk">
-            A 4-day strain stalls in Gen 2: the game tests the days with a 2-bit mask, so an
-            infected member with 4 days left reads as cured and stops the search past it.
+            A 4-day strain stalls in Gen 2
+            <InfoTip label="About the 4-day strain">
+              <p>
+                The game tests the days with a 2-bit mask, so an infected member with 4 days left
+                reads as cured and stops the search past it.
+              </p>
+            </InfoTip>
           </p>
         )}
       </ToolInputs>
@@ -126,7 +136,7 @@ function PokerusBody({ game }: { game: string }) {
             <p className="calc-result-note" data-testid="pkr-expected">
               {settled.battles === 0
                 ? 'It cannot spread any further.'
-                : `About ${settled.battles.toFixed(1)} battles on average until it has spread as far as it can (same day).`}
+                : `About ${settled.battles.toFixed(1)} battles to spread fully (same day).`}
             </p>
             <div className="tools-compare-scroll">
               <table className="tools-compare" data-testid="pkr-table">

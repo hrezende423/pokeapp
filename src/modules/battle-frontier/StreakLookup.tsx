@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import type { FacilityId, FrontierData, FrontierFormat, LevelMode } from './data'
 import { battleLabel, FACILITY_ORDER, FORMAT_LABEL, LEVEL_LABEL, loaderStreak } from './format'
 import { Appearance, Kv, Num, Range } from './parts'
+import { InfoTip } from '../../components/ds/InfoTip'
 
 /**
  * What the Streak lookup opens on. Reusable on purpose: the Challenge Tracker
@@ -84,11 +85,13 @@ export function StreakLookup({ data, initial = DEFAULT_INPUT }: { data: Frontier
     <div className="bf-stack bf-lookup" data-layout="streak-lookup" data-testid="streak-lookup">
       <h2 className="bf-name" style={{ gridArea: 'title' }}>
         Streak lookup
+        <InfoTip label="About the Streak lookup">
+          <p>
+            Facility, level mode, the battle you are about to fight, and the symbols you hold here (they decide whether
+            the Brain is due).
+          </p>
+        </InfoTip>
       </h2>
-      <p className="bf-cap" style={{ gridArea: 'hint' }}>
-        Facility, level mode, the battle you are about to fight, and the symbols you hold here (they decide whether the
-        Brain is due).
-      </p>
       <form
         className={facility === 'factory' ? 'bf-lookup-form bf-six' : 'bf-lookup-form bf-five'}
         style={{ gridArea: 'form' }}
@@ -120,7 +123,7 @@ export function StreakLookup({ data, initial = DEFAULT_INPUT }: { data: Frontier
           onChange={setLevelMode}
         />
         <label className="bf-field" style={{ gridArea: 'd' }}>
-          <span className="bf-cap">Battle number (as you log it)</span>
+          <span className="bf-cap">Battle number</span>
           <input
             className="bf-uf bf-num"
             inputMode="numeric"
@@ -139,7 +142,12 @@ export function StreakLookup({ data, initial = DEFAULT_INPUT }: { data: Frontier
         />
         {facility === 'factory' && (
           <label className="bf-field" style={{ gridArea: 'f' }}>
-            <span className="bf-cap">Battle Tower Lv50 streak (Factory IVs read it)</span>
+            <span className="bf-cap">
+              Battle Tower Lv50 streak
+              <InfoTip label="About this streak">
+                <p>Factory IVs read it.</p>
+              </InfoTip>
+            </span>
             <input
               className="bf-uf bf-num"
               inputMode="numeric"
