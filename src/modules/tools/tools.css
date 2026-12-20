@@ -68,6 +68,11 @@
   outline-offset: 2px;
 }
 
+/* Muted secondary text: tool results and lists still use it (the index blurbs moved to an ⓘ). */
+.tools-blurb {
+  color: var(--color-text-muted);
+}
+
 .tools-reason {
   grid-column: 3;
   color: var(--color-text-default);
