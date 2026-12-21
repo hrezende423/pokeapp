@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { BrainHead, BrainLayout } from './Brains'
 import { Gen4BrainTeams } from './OtherFacilities'
 import { Num } from './parts'
-import { GEN4_FACILITIES, HGSS_FLAG, type Gen4Game } from './reference/gen4'
+import { GEN4_FACILITIES, HGSS_FLAG, HGSS_FLAG_SHORT, type Gen4Game } from './reference/gen4'
+import { InfoTip } from '../../components/ds/InfoTip'
 
 /**
  * Brains for Platinum and HeartGold/SoulSilver: the five Frontier Brains in
@@ -26,7 +27,10 @@ export function Gen4Brains({ game }: { game: Gen4Game }) {
     <div className="bf-stack" data-layout="brain-list" data-game={game}>
       {game === 'heartgold-soulsilver' && (
         <p className="bf-flag" data-layout="frontier-flag" data-testid="frontier-hgss-flag">
-          {HGSS_FLAG} <span className="bf-muted">The teams below are Platinum’s.</span>
+          {HGSS_FLAG_SHORT}
+          <InfoTip label="About HeartGold/SoulSilver">
+            <p>{HGSS_FLAG} The teams below are Platinum’s.</p>
+          </InfoTip>
         </p>
       )}
       <BrainLayout

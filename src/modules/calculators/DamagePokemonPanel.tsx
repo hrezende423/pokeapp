@@ -54,6 +54,7 @@ import {
 } from './damageCalcState'
 import type { SetCatalog } from './damageSets'
 import type { useGenerationLearnset } from './useGenerationLearnset'
+import { InfoTip } from '../../components/ds/InfoTip'
 
 type Learnset = ReturnType<typeof useGenerationLearnset>
 
@@ -343,10 +344,14 @@ export function DamagePokemonPanel({
         footer={
           modern ? (
             <span data-testid={testId('ev-total')}>{`${evTotal} / ${MAX_EV_TOTAL} EVs`}</span>
-          ) : gen === 2 ? (
-            'SpA and SpD share one Special DV and Stat Exp in Gen 2; the HP DV is derived.'
           ) : (
-            'The HP DV is derived from the other four.'
+            <InfoTip label="About DVs">
+              <p>
+                {gen === 2
+                  ? 'SpA and SpD share one Special DV and Stat Exp in Gen 2; the HP DV is derived.'
+                  : 'The HP DV is derived from the other four.'}
+              </p>
+            </InfoTip>
           )
         }
       >
@@ -643,6 +648,7 @@ function MoveTile({
   return (
     <MoveSlotTile
       label={`Move ${slot + 1}`}
+      hideLabel
       testId={testId(`slot-${slot}`)}
       detail={
         move ? (

@@ -739,7 +739,7 @@
 /* ------------------------------------------------------------ streak lookup */
 
 .bf-lookup {
-  grid-template-areas: 'title' 'hint' 'form' 'result';
+  grid-template-areas: 'title' 'form' 'result';
   padding-top: var(--space-3);
 }
 .bf-five {

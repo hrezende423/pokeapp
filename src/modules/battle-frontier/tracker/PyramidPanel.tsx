@@ -53,6 +53,7 @@ import {
 } from './pyramid'
 import { PYRAMID_CATEGORIES, type PyramidCategory } from './pyramidData'
 import { trackerDocument } from './trackerStore'
+import { InfoTip } from '../../../components/ds/InfoTip'
 
 /**
  * The Battle Pyramid's run: floor by floor, the trainers met (ONE Pokémon each),
@@ -231,7 +232,9 @@ function BrainPick({
         </button>
       </span>
       <p className="bf-cap" style={{ gridArea: 'cap' }}>
-        Next floor records the win over {name}; the log compares his team with the known one.
+        <InfoTip label="About the Brain floor">
+          <p>Next floor records the win over {name}; the log compares his team with the known one.</p>
+        </InfoTip>
       </p>
     </div>
   )
@@ -406,7 +409,10 @@ function CategoryChooser({
   return (
     <div style={{ gridArea: 'cats' }} data-layout="pyramid-category">
       <p className="bf-cap">
-        The wild category: what the old man in the lobby said (kept for the whole round)
+        Wild category
+        <InfoTip label="About the wild category">
+          <p>What the old man in the lobby said; kept for the whole round.</p>
+        </InfoTip>
       </p>
       <div
         className="bf-pyr-cats"

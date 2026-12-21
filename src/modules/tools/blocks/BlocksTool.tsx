@@ -16,6 +16,7 @@ import {
   poffinName,
   type Gen3Mode,
 } from './blockMath'
+import { InfoTip } from '../../../components/ds/InfoTip'
 
 const TOOL = findTool('19')!
 
@@ -164,12 +165,13 @@ function BlenderBody({ emerald }: { emerald: boolean }) {
         {mode !== 'friends' && (
           <p className="calc-result-note" data-testid="blk-npc-berries">
             {mode === 'master' ? 'The Blend Master adds' : 'The computer players add'}{' '}
-            {others.map(nameOf).join(', ')} — the game picks them from your berry.
+            {others.map(nameOf).join(', ')}
+            <InfoTip label="About the berries">
+              <p>The game picks the others’ berries from yours.</p>
+              <p>The Enigma Berry is left out: its flavours come from the e-Reader card, not the game.</p>
+            </InfoTip>
           </p>
         )}
-        <p className="calc-result-note">
-          The Enigma Berry is left out: its flavours come from the e-Reader card, not the game.
-        </p>
       </ToolInputs>
       <ToolResult reason={reason}>
         {block && (
@@ -185,8 +187,13 @@ function BlenderBody({ emerald }: { emerald: boolean }) {
               </>
             ) : (
               <p className="calc-result-note" data-testid="blk-black">
-                Black: the same berry twice, nothing left after the flavours cancel, or four or more
-                cancelled. The game gives it three random flavours at 2.
+                Black
+                <InfoTip label="About Black Pokéblocks">
+                  <p>
+                    The same berry twice, nothing left after the flavours cancel, or four or more
+                    cancelled. The game gives it three random flavours at 2.
+                  </p>
+                </InfoTip>
               </p>
             )}
           </div>
@@ -280,11 +287,13 @@ function PoffinBody() {
             />
           ))}
         </div>
-        <p className="calc-result-note">
-          Each flavour is its total minus the next flavour’s, less one per flavour that went
-          negative, times 60 ÷ the cooking time in seconds, less spills and burns. Smoothness is the
-          berries’ average less the number of berries, never below 15.
-        </p>
+        <InfoTip label="How a Poffin is worked out">
+          <p>
+            Each flavour is its total minus the next flavour’s, less one per flavour that went
+            negative, times 60 ÷ the cooking time in seconds, less spills and burns. Smoothness is
+            the berries’ average less the number of berries, never below 15.
+          </p>
+        </InfoTip>
       </ToolInputs>
       <ToolResult reason={reason}>
         {poffin && (
@@ -303,7 +312,10 @@ function PoffinBody() {
               </>
             ) : (
               <p className="calc-result-note" data-testid="pof-foul">
-                Foul: {poffin.foulBecause}. The game gives it three random flavours at 2.
+                Foul: {poffin.foulBecause}
+                <InfoTip label="About Foul Poffins">
+                  <p>The game gives it three random flavours at 2.</p>
+                </InfoTip>
               </p>
             )}
           </div>

@@ -3,6 +3,7 @@ import type { FacilityId, FrontierBrain, FrontierData } from './data'
 import { TeamCards } from './FrontierCards'
 import { FACILITY_ORDER } from './format'
 import { Appearance, Kv, Num, Range, Repeat } from './parts'
+import { InfoTip } from '../../components/ds/InfoTip'
 
 /**
  * Brains, Emerald: the seven Frontier Brains as a rail, one Brain at a time
@@ -129,14 +130,19 @@ function GeneratedTeam({ b, data }: { b: FrontierBrain; data: FrontierData }) {
   return (
     <div className="bf-stack bf-generated" data-layout="brain-generated">
       <p className="bf-lead">
-        No fixed team. Each time, Noland draws three sets from the rental range of your current set, exactly as a
-        regular Factory opponent does (no Unown, no repeated species or held item). IVs: <Num n={b.ivs.silver} /> in
-        every stat at battle <Num n={b.silver.battle} />, <Num n={b.ivs.gold} /> at battle <Num n={b.gold.battle} />{' '}
-        and after.
-      </p>
-      <p className="bf-cap">
-        The table team listed for him in the game data (Metang, Skarmory, Aggron) is Steven’s multi-battle team and is
-        never used here.
+        No fixed team
+        <InfoTip label="About Noland’s team">
+          <p>
+            Each time, Noland draws three sets from the rental range of your current set, exactly as a regular Factory
+            opponent does (no Unown, no repeated species or held item).
+          </p>
+          <p>
+            The table team listed for him in the game data (Metang, Skarmory, Aggron) is Steven’s multi-battle team and
+            is never used here.
+          </p>
+        </InfoTip>
+        . IVs <Num n={b.ivs.silver} /> at battle <Num n={b.silver.battle} />, <Num n={b.ivs.gold} /> at battle{' '}
+        <Num n={b.gold.battle} /> and after.
       </p>
       <details className="bf-disclosure" data-layout="brain-ranges">
         <summary data-testid="brain-ranges-open">Rental ranges by set</summary>

@@ -8,6 +8,7 @@ Implemented by `src/components/ds/MoveSlotTile.tsx` (styles `.ds-move-slot*` in 
 | default | as anatomy |
 | selected (`data-selected`) | `--surface-raised` background, `--text-secondary` border |
 | label focus-visible | 2px `--accent` outline, 2px offset |
+**Hidden label:** `hideLabel` drops the caption when the tile's place already says which slot it is (the damage calculator's four move tiles, 2026-12-19); the picker inside keeps its own label.
 **Behaviour:** clicking the label, or focusing anything inside the tile (the picker included), calls `onSelect`.
 **Tokens:** `--hairline`, `--surface-raised`, `--text-secondary`, `--accent`, `--radius-control`, `--font-size-label`, `--font-size-body`, `--font-size-caption`, `--font-weight-medium`.
 **Rules:** selection is a tone-step, not a colour; no shadow. Not the read-only tile `DataRows.tsx` also exports as `MoveSlotTile` (data-rows.md).

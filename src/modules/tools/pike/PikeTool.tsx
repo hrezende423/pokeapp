@@ -30,6 +30,7 @@ import {
   type PikeState,
   type PikeStatus,
 } from './pikeMath'
+import { InfoTip } from '../../../components/ds/InfoTip'
 
 const TOOL = findTool('24')!
 
@@ -189,10 +190,13 @@ function PikeBody() {
             onChange={(e) => setSymbols(Number(e.target.value))}
           />
         </div>
-        <p className="calc-result-note">
-          Party in the game’s order. Types matter only to the status room. The streak counts two per
-          door choice (the hallway and the room), fourteen per challenge: challenge 2, door 7 is 26.
-        </p>
+        <InfoTip label="About the inputs">
+          <p>
+            Party in the game’s order. Types matter only to the status room. The streak counts two
+            per door choice (the hallway and the room), fourteen per challenge: challenge 2, door 7
+            is 26.
+          </p>
+        </InfoTip>
       </ToolInputs>
       <ToolResult reason={reason}>
         {here && (
@@ -214,8 +218,8 @@ function PikeBody() {
                 {next
                   ? `Lucy next: streak ${next.streak} — challenge ${next.challenge}, door choice ${next.door} (room ${next.room}).`
                   : symbols === 0
-                    ? 'With no symbol Lucy waits only at room 28 (challenge 2, door 7): a streak past it means you beat her and hold the Silver Symbol.'
-                    : 'With the Silver Symbol Lucy waits only at room 140 (challenge 10, door 7): a streak past it means you beat her and hold the Gold Symbol.'}
+                    ? 'Lucy: room 28 only (challenge 2, door 7).'
+                    : 'Lucy: room 140 only (challenge 10, door 7).'}
               </p>
             )}
             <StatusTable party={party} anyHealthy={state.anyHealthy} />
@@ -230,7 +234,15 @@ function PikeBody() {
 function LucyHere({ fight }: { fight: 'silver' | 'gold' | 'rematch' }) {
   return (
     <section className="calc-section" data-testid="pike-lucy" data-fight={fight}>
-      <h2 className="calc-section-heading">Lucy</h2>
+      <h2 className="calc-section-heading">
+        Lucy
+        <InfoTip label="About Lucy’s hallway">
+          <p>
+            Before her, each door heals {LUCY_HEAL_COUNTS.join(', ')} of your Pokémon — one third
+            each, a different number behind each door.
+          </p>
+        </InfoTip>
+      </h2>
       <p className="tool-reason">
         Lucy is behind every door (
         {fight === 'silver'
@@ -239,10 +251,6 @@ function LucyHere({ fight }: { fight: 'silver' | 'gold' | 'rematch' }) {
             ? 'the Gold Symbol battle'
             : 'a rematch'}
         ).
-      </p>
-      <p className="calc-result-note">
-        Before her, each door heals {LUCY_HEAL_COUNTS.join(', ')} of your Pokémon — one third each,
-        a different number behind each door.
       </p>
     </section>
   )
@@ -421,13 +429,15 @@ function Rules() {
     'An ability that blocks the status (Immunity, Limber, Insomnia…) stops it on that Pokémon only; it never causes a reroll.',
   ]
   return (
-    <section className="calc-section" data-testid="pike-rules">
-      <h2 className="calc-section-heading">How the game decides</h2>
-      {rules.map((r) => (
-        <p key={r} className="calc-result-note">
-          {r}
-        </p>
-      ))}
-    </section>
+    <p className="calc-result-note">
+      How the game decides
+      <InfoTip label="How the game decides">
+        <ul data-testid="pike-rules">
+          {rules.map((r) => (
+            <li key={r}>{r}</li>
+          ))}
+        </ul>
+      </InfoTip>
+    </p>
   )
 }

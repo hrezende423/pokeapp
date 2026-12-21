@@ -121,8 +121,8 @@ function StatusBody({ generation, game }: { generation: number; game: string }) 
             label="Kind"
             options={[
               { value: 'all', label: 'Both' },
-              { value: 'guaranteed', label: 'Status moves (the effect is the move)' },
-              { value: 'secondary', label: 'Secondary (a chance on a damaging move)' },
+              { value: 'guaranteed', label: 'Status moves' },
+              { value: 'secondary', label: 'Secondary effects' },
             ]}
             value={kind}
             data-testid="status-kind"

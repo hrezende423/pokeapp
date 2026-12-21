@@ -5,6 +5,7 @@ import { speciesEntries } from '../../dex/entrySources'
 import { findTool } from '../registry'
 import { ToolInputs, ToolResult, ToolShell } from '../ToolShell'
 import { WEIGHTS, mostSimilar } from './similarityMath'
+import { InfoTip } from '../../../components/ds/InfoTip'
 
 const TOOL = findTool('14')!
 
@@ -41,11 +42,13 @@ function SimilarityBody({ generation }: { generation: number }) {
           data-testid="sim-species"
           onChange={(e) => setId(Number(e.target.value))}
         />
-        <p className="calc-result-note" data-testid="sim-formula">
-          Score out of 100: {WEIGHTS.shape} × stat shape (cosine of the base stats) +{' '}
-          {WEIGHTS.defences} × defences (type chart, tier by tier) + {WEIGHTS.size} × size (base
-          stat total) + {WEIGHTS.types} × shared types.
-        </p>
+        <InfoTip label="How the score is worked out">
+          <p data-testid="sim-formula">
+            Score out of 100: {WEIGHTS.shape} × stat shape (cosine of the base stats) +{' '}
+            {WEIGHTS.defences} × defences (type chart, tier by tier) + {WEIGHTS.size} × size (base
+            stat total) + {WEIGHTS.types} × shared types.
+          </p>
+        </InfoTip>
       </ToolInputs>
       <ToolResult reason={target ? null : 'Pick a Pokémon.'}>
         <ol className="tools-list" data-testid="sim-rows">

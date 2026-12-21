@@ -44,6 +44,7 @@ import {
 import type { MatchupView } from './TeamMatchup'
 import { PredictionView } from './SwitchTab'
 import { Choice, Note, Section } from './parts'
+import { InfoTip } from '../../components/ds/InfoTip'
 
 interface Node {
   id: number
@@ -417,7 +418,11 @@ export function SandboxTab({ view }: { view: MatchupView }) {
         </ol>
       </Section>
 
-      <Section title="Line and branches" testId="tm-sb-branches">
+      <Section
+        title="Line and branches"
+        testId="tm-sb-branches"
+        info={<p>Go back to any turn and choose differently to branch; the old line stays here.</p>}
+      >
         <ol className="tm-list">
           {path.map((n) => (
             <li key={n.id}>
@@ -447,7 +452,6 @@ export function SandboxTab({ view }: { view: MatchupView }) {
             ))}
           </p>
         )}
-        <Note>Go back to any turn and choose differently to branch; the old line stays here.</Note>
       </Section>
 
       {prediction && <PredictionView prediction={prediction} testId="tm-sb-prediction" />}
@@ -641,15 +645,17 @@ function DoublesTurn({
           </select>
         </label>
       ))}
-      {ctx.generation === 3 && (
-        <Note>
-          Generation 3 refills an emptied slot at once, mid-turn: one of yours that faints is
-          replaced by the best matchup there and then (Undo to play it differently).
-        </Note>
-      )}
       <button type="button" className="tm-action" data-testid="tm-sb-go" onClick={run}>
         Play turn {st.turn + 1}
       </button>
+      {ctx.generation === 3 && (
+        <InfoTip label="About Gen 3 replacements">
+          <p>
+            Generation 3 refills an emptied slot at once, mid-turn: one of yours that faints is
+            replaced by the best matchup there and then (Undo to play it differently).
+          </p>
+        </InfoTip>
+      )}
     </div>
   )
 }

@@ -49,7 +49,16 @@ function diffAt(a, b) {
   while (i < a.length && a[i] === b[i]) i++
   return i >= a.length && i >= b.length ? '' : `@${i}: app "${a.slice(i, i + 60)}" vs mockup "${b.slice(i, i + 60)}"`
 }
-const same = (label, app, mock) => check(label, norm(app) === norm(mock) && norm(mock) !== '', diffAt(norm(app), norm(mock)))
+/* Less text (owner, 2026-12-19): these mockup sentences now sit behind an ⓘ or are gone, so the
+   comparison leaves them out. The mockup itself stays frozen (the guard in A2). */
+const MOVED_BEHIND_INFO = [
+  ' Start one, or import a tracker file from your saved documents.',
+  '. Spending at the Exchange Service Corner is a ledger line with a minus.',
+  'Each battle records the pair you brought (2 of these 3).',
+  'The symbols are set from the log; toggle one you won before using the app.',
+]
+const unmoved = (s) => MOVED_BEHIND_INFO.reduce((t, m) => t.split(m).join(''), String(s ?? ''))
+const same = (label, app, mock) => check(label, norm(app) === norm(unmoved(mock)) && norm(mock) !== '', diffAt(norm(app), norm(unmoved(mock))))
 // The logs list the newest row first; the mockups are oldest first. The head row stays on top.
 const oldestFirst = (rows) => [rows[0], ...rows.slice(1).reverse()]
 const sameList = (label, app, mock) => {

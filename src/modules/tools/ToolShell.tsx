@@ -9,6 +9,7 @@ import { gameFilter, toolAvailability, type ToolGate } from './gates'
 import '../../components/ds/ds.css'
 import '../calculators/calculators.css'
 import './tools.css'
+import { InfoTip } from '../../components/ds/InfoTip'
 
 /**
  * The frame every tool page shares: title, the scope it is answering in, and the
@@ -36,6 +37,7 @@ export function ToolShell({
   title,
   gate,
   gamePicker = false,
+  info,
   children,
 }: {
   /** Stable key (the brief's number), for test ids and the remembered scroll offset. */
@@ -44,6 +46,8 @@ export function ToolShell({
   gate: ToolGate
   /** Show the game row: the answer differs between this generation's games. */
   gamePicker?: boolean
+  /** How the tool works out its answer: behind an ⓘ beside the title. */
+  info?: ReactNode | ((scope: ToolScope) => ReactNode)
   children: (scope: ToolScope) => ReactNode
 }) {
   const app = useVersionGroup()
@@ -53,7 +57,16 @@ export function ToolShell({
   return (
     <div className="calc tool-page" data-layout="tool" data-testid={`tool-page-${toolKey}`}>
       <div className="calc-head tool-head">
-        <h1 className="calc-title">{title}</h1>
+        <h1 className="calc-title">
+          {title}
+          {info && availability.ok && (
+            <InfoTip label={`About ${title}`} testId="tool-info">
+              {typeof info === 'function'
+                ? info({ generation: app.generation, game: games.versionGroup })
+                : info}
+            </InfoTip>
+          )}
+        </h1>
         <div className="tool-scope">
           <span className="tool-scope-gen" data-testid="tool-scope-gen">
             {app.isAll ? 'All generations' : `Gen ${app.generation}`}

@@ -18,6 +18,7 @@ import {
 } from '../showdownImport'
 import { GhostButton } from './GhostButton'
 import { Modal } from './Overlay'
+import { InfoTip } from '../../../components/ds/InfoTip'
 
 export function ExportModal({
   title,
@@ -48,7 +49,10 @@ export function ExportModal({
       />
       {exportIsLossy(builds) && (
         <p className="tb-transfer-note" data-testid="tb-export-lossy">
-          Stat Exp rounds to Showdown&apos;s steps here, so this text is not an exact copy.
+          Not an exact copy
+          <InfoTip label="Why not exact">
+            <p>Stat Exp rounds to Showdown&apos;s steps.</p>
+          </InfoTip>
         </p>
       )}
       <div className="tb-transfer-actions">
@@ -111,9 +115,7 @@ export function ImportModal({
           setPlan(null)
         }}
       />
-      <p className="tb-transfer-note">
-        Goes into the generation you have selected. Nothing existing is overwritten.
-      </p>
+      <p className="tb-transfer-note">Adds to the selected generation; nothing is overwritten.</p>
       {plan && (
         <div data-testid="tb-import-report">
           {plan.items.length === 0 && (

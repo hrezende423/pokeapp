@@ -39,10 +39,7 @@ export function CompareTab({ view }: { view: MatchupView }) {
     <div className="tm-compare" data-layout="tm-compare">
       <Section title="Saved scenarios" testId="tm-scenarios">
         {scenarios.length === 0 ? (
-          <p>
-            None yet. Name and save the setup from the head of the page; each scenario keeps its
-            team, spreads, opponent and field.
-          </p>
+          <p>None saved yet.</p>
         ) : (
           <ol className="tm-list" data-testid="tm-scenario-list">
             {scenarios.map((s) => (
@@ -127,8 +124,8 @@ function ScenarioRow({ s }: { s: Scenario }) {
                 <dd>
                   {s.links[k] ??
                     (k === 'collectionId'
-                      ? 'not linked — the team is not from the Collection'
-                      : 'not linked — that module is not built yet')}
+                      ? 'not linked'
+                      : 'not built yet')}
                 </dd>
               </div>
             ))}

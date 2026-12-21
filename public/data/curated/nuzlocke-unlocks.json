@@ -1,0 +1,158 @@
+{
+  "records": [
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "group": "Field moves and key items",
+            "label": "Devon Scope",
+            "methods": [
+              "devon-scope"
+            ],
+            "requires": [],
+            "source": "Bulbapedia, Devon Scope page",
+            "verified": true,
+            "where": "Route 120, from Steven on the northern bridge"
+          }
+        }
+      },
+      "id": "devon-scope"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "group": "Field moves and key items",
+            "label": "Dive",
+            "methods": [
+              "seaweed"
+            ],
+            "requires": [
+              "HM08 Dive taught to a party Pokémon",
+              "Mind Badge"
+            ],
+            "source": "Bulbapedia, HM08 page",
+            "verified": true,
+            "where": "Mossdeep City (HM08)"
+          }
+        }
+      },
+      "id": "dive"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "group": "Fishing",
+            "label": "Good Rod",
+            "methods": [
+              "good-rod"
+            ],
+            "requires": [],
+            "source": "Bulbapedia, Good Rod page",
+            "verified": true,
+            "where": "Route 118, from a Fisherman on the eastern shore"
+          }
+        }
+      },
+      "id": "good-rod"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "group": "Fishing",
+            "label": "Old Rod",
+            "methods": [
+              "old-rod"
+            ],
+            "requires": [],
+            "source": "Bulbapedia, Old Rod page",
+            "verified": true,
+            "where": "Dewford Town, from the Fisherman east of the Gym"
+          }
+        }
+      },
+      "id": "old-rod"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "group": "Field moves and key items",
+            "label": "Rock Smash",
+            "methods": [
+              "rock-smash"
+            ],
+            "requires": [
+              "HM06 Rock Smash taught to a party Pokémon",
+              "Dynamo Badge"
+            ],
+            "source": "Bulbapedia, HM06 page",
+            "verified": true,
+            "where": "Mauville City (HM06)"
+          }
+        }
+      },
+      "id": "rock-smash"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "group": "Fishing",
+            "label": "Super Rod",
+            "methods": [
+              "super-rod"
+            ],
+            "requires": [],
+            "source": "Bulbapedia, Super Rod page",
+            "verified": true,
+            "where": "Mossdeep City, from the Fisherman in the house east of the Gym"
+          }
+        }
+      },
+      "id": "super-rod"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "group": "Field moves and key items",
+            "label": "Surf",
+            "methods": [
+              "surf"
+            ],
+            "requires": [
+              "HM03 Surf taught to a party Pokémon",
+              "Balance Badge"
+            ],
+            "source": "Bulbapedia, HM03 page; Surf (move) page for the badge",
+            "verified": true,
+            "where": "Petalburg City (HM03)"
+          }
+        }
+      },
+      "id": "surf"
+    },
+    {
+      "generations": {
+        "3": {
+          "emerald": {
+            "group": "Field moves and key items",
+            "label": "Wailmer Pail",
+            "methods": [
+              "wailmer-pail"
+            ],
+            "requires": [],
+            "source": "Bulbapedia, Wailmer Pail page",
+            "verified": true,
+            "where": "Route 104, from the middle sister in the Pretty Petal flower shop (the encounter is in the Battle Frontier)"
+          }
+        }
+      },
+      "id": "wailmer-pail"
+    }
+  ],
+  "type": "nuzlocke-unlocks"
+}

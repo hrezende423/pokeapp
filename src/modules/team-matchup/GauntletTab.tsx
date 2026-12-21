@@ -88,12 +88,22 @@ export function GauntletTab({ view }: { view: MatchupView }) {
         />
         {ids && (
           <button type="button" className="tm-link" onClick={() => setIds(null)}>
-            Back to the Elite Four and Champion
+            Reset to the Elite Four
           </button>
         )}
       </Section>
 
-      <Section title="Healing between fights" testId="tm-gauntlet-budget">
+      <Section
+        title="Healing between fights"
+        testId="tm-gauntlet-budget"
+        info={
+          <p>
+            Spent between fights: revive the fainted, cure status, then the smallest item that
+            fills the most hurt (below 75%). PP is never restored. Potion 20, Super 50, Hyper 200 HP
+            (Gen 1–4 values).
+          </p>
+        }
+      >
         <div className="tm-budget">
           {(Object.keys(BUDGET_LABELS) as (keyof HealingBudget)[]).map((k) => (
             <label key={k} className="tm-inline-field">
@@ -115,11 +125,6 @@ export function GauntletTab({ view }: { view: MatchupView }) {
             </label>
           ))}
         </div>
-        <Note>
-          Spent between fights: revive the fainted, cure status, then the smallest item that fills
-          the most hurt (below 75%). PP is never restored. Potion 20, Super 50, Hyper 200 HP (Gen
-          1–4 values).
-        </Note>
       </Section>
 
       <Section
