@@ -4380,7 +4380,9 @@ try {
   hr('CLOUD SYNC: SIGN-IN CONTROL AND THE FIRST-SYNC MERGE')
   await page.click('[data-testid="account-toggle"]')
   const signIn = await page.evaluate(() => {
-    const bar = document.querySelector('.app-bar').getBoundingClientRect()
+    // The bar's CONTENT edge: its items sit in the page container (2026-12-22).
+    const barEl = document.querySelector('.app-bar')
+    const bar = { right: barEl.getBoundingClientRect().right - parseFloat(getComputedStyle(barEl).paddingRight) }
     const t = document.querySelector('[data-testid="account-toggle"]')
     const panel = document.querySelector('[data-testid="account-panel"]')
     return {

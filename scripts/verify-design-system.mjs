@@ -1382,7 +1382,10 @@ try {
         toggle: (() => {
           const btn = document.querySelector('[data-testid="controls-toggle"]')
           if (!btn) return null
-          const barBox = document.querySelector('.app-bar').getBoundingClientRect()
+          const barEl = document.querySelector('.app-bar')
+          // The bar's CONTENT edge: since 2026-12-22 its items sit in the page
+          // container, inset by padding, while its hairline keeps the full width.
+          const barBox = { right: barEl.getBoundingClientRect().right - parseFloat(getComputedStyle(barEl).paddingRight) }
           const box = btn.getBoundingClientRect()
           // The account menu is the bar's last item now; it holds the theme switch.
           const themeBox = document.querySelector('[data-testid="account-toggle"]')?.getBoundingClientRect()
@@ -2130,7 +2133,38 @@ try {
         ),
       ].map((el) => el.className.replace('species-card-', '').replace('ds-', ''))
 
+      // THE PAGE CONTAINER (owner, 2026-12-22): the first row's card lefts, the
+      // container box, and the left x of the first glyph of each aligned text.
+      const glyphX = (el, idx = 0) => {
+        const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.textContent.trim() ? 1 : 2) })
+        let t = w.nextNode()
+        let i = idx + (t.textContent.length - t.textContent.trimStart().length)
+        while (t && i >= t.textContent.length) {
+          i -= t.textContent.length
+          t = w.nextNode()
+        }
+        const r = document.createRange()
+        r.setStart(t, i)
+        r.setEnd(t, i + 1)
+        return r.getBoundingClientRect().left
+      }
+      const containerBox = document.querySelector('.species-list-grid').getBoundingClientRect()
+      const numEl = first.querySelector('.dex-no')
+      const page = {
+        containerLeft: containerBox.left,
+        containerRight: containerBox.right,
+        cardLefts: firstRow.map((c) => c.getBoundingClientRect().left),
+        cardRight: firstRow[firstRow.length - 1].getBoundingClientRect().right,
+        brandX: glyphX(document.querySelector('.app-brand')),
+        titleX: glyphX(document.querySelector('.dex-title')),
+        hashX: glyphX(numEl, 0),
+        digitsX: glyphX(numEl, 1),
+        typesX: glyphX(first.querySelector('[data-ds="type-label"]')),
+        abilityX: first.querySelector('.species-card-ability') ? glyphX(first.querySelector('.species-card-ability')) : null,
+      }
+
       return {
+        page,
         cardCount: cards.length,
         columnsInFirstRow: firstRow.length,
         card: { w: box.width, h: box.height },
@@ -2352,18 +2386,34 @@ try {
         grid.style.nameWeight === SCALE['--font-weight-regular'],
       grid.style.nameColor + ' / ' + grid.style.nameFontSize + ' / ' + grid.style.nameWeight,
     )
-    // Measured off the two reference strings with no middot in them, so no
-    // spacing ambiguity: PSYCHIC 9.92px and DARK 9.64px -- caption, not label.
+    // Types and ability share one size, 75% of the name's (owner, 2026-12-22).
+    const threeQuarters = parseFloat(grid.style.nameFontSize) * 0.75
     check(
-      '[' + theme + '] the type row is --font-size-caption',
-      grid.style.typeFontSize === SCALE['--font-size-caption'],
+      '[' + theme + "] the type row is 75% of the name's size",
+      Math.abs(parseFloat(grid.style.typeFontSize) - threeQuarters) < 0.01,
       String(grid.style.typeFontSize),
     )
     check(
-      '[' + theme + '] the ability line is --font-size-label in --text-secondary',
-      grid.style.abilityFontSize === SCALE['--font-size-label'] &&
+      '[' + theme + '] the ability line is the same size, in --text-secondary',
+      grid.style.abilityFontSize === grid.style.typeFontSize &&
         grid.style.abilityColor === hexToRgb(want['--text-secondary']),
       grid.style.abilityFontSize + ' / ' + grid.style.abilityColor,
+    )
+    // The "#" hangs: the DIGITS share the text lines' left edge (owner, 2026-12-22).
+    const pg = grid.page
+    check(
+      '[' + theme + '] the digits, types and ability share one left edge; the "#" hangs left of it',
+      Math.abs(pg.digitsX - pg.typesX) <= 1 &&
+        (pg.abilityX == null || Math.abs(pg.digitsX - pg.abilityX) <= 1) &&
+        pg.hashX < pg.digitsX - 1,
+      '# ' + pg.hashX.toFixed(1) + ' digits ' + pg.digitsX.toFixed(1) + ' types ' + pg.typesX.toFixed(1) + ' ability ' + (pg.abilityX?.toFixed(1) ?? 'n/a'),
+    )
+    check(
+      '[' + theme + "] the nav, the title and the '#' share the page container's left edge",
+      Math.abs(pg.brandX - pg.containerLeft) <= 2 &&
+        Math.abs(pg.titleX - pg.containerLeft) <= 2 &&
+        Math.abs(pg.hashX - pg.containerLeft) <= 2,
+      'container ' + pg.containerLeft.toFixed(1) + ' nav ' + pg.brandX.toFixed(1) + ' title ' + pg.titleX.toFixed(1) + ' # ' + pg.hashX.toFixed(1),
     )
 
     // A ghost card: the artwork carries the colour, so no fill, no border, no
@@ -2379,18 +2429,20 @@ try {
       grid.shadows.join(' | '),
     )
 
-    // Pitch: Figma's 21-raw column gap and 40-raw row gap.
+    // The grid spans the page container (owner, 2026-12-22): equal pitch, the
+    // last card on the container's right edge. The row gap stays 9px.
+    const pitches = pg.cardLefts.slice(1).map((x, i) => x - pg.cardLefts[i])
     check(
-      '[' + theme + "] column pitch matches Figma's 518:497",
-      nearRatio(grid.colPitch, FIG.colPitch / FIG.card.w, grid.card.w, 2),
-      grid.colPitch + ' (want ' + ((FIG.colPitch / FIG.card.w) * grid.card.w).toFixed(1) + ')',
+      '[' + theme + "] three columns at one pitch, the last card on the container's right edge",
+      pitches.length === 2 &&
+        Math.abs(pitches[0] - pitches[1]) <= 0.5 &&
+        Math.abs(pg.cardRight - pg.containerRight) <= 1,
+      'pitches ' + pitches.map((p) => p.toFixed(1)).join(' / ') + ', card right ' + pg.cardRight.toFixed(1) + ' vs ' + pg.containerRight.toFixed(1),
     )
-    // The row gap is the column gap since 2026-10-10 (owner), no longer Figma's
-    // 40-raw: one 9px pitch both ways.
     check(
-      '[' + theme + '] row gap equals the column gap',
-      grid.rowPitch - grid.card.h === grid.colPitch - grid.card.w,
-      grid.rowPitch - grid.card.h + ' vs ' + (grid.colPitch - grid.card.w),
+      '[' + theme + '] the row gap stays 9px',
+      grid.rowPitch - grid.card.h === 9,
+      String(grid.rowPitch - grid.card.h),
     )
 
     await page.screenshot({ path: SHOTS + '/grid-' + theme + '.png' })
@@ -2474,7 +2526,9 @@ try {
     const el = document.querySelector('[data-testid="grid-scroll-hint"]')
     if (!el) return null
     const r = el.getBoundingClientRect()
-    const gridBox = document.querySelector('.pokedex-grid').getBoundingClientRect()
+    // The page container, not the grid: the grid starts left of it by the
+    // card's hanging "#" offset (2026-12-22).
+    const gridBox = document.querySelector('.species-list-grid').getBoundingClientRect()
     return {
       atEnd: el.getAttribute('data-at-end'),
       interactive: el.tagName.toLowerCase() === 'button' || el.querySelector('button') != null,
@@ -2486,7 +2540,7 @@ try {
   log('  hint: ' + JSON.stringify(hint))
   check('the scroll hint renders under the grid', hint != null)
   check(
-    'centred on the grid, as Figma places it',
+    'centred on the page container',
     hint != null && Math.abs(hint.centreOffset) <= 2,
     hint ? hint.centreOffset + 'px off centre' : '',
   )

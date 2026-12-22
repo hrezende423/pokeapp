@@ -27,6 +27,13 @@
   text-align: left;
   box-sizing: border-box;
 
+  /* THE PAGE CONTAINER (owner, 2026-12-22): min(100% - 48px, 1100px), centred.
+     The nav and the footer use it on every screen; the Pokédex grid view puts
+     its title and grid in it too. The nav and footer apply it as padding, so
+     their hairlines keep the panel's full width. */
+  --page-max: 1100px;
+  --page-gutter: 24px;
+
   /* Three fixed rows -- app bar, active module, footer -- and the module is the
      only one allowed to consume leftover height. min-height: 0 is what lets the
      module actually shrink: a flex item defaults to min-height: auto, which
@@ -180,7 +187,7 @@
 .app-footer {
   flex: 0 0 auto;
   margin-top: 0;
-  padding: 0.6rem 0;
+  padding: 0.6rem max(var(--page-gutter), (100% - var(--page-max)) / 2);
   border-top: 1px solid var(--border);
 }
 

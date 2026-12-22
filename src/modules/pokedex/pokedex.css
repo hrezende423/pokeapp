@@ -429,6 +429,21 @@
   list-style: none;
 }
 
+/*
+  THE POKEDEX GRID SPANS THE PAGE CONTAINER (owner, 2026-12-22): three 212px
+  columns, the outer two on the container's edges and an equal pitch between.
+  It starts left of the container by the card's hanging "#" offset, so the "#"
+  lines up with the nav and the title: 55px is .species-card-text's left, less
+  one Martian Mono advance (0.681em) at the .dex-no size.
+*/
+.pokedex-grid-wrap > .species-list-grid {
+  width: min(100% - 2 * var(--page-gutter), var(--page-max));
+}
+.species-list-grid > .pokedex-grid {
+  justify-content: space-between;
+  margin-inline-start: calc(-1 * (55px - var(--font-size-caption) * 0.92 * 0.681));
+}
+
 @media (max-width: 720px) {
   .pokedex-grid {
     grid-template-columns: repeat(2, 212px);
@@ -596,6 +611,9 @@
   font-size: calc(var(--font-size-caption) * 0.92);
   font-weight: var(--font-weight-regular);
   color: var(--text-secondary);
+  /* THE "#" HANGS (owner, 2026-12-22): pulled back by its own width (monospace,
+     so 1ch), so the digits share the left edge of the type and ability lines. */
+  margin-inline-start: -1ch;
 }
 
 /* Regular (owner, 2026-10-10), like the number beside it. It was 600, fitted
@@ -624,9 +642,14 @@
   margin-top: 2.67px;
 }
 
+/* TYPES AND ABILITY SHARE ONE SIZE, 75% OF THE NAME'S (owner, 2026-12-22). */
+.species-card-types .ds-type-sm {
+  font-size: calc(var(--font-size-body) * 0.75);
+}
+
 .species-card-ability {
   display: block;
-  font-size: var(--font-size-label);
+  font-size: calc(var(--font-size-body) * 0.75);
   /*
     SET TIGHT SO A FOURTH LINE FITS. The text block starts at top: 136px in a
     199px card, and the first three lines left 9px -- not enough for the stat row
@@ -1379,6 +1402,9 @@
   align-items: center;
   justify-content: space-between;
   padding-bottom: 14px;
+  /* The page container (see .panel), as padding so the hairline below keeps
+     the panel's full width. */
+  padding-inline: max(var(--page-gutter), (100% - var(--page-max)) / 2);
   border-bottom: 1px solid var(--hairline);
   /*
     THE GAP BETWEEN THE BAR AND EVERY PAGE'S TITLE, in one place (owner,
@@ -3355,22 +3381,19 @@
   letter-spacing: normal;
 }
 /*
-  THE POKEDEX'S TITLE SITS BESIDE THE GRID, not above it: the cards keep their
-  centred x and start level with the title's top. Out of flow for that, on a
-  window wide enough that the centred grid clears it; in flow above the grid
-  where it would not.
+  THE POKEDEX'S TITLE SITS ABOVE THE GRID, in the page container (owner,
+  2026-12-22), left-aligned with the nav. It sat beside the grid, out of flow,
+  until the grid spread across the container and would have run under it.
 */
 .pokedex-title-row {
   padding: 0 0 var(--space-gap-sm);
 }
-@media (min-width: 1000px) {
-  .pokedex-title-row {
-    position: absolute;
-    top: 0;
-    left: 0;
-    z-index: 2;
-    padding: 0;
-  }
+.pokedex-body-grid:not(.pokedex-body-list) {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.pokedex-body-grid:not(.pokedex-body-list) > .pokedex-title-row {
+  width: min(100% - 2 * var(--page-gutter), var(--page-max));
+  margin-inline: auto;
 }
 
 /* THE LIST VIEW keeps its title in flow, on a row of its own above the table:

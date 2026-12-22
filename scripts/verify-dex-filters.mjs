@@ -418,7 +418,8 @@ try {
     const wordWidth = probe.getBoundingClientRect().width
     probe.remove()
     return {
-      themeRightInset: Math.round(barBox.right - theme.right),
+      // Against the bar's CONTENT edge: its items sit in the page container (2026-12-22).
+      themeRightInset: Math.round(barBox.right - parseFloat(getComputedStyle(document.querySelector('.app-bar')).paddingRight) - theme.right),
       segWidth: Math.round(seg.getBoundingClientRect().width),
       wordWidth: Math.round(wordWidth),
       padding: getComputedStyle(seg).paddingLeft,
