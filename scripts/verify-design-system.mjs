@@ -1533,8 +1533,8 @@ try {
       ['nav labels', shell.activeTrigger.fontFamily],
     ]) {
       check(
-        '[' + theme + '] ' + pair[0] + ' resolves to IBM Plex Sans, not the system stack',
-        /^"?IBM Plex Sans"?/.test(pair[1]),
+        '[' + theme + '] ' + pair[0] + ' resolves to Inter (its scope since 2026-12-22), not the system stack',
+        /^"?Inter"?/.test(pair[1]),
         pair[1],
       )
     }
@@ -2156,7 +2156,6 @@ try {
         cardLefts: firstRow.map((c) => c.getBoundingClientRect().left),
         cardRight: firstRow[firstRow.length - 1].getBoundingClientRect().right,
         brandX: glyphX(document.querySelector('.app-brand')),
-        titleX: glyphX(document.querySelector('.dex-title')),
         hashX: glyphX(numEl, 0),
         digitsX: glyphX(numEl, 1),
         typesX: glyphX(first.querySelector('[data-ds="type-label"]')),
@@ -2409,11 +2408,9 @@ try {
       '# ' + pg.hashX.toFixed(1) + ' digits ' + pg.digitsX.toFixed(1) + ' types ' + pg.typesX.toFixed(1) + ' ability ' + (pg.abilityX?.toFixed(1) ?? 'n/a'),
     )
     check(
-      '[' + theme + "] the nav, the title and the '#' share the page container's left edge",
-      Math.abs(pg.brandX - pg.containerLeft) <= 2 &&
-        Math.abs(pg.titleX - pg.containerLeft) <= 2 &&
-        Math.abs(pg.hashX - pg.containerLeft) <= 2,
-      'container ' + pg.containerLeft.toFixed(1) + ' nav ' + pg.brandX.toFixed(1) + ' title ' + pg.titleX.toFixed(1) + ' # ' + pg.hashX.toFixed(1),
+      '[' + theme + "] the nav and the '#' share the page container's left edge (the grid view's title is visually hidden)",
+      Math.abs(pg.brandX - pg.containerLeft) <= 2 && Math.abs(pg.hashX - pg.containerLeft) <= 2,
+      'container ' + pg.containerLeft.toFixed(1) + ' nav ' + pg.brandX.toFixed(1) + ' # ' + pg.hashX.toFixed(1),
     )
 
     // A ghost card: the artwork carries the colour, so no fill, no border, no

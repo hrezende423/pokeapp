@@ -189,6 +189,8 @@
   margin-top: 0;
   padding: 0.6rem max(var(--page-gutter), (100% - var(--page-max)) / 2);
   border-top: 1px solid var(--border);
+  /* Inter scope (see --font-text). */
+  --font-body: var(--font-text);
 }
 
 /*

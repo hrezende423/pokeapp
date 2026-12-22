@@ -436,8 +436,11 @@
   lines up with the nav and the title: 55px is .species-card-text's left, less
   one Martian Mono advance (0.681em) at the .dex-no size.
 */
+/* The grid is in the Inter scope (see --font-text). */
 .pokedex-grid-wrap > .species-list-grid {
   width: min(100% - 2 * var(--page-gutter), var(--page-max));
+  --font-body: var(--font-text);
+  font-family: var(--font-body);
 }
 .species-list-grid > .pokedex-grid {
   justify-content: space-between;
@@ -538,8 +541,9 @@
   top: 0;
   left: 50%;
   transform: translateX(-50%);
-  /* Display type, not tabular data -- see the note on .ds-ghost in ds.css. */
-  font-family: var(--font-body);
+  /* Display type, not tabular data -- see the note on .ds-ghost in ds.css.
+     Plex, not --font-body: the watermark stays out of the Inter scope. */
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-ghost-watermark-grid);
   font-weight: var(--font-weight-bold);
   line-height: 1.32;
@@ -558,7 +562,8 @@
   top: 100px;
   left: 50%;
   transform: translateX(-50%);
-  font-family: var(--font-body);
+  /* Plex, not --font-body: the watermark stays out of the Inter scope. */
+  font-family: var(--font-family-sans);
   font-size: 22px;
   font-weight: var(--font-weight-bold);
   line-height: 1;
@@ -640,6 +645,22 @@
 .species-card-types {
   display: block;
   margin-top: 2.67px;
+}
+
+/*
+  INTER KEEPS PLEX'S BASELINES (owner, 2026-12-22). In the Pokédex grid's Inter
+  scope its taller metrics put the name 1px lower and the ability (and so the
+  stats line) 1px higher; these three margins put every baseline back where
+  Plex drew it, so the line spacing is unchanged.
+*/
+.species-list-grid .species-card-line {
+  margin-top: -1px;
+}
+.species-list-grid .species-card-types {
+  margin-top: calc(2.67px + 1px);
+}
+.species-list-grid .species-card-ability {
+  margin-top: calc(5.83px + 1px);
 }
 
 /* TYPES AND ABILITY SHARE ONE SIZE, 75% OF THE NAME'S (owner, 2026-12-22). */
@@ -1406,6 +1427,8 @@
      the panel's full width. */
   padding-inline: max(var(--page-gutter), (100% - var(--page-max)) / 2);
   border-bottom: 1px solid var(--hairline);
+  /* Inter scope (see --font-text). */
+  --font-body: var(--font-text);
   /*
     THE GAP BETWEEN THE BAR AND EVERY PAGE'S TITLE, in one place (owner,
     2026-10-10). The dexes started flush under the hairline while Type Coverage,
@@ -3381,19 +3404,12 @@
   letter-spacing: normal;
 }
 /*
-  THE POKEDEX'S TITLE SITS ABOVE THE GRID, in the page container (owner,
-  2026-12-22), left-aligned with the nav. It sat beside the grid, out of flow,
-  until the grid spread across the container and would have run under it.
+  THE GRID VIEW SHOWS NO TITLE (owner, 2026-12-22): the active nav tab names the
+  page. The heading stays for screen readers, visually hidden (Pokedex.tsx).
+  The list view keeps its title, in flow (below).
 */
 .pokedex-title-row {
   padding: 0 0 var(--space-gap-sm);
-}
-.pokedex-body-grid:not(.pokedex-body-list) {
-  grid-template-rows: auto minmax(0, 1fr);
-}
-.pokedex-body-grid:not(.pokedex-body-list) > .pokedex-title-row {
-  width: min(100% - 2 * var(--page-gutter), var(--page-max));
-  margin-inline: auto;
 }
 
 /* THE LIST VIEW keeps its title in flow, on a row of its own above the table:

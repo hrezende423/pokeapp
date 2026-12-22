@@ -63,6 +63,7 @@
     "verify:nuzlocke": "node scripts/verify-nuzlocke.mjs"
   },
   "dependencies": {
+    "@fontsource/inter": "^5.3.2",
     "@supabase/supabase-js": "^2.117.2",
     "@tabler/icons-react": "^3.46.0",
     "react": "^19.2.8",
