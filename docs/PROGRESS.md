@@ -31,3 +31,4 @@ is `docs/tools/PROGRESS.md`; the current task's result is `docs/status/results.m
 - Nuzlocke slice 2 (run core: party/box, deaths with cause, revive ban, rules screen; floors per area, prev/next) — `feature/nuzlocke-run-core`, preview only
 - Nuzlocke slice 3 (Repel planner, Emerald rule verified against pokeemerald) — `feature/nuzlocke-repel`, preview only
 - Nuzlocke slice 4 (level cap + pre-battle prep + run dashboard with bosses, Soul Link partner log) — `feature/nuzlocke-heavy`, preview only
+- Nuzlocke fixes (every encounter spends its area, starter exempt; collapsible All bosses list under Next battle) — `feature/nuzlocke-tracker-fixes`, PR #56
