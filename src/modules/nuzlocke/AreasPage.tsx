@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { areaMethods, areaState, boardSections, chanceOf, levelRange, PERCENT_METHODS, type AreaDef, type MethodView } from './areas'
+import { areaMethods, areaState, boardSections, chanceOf, firstEncounter, levelRange, PERCENT_METHODS, type AreaDef, type MethodView } from './areas'
 import { dupeBlock } from './dupes'
 import { useNav } from '../nav/navContext'
 import { LogSheet, type LogDraft } from './LogSheet'
@@ -12,8 +12,8 @@ import { sourceKindOf, type UnlockDef } from './unlocks'
 import type { NuzlockeData } from './data'
 
 function stateText(run: Run, areaId: string): string {
-  const first = run.events.find((e) => e.type === 'encounter' && e.area === areaId && (!run.rules.exemptGiftsTradesStarter || e.source == null || e.source === 'wild'))
-  if (!first || first.type !== 'encounter') return 'Open'
+  const first = firstEncounter(run, areaId)
+  if (!first) return 'Open'
   if (first.outcome === 'caught') return `Caught ${first.speciesId ? speciesName(first.speciesId) : ''}`.trim()
   return first.outcome === 'fled' ? 'Fled' : first.outcome === 'failed' ? 'Failed' : 'Skipped'
 }
@@ -158,7 +158,7 @@ function Detail({
       <div data-layout="methods">
         {views.map((v) => {
           const speciesCount = new Set(v.rows.map((r) => r.species_id)).size
-          const closed = v.wild && v.used
+          const closed = v.used
           return (
             <div key={v.method} data-testid={`method-${v.method}`} data-locked={v.locked ?? undefined}>
               <div className="nz-grp">
