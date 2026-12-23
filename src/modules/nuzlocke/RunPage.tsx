@@ -8,6 +8,7 @@ import { PrepScreen } from './PrepPage'
 import { nuzlockeDocument } from './nuzlockeStore'
 import { Frame, Gate, Tabs, TopBar } from './parts'
 import { Ic, eventId, speciesName, useBosses, useRunContext } from './helpers'
+import { bossKindLabel } from './bosses'
 import { setOpenArea } from './ui'
 import { useNav } from '../nav/navContext'
 import { UnlocksBody } from './UnlocksPage'
@@ -18,6 +19,8 @@ type Tab = 'party' | 'box' | 'graveyard'
 /** Run home: counts, what is next, the team, the graveyard. Unlocks and New run are screens inside it. */
 export function RunPage() {
   const [view, setView] = useState<View>('home')
+  /** The boss the prep screen shows (index in play order); null = the next one. */
+  const [prepAt, setPrepAt] = useState<number | null>(null)
   const ctx = useRunContext()
   if (view === 'new' || !ctx.run) {
     return (
@@ -29,8 +32,12 @@ export function RunPage() {
   }
   if (view === 'unlocks') return <UnlocksBody onBack={() => setView('home')} />
   if (view === 'rules') return <RulesBody onBack={() => setView('home')} />
-  if (view === 'prep') return <Gate name="prep">{({ run }) => <PrepScreen run={run} onBack={() => setView('home')} />}</Gate>
-  return <Gate name="run">{({ run, data, mutate }) => <Home run={run} data={data} mutate={mutate} go={setView} />}</Gate>
+  if (view === 'prep') return <Gate name="prep">{({ run }) => <PrepScreen run={run} at={prepAt} onBack={() => setView('home')} />}</Gate>
+  const prep = (at: number) => {
+    setPrepAt(at)
+    setView('prep')
+  }
+  return <Gate name="run">{({ run, data, mutate }) => <Home run={run} data={data} mutate={mutate} go={setView} prep={prep} />}</Gate>
 }
 
 function Home({
@@ -38,14 +45,17 @@ function Home({
   data,
   mutate,
   go,
+  prep,
 }: {
   run: ReturnType<typeof useRunContext>['run'] & object
   data: Parameters<Parameters<typeof Gate>[0]['children']>[0]['data']
   mutate: ReturnType<typeof useRunContext>['mutate']
   go: (v: View) => void
+  prep: (at: number) => void
 }) {
   const [tab, setTab] = useState<Tab>('party')
   const [dying, setDying] = useState<EncounterEvent | null>(null)
+  const [showBosses, setShowBosses] = useState(false)
   const nav = useNav()
   const bosses = useBosses(run.game)
   const doc = nuzlockeDocument.useDocument()
@@ -86,7 +96,7 @@ function Home({
         <Ic.Chev className="ic" />
       </button>
       <div className="nz-sec"><span className="cap">Next battle</span></div>
-      <button type="button" className="nz-row tap" onClick={() => go('prep')} data-testid="open-prep">
+      <button type="button" className="nz-row tap" onClick={() => prep(beaten)} data-testid="open-prep">
         <span className="l">
           <div data-testid="next-boss">{nextB ? nextB.name : bosses ? 'Every boss is down' : 'Loading…'}</div>
           <div className="small muted">
@@ -100,6 +110,30 @@ function Home({
         <button type="button" data-testid="boss-won" onClick={() => mutate((r) => withBoss(r, stamp()))} disabled={!nextB}>Boss beaten</button>
         <button type="button" data-testid="boss-undo" onClick={() => mutate(withoutBoss)} disabled={beaten === 0}>Undo</button>
       </div>
+      <button type="button" className="nz-row tap" aria-expanded={showBosses} onClick={() => setShowBosses((v) => !v)} data-testid="toggle-bosses">
+        <span className="l"><div>All bosses</div></span>
+        <span className="small muted">{bosses ? `${beaten} of ${bosses.length} beaten` : ''}</span>
+        {showBosses ? <Ic.Up className="ic" /> : <Ic.Down className="ic" />}
+      </button>
+      {showBosses && bosses ? (
+        <div data-layout="bosses" data-testid="boss-list">
+          {bosses.map((b, i) => {
+            const state = i < beaten ? 'beaten' : i === beaten ? 'next' : 'ahead'
+            return (
+              <button key={b.id} type="button" className={`nz-row tap${state === 'beaten' ? ' lockrow' : ''}`} onClick={() => prep(i)} data-testid="boss-row" data-state={state}>
+                <span className="l">
+                  <div>{b.name}</div>
+                  <div className="small muted">
+                    {bossKindLabel(bosses, i)} · {state === 'next' && run.rules.levelCap ? 'level cap' : 'top level'} {b.cap}
+                  </div>
+                </span>
+                <span className="small muted">{state === 'beaten' ? 'Beaten' : state === 'next' ? 'Next' : ''}</span>
+                <Ic.Chev className="ic" />
+              </button>
+            )
+          })}
+        </div>
+      ) : null}
       <div className="nz-sec"><span className="cap">Next up</span></div>
       {next.map((a) => (
         <button key={a.id} type="button" className="nz-row tap" onClick={() => goArea(a.id)}>

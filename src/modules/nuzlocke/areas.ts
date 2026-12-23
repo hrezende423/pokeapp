@@ -68,24 +68,33 @@ export function groupRowsByArea(rows: readonly EncounterRow[], areas: readonly A
 
 export type AreaState = 'open' | Outcome
 
-/** Events of this area that count as its first encounter (gifts and trades do not, when exempt). */
-function firstEncounterEvents(run: Run, areaId: string): EncounterEvent[] {
-  return run.events.filter(
-    (e): e is EncounterEvent =>
-      e.type === 'encounter' &&
-      e.area === areaId &&
-      (!run.rules.exemptGiftsTradesStarter || e.source == null || e.source === 'wild'),
-  )
+/** The starter: the run's first encounter, when it is a gift. */
+export function starterId(run: Run): string | null {
+  const first = run.events.find((e): e is EncounterEvent => e.type === 'encounter')
+  return first && first.source === 'gift' ? first.id : null
 }
 
+/**
+ * Events of this area that count as its first encounter: every kind (wild, gift, fossil,
+ * static, trade, egg), except the starter while the exemption rule is on (owner, 2026-12-23).
+ */
+function firstEncounterEvents(run: Run, areaId: string): EncounterEvent[] {
+  const starter = run.rules.exemptGiftsTradesStarter ? starterId(run) : null
+  return run.events.filter((e): e is EncounterEvent => e.type === 'encounter' && e.area === areaId && e.id !== starter)
+}
+
+/** The event that spent this area's first encounter, if any. */
+export const firstEncounter = (run: Run, areaId: string): EncounterEvent | undefined => firstEncounterEvents(run, areaId)[0]
+
 export function areaState(run: Run, areaId: string): AreaState {
-  const first = firstEncounterEvents(run, areaId)[0]
+  const first = firstEncounter(run, areaId)
   return first ? first.outcome : 'open'
 }
 
-/** A source taken here that does not use the first encounter (gift, static, trade...). */
+/** A source taken here that does not use the first encounter (the starter). */
 export function areaHasExtra(run: Run, areaId: string): boolean {
-  return run.events.some((e) => e.type === 'encounter' && e.area === areaId && e.source != null && e.source !== 'wild')
+  const counted = new Set<unknown>(firstEncounterEvents(run, areaId))
+  return run.events.some((e) => e.type === 'encounter' && e.area === areaId && !counted.has(e))
 }
 
 /** Methods whose rows are a slot table: the chances of one floor/area add up to 100. */
@@ -168,14 +177,15 @@ export interface BoardSections {
   open: string[]
   waiting: string[]
   done: string[]
-  /** No wild rows at all (gift-only towns and the like). */
+  /** No wild rows at all (gift-only towns and the like), nothing logged yet. */
   noWild: string[]
 }
 
 /**
  * open: a wild method is unlocked, has rows and its first encounter is not spent.
  * waiting: not open, but a locked wild method still has rows and its encounter is not spent.
- * done: everything else with wild rows. Pure over the log.
+ * done: everything else with wild rows, and a no-wild area once something is logged there
+ * (a fossil in Rustboro). Pure over the log.
  */
 export function boardSections(
   run: Run,
@@ -185,8 +195,9 @@ export function boardSections(
 ): BoardSections {
   const out: BoardSections = { open: [], waiting: [], done: [], noWild: [] }
   for (const a of areas) {
-    const views = areaMethods(run, a.id, rowsByArea.get(a.id) ?? [], defs).filter((m) => m.wild)
-    if (views.length === 0) out.noWild.push(a.id)
+    const all = areaMethods(run, a.id, rowsByArea.get(a.id) ?? [], defs)
+    const views = all.filter((m) => m.wild)
+    if (views.length === 0) out[all.some((m) => m.used) ? 'done' : 'noWild'].push(a.id)
     else if (views.some((m) => !m.locked && !m.used)) out.open.push(a.id)
     else if (views.some((m) => m.locked && !m.used)) out.waiting.push(a.id)
     else out.done.push(a.id)

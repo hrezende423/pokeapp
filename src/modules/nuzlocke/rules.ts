@@ -8,6 +8,7 @@ export interface RuleSet {
   dupesClause: boolean
   shinyClause: boolean
   reviveBan: boolean
+  /** Key kept for stored documents: only the starter is exempt now; gifts and trades spend the area. */
   exemptGiftsTradesStarter: boolean
   /** One first encounter per METHOD per area, instead of one per area. */
   encounterMethodClause: boolean
@@ -35,7 +36,7 @@ export const RULE_LABELS: Record<keyof RuleSet, string> = {
   dupesClause: 'Dupes clause',
   shinyClause: 'Shiny clause',
   reviveBan: 'No revives',
-  exemptGiftsTradesStarter: 'Gifts, trades and the starter are exempt',
+  exemptGiftsTradesStarter: 'The starter is exempt',
   encounterMethodClause: 'One first encounter per method',
   levelCap: 'Level cap',
   soulLink: 'Soul Link (paired catches)',

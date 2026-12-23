@@ -38,3 +38,10 @@ export function bossesOf(trainers: readonly TrainerLike[]): Boss[] {
 
 /** The boss after `beaten` wins, or null once the Champion is down. */
 export const nextBoss = (bosses: readonly Boss[], beaten: number): Boss | null => bosses[beaten] ?? null
+
+/** "Gym 3", "Elite Four", "Champion": the boss's place, counted among its own kind. */
+export function bossKindLabel(bosses: readonly Boss[], at: number): string {
+  const b = bosses[at]
+  if (b.kind === 'gym') return `Gym ${bosses.slice(0, at + 1).filter((x) => x.kind === 'gym').length}`
+  return b.kind === 'elite' ? 'Elite Four' : 'Champion'
+}

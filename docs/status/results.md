@@ -214,3 +214,8 @@ Owner: "too much text… at least half can go… explanations inside an info ico
 - Checked: tsc, eslint, `verify:nuzlocke` 60/60; browser at 390 px: boss/undo/prep, Soul Link catch, partner died note, no horizontal scroll.
 - Team Building (owner, 2026-12-19: "yes" to the locked screens). Measured with seeded teams: My Teams, the Team Display, the Build Library and the Build Form show no explanatory sentence in plain sight (move lists only, and the Build Form already keeps its notes in label tooltips, `LabelTip`, by the owner's 2026-10-04 design). Cut: the team coverage panel's empty state ("No weaknesses, no immunities."), the transfer modal's two notes (the lossy-export reason behind an ⓘ). Layout, sizes and the confirmation dialogs unchanged.
 - `verify-team-builder`: Chrome 159 reports `justify-content: flex-start` as `flow-start`; the two Team Display alignment checks accept both (owner, 2026-12-19).
+
+## Nuzlocke tracker fixes (`feature/nuzlocke-tracker-fixes`)
+- Every logged encounter spends its area: gifts, fossils, statics, trades and eggs too (owner, 2026-12-23: a Rustboro fossil left the city open). A gift-only area with a log moves from "no wild" to done; once spent, every method's rows close, gift rows included.
+- Assumption: the starter stays exempt, identified as the run's first encounter when it is a gift. The rule keeps its stored key `exemptGiftsTradesStarter`; its label is now "The starter is exempt".
+- Run home: "Next battle" row and Boss beaten / Undo kept as before; below them an "All bosses" row (collapsed by default, owner 2026-12-23) expands the full list (Gym 1-8, Elite Four, Champion) with Beaten / Next as text; any row opens its prep.

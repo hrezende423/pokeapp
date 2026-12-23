@@ -3,15 +3,16 @@ import { bossesBeaten, caughtEvents, deadIds, type Run } from './model'
 import { Frame, TopBar } from './parts'
 import { speciesName, useBosses } from './helpers'
 
-/** Pre-battle prep: the next boss's team, the level cap, and who of yours is still alive. */
-export function PrepBody({ run, bosses, onBack }: { run: Run; bosses: Boss[]; onBack: () => void }) {
+/** Pre-battle prep: a boss's team (the next one unless `at` picks another), the level cap, and who of yours is still alive. */
+export function PrepBody({ run, bosses, at = null, onBack }: { run: Run; bosses: Boss[]; at?: number | null; onBack: () => void }) {
   const beaten = bossesBeaten(run)
-  const boss = bosses[beaten]
+  const i = at ?? beaten
+  const boss = bosses[i]
   const dead = deadIds(run)
   const alive = caughtEvents(run).filter((e) => !dead.has(e.id))
   return (
     <Frame name="prep">
-      <TopBar title={boss ? boss.name : 'Champion beaten'} sub={boss ? `Boss ${beaten + 1} of ${bosses.length}` : undefined} onBack={onBack} />
+      <TopBar title={boss ? boss.name : 'Champion beaten'} sub={boss ? `Boss ${i + 1} of ${bosses.length}${i < beaten ? ' · beaten' : ''}` : undefined} onBack={onBack} />
       {boss ? (
         <>
           <div className="nz-stats" data-layout="counts">
@@ -26,7 +27,7 @@ export function PrepBody({ run, bosses, onBack }: { run: Run; bosses: Boss[]; on
               <span className="mono muted small">Lv {p.level}</span>
             </div>
           ))}
-          {run.rules.levelCap ? <p className="nz-note info">Level cap rule on: keep your team at or under Lv {boss.cap} until this fight is won.</p> : null}
+          {run.rules.levelCap && i === beaten ? <p className="nz-note info">Level cap rule on: keep your team at or under Lv {boss.cap} until this fight is won.</p> : null}
         </>
       ) : (
         <p className="nz-pad muted">Every boss is down.</p>
@@ -36,8 +37,8 @@ export function PrepBody({ run, bosses, onBack }: { run: Run; bosses: Boss[]; on
 }
 
 /** The screen: waits for the trainer bundle, then shows the prep. */
-export function PrepScreen({ run, onBack }: { run: Run; onBack: () => void }) {
+export function PrepScreen({ run, at = null, onBack }: { run: Run; at?: number | null; onBack: () => void }) {
   const bosses = useBosses(run.game)
   if (!bosses) return <Frame name="prep"><TopBar title="Next battle" onBack={onBack} /><p className="nz-pad muted">Loading trainers…</p></Frame>
-  return <PrepBody run={run} bosses={bosses} onBack={onBack} />
+  return <PrepBody run={run} bosses={bosses} at={at} onBack={onBack} />
 }

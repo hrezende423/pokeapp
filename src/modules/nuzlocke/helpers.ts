@@ -1,4 +1,4 @@
-import { IconChevronLeft, IconChevronRight, IconLock, IconMinus, IconPlus } from '@tabler/icons-react'
+import { IconChevronDown, IconChevronLeft, IconChevronRight, IconChevronUp, IconLock, IconMinus, IconPlus } from '@tabler/icons-react'
 import { useCallback, useEffect, useState } from 'react'
 import { loadTrainers } from '../../data/trainers'
 import { bossesOf, type Boss } from './bosses'
@@ -30,7 +30,7 @@ export const METHOD_LABEL: Record<string, string> = {
 }
 export const methodLabel = (m: string): string => METHOD_LABEL[m] ?? m
 
-export const Ic = { Back: IconChevronLeft, Chev: IconChevronRight, Lock: IconLock, Minus: IconMinus, Plus: IconPlus }
+export const Ic = { Back: IconChevronLeft, Chev: IconChevronRight, Down: IconChevronDown, Up: IconChevronUp, Lock: IconLock, Minus: IconMinus, Plus: IconPlus }
 
 let eventSeq = 0
 export function eventId(): string {
