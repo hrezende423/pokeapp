@@ -218,4 +218,4 @@ Owner: "too much text… at least half can go… explanations inside an info ico
 ## Nuzlocke tracker fixes (`feature/nuzlocke-tracker-fixes`)
 - Every logged encounter spends its area: gifts, fossils, statics, trades and eggs too (owner, 2026-12-23: a Rustboro fossil left the city open). A gift-only area with a log moves from "no wild" to done; once spent, every method's rows close, gift rows included.
 - Assumption: the starter stays exempt, identified as the run's first encounter when it is a gift. The rule keeps its stored key `exemptGiftsTradesStarter`; its label is now "The starter is exempt".
-- Run home: the single "Next battle" row is now the full boss list (Gym 1-8, Elite Four, Champion) with Beaten / Next as text; any row opens its prep. Boss beaten / Undo unchanged.
+- Run home: "Next battle" row and Boss beaten / Undo kept as before; below them an "All bosses" row (collapsed by default, owner 2026-12-23) expands the full list (Gym 1-8, Elite Four, Champion) with Beaten / Next as text; any row opens its prep.

@@ -55,6 +55,7 @@ function Home({
 }) {
   const [tab, setTab] = useState<Tab>('party')
   const [dying, setDying] = useState<EncounterEvent | null>(null)
+  const [showBosses, setShowBosses] = useState(false)
   const nav = useNav()
   const bosses = useBosses(run.game)
   const doc = nuzlockeDocument.useDocument()
@@ -94,33 +95,45 @@ function Home({
         <span />
         <Ic.Chev className="ic" />
       </button>
-      <div className="nz-sec">
-        <span className="cap">Bosses</span>
-        <span className="cap" data-testid="bosses-beaten">{bosses ? `${beaten} of ${bosses.length} beaten` : ''}</span>
-      </div>
-      <div data-layout="bosses" data-testid="boss-list">
-        {bosses === null ? <p className="nz-pad muted small">Loading…</p> : null}
-        {bosses?.map((b, i) => {
-          const state = i < beaten ? 'beaten' : i === beaten ? 'next' : 'ahead'
-          return (
-            <button key={b.id} type="button" className={`nz-row tap${state === 'beaten' ? ' lockrow' : ''}`} onClick={() => prep(i)} data-testid="boss-row" data-state={state}>
-              <span className="l">
-                <div data-testid={state === 'next' ? 'next-boss' : undefined}>{b.name}</div>
-                <div className="small muted">
-                  {bossKindLabel(bosses, i)} · {state === 'next' && run.rules.levelCap ? 'level cap' : 'top level'} {b.cap}
-                </div>
-              </span>
-              <span className="small muted">{state === 'beaten' ? 'Beaten' : state === 'next' ? 'Next' : ''}</span>
-              <Ic.Chev className="ic" />
-            </button>
-          )
-        })}
-        {bosses && !nextB ? <p className="nz-pad muted small" data-testid="next-boss">Every boss is down</p> : null}
-      </div>
+      <div className="nz-sec"><span className="cap">Next battle</span></div>
+      <button type="button" className="nz-row tap" onClick={() => prep(beaten)} data-testid="open-prep">
+        <span className="l">
+          <div data-testid="next-boss">{nextB ? nextB.name : bosses ? 'Every boss is down' : 'Loading…'}</div>
+          <div className="small muted">
+            {beaten} beaten{nextB && run.rules.levelCap ? ` · level cap ${nextB.cap}` : nextB ? ` · top level ${nextB.cap}` : ''}
+          </div>
+        </span>
+        <span />
+        <Ic.Chev className="ic" />
+      </button>
       <div className="nz-seg" data-layout="boss-step" style={{ gridAutoColumns: '1fr' }}>
         <button type="button" data-testid="boss-won" onClick={() => mutate((r) => withBoss(r, stamp()))} disabled={!nextB}>Boss beaten</button>
         <button type="button" data-testid="boss-undo" onClick={() => mutate(withoutBoss)} disabled={beaten === 0}>Undo</button>
       </div>
+      <button type="button" className="nz-row tap" aria-expanded={showBosses} onClick={() => setShowBosses((v) => !v)} data-testid="toggle-bosses">
+        <span className="l"><div>All bosses</div></span>
+        <span className="small muted">{bosses ? `${beaten} of ${bosses.length} beaten` : ''}</span>
+        {showBosses ? <Ic.Up className="ic" /> : <Ic.Down className="ic" />}
+      </button>
+      {showBosses && bosses ? (
+        <div data-layout="bosses" data-testid="boss-list">
+          {bosses.map((b, i) => {
+            const state = i < beaten ? 'beaten' : i === beaten ? 'next' : 'ahead'
+            return (
+              <button key={b.id} type="button" className={`nz-row tap${state === 'beaten' ? ' lockrow' : ''}`} onClick={() => prep(i)} data-testid="boss-row" data-state={state}>
+                <span className="l">
+                  <div>{b.name}</div>
+                  <div className="small muted">
+                    {bossKindLabel(bosses, i)} · {state === 'next' && run.rules.levelCap ? 'level cap' : 'top level'} {b.cap}
+                  </div>
+                </span>
+                <span className="small muted">{state === 'beaten' ? 'Beaten' : state === 'next' ? 'Next' : ''}</span>
+                <Ic.Chev className="ic" />
+              </button>
+            )
+          })}
+        </div>
+      ) : null}
       <div className="nz-sec"><span className="cap">Next up</span></div>
       {next.map((a) => (
         <button key={a.id} type="button" className="nz-row tap" onClick={() => goArea(a.id)}>
