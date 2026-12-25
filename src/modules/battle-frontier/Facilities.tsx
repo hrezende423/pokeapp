@@ -1,3 +1,4 @@
+import { InfoTip } from '../../components/ds/InfoTip'
 import type { ReactNode } from 'react'
 import { useNav } from '../nav/navContext'
 import { Article, ArticleNav, FacilityIndex, IndexEntry, SharedLinks } from './article'
@@ -91,9 +92,9 @@ function FacilityArticle({ id, data, go }: { id: FacilityId; data: FrontierData;
       id={id}
       title={f.name}
       nav={<ArticleNav current={id} facilities={facilities} go={go} />}
+      info={f.rules}
       main={
         <>
-          <p className="bf-lead">{f.rules}</p>
           <section data-layout="facility-bp" aria-label="Battle Points">
             <h3 className="bf-section-title">Battle Points</h3>
             <Kv
@@ -145,8 +146,13 @@ function FacilityArticle({ id, data, go }: { id: FacilityId; data: FrontierData;
             </div>
           ) : (
             <p data-layout="brain-generated">
-              No fixed team: each time, {b.name} draws three sets from the rental range of your current set, as a regular
-              opponent does. The ranges are under Brains.
+              No fixed team
+              <InfoTip label="About this Brain’s team">
+                <p>
+                  Each time, {b.name} draws three sets from the rental range of your current set, as a regular opponent
+                  does. The ranges are under Brains.
+                </p>
+              </InfoTip>
             </p>
           )}
         </>

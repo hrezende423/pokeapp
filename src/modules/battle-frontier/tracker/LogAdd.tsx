@@ -21,6 +21,7 @@ import { useArtwork } from './artwork'
 import { alwaysSeen, picksFromStored } from './notSeen'
 import { SpeciesArt } from './SpeciesArt'
 import { trackerDocument } from './trackerStore'
+import { InfoTip } from '../../../components/ds/InfoTip'
 
 /**
  * Logging a battle (the mockup's state 4), the Dome's three and the symbol
@@ -348,7 +349,11 @@ export function RunTeam({ v }: { v: RunView }) {
           />
         </p>
       )}
-      <p className="bf-cap">Each battle records the pair you brought (2 of these 3).</p>
+      <p className="bf-cap">
+        <InfoTip label="About the pair">
+          <p>Each battle records the pair you brought (2 of these 3).</p>
+        </InfoTip>
+      </p>
     </section>
   )
 }
@@ -455,7 +460,9 @@ export function LogAdd({ data, v }: { data: FrontierData; v: RunView }) {
             </div>
           </div>
           <label className="bf-field" style={{ gridArea: 'drop' }}>
-            <span className="bf-cap">Dropped (their Pokémon that sat out)</span>
+            <span className="bf-cap" title="Their Pokémon that sat out">
+              Dropped
+            </span>
             <select
               className="bf-uf"
               data-testid="log-dropped"

@@ -26,7 +26,19 @@ const TURNS = 3
  */
 export function ArenaTool() {
   return (
-    <ToolShell toolKey={TOOL.key} title={TOOL.label} gate={TOOL.gate!} gamePicker>
+    <ToolShell
+      toolKey={TOOL.key}
+      title={TOOL.label}
+      gate={TOOL.gate!}
+      gamePicker
+      info={
+        <p>
+          Mind is each move’s own rating, in brackets: +1 for most attacks, −1 for Protect, Detect,
+          Endure and Fake Out, 0 for the rest. Each category won scores 2, a tie 1 each.{' '}
+          <span data-testid="arn-stopped-help">{STOPPED_HELP}</span>
+        </p>
+      }
+    >
       {({ game }) => (game ? <ArenaBody game={game.name} /> : null)}
     </ToolShell>
   )
@@ -157,11 +169,6 @@ function ArenaBody({ game }: { game: string }) {
             </div>
           </div>
         ))}
-        <p className="calc-result-note">
-          Mind is each move’s own rating, in brackets: +1 for most attacks, −1 for Protect, Detect,
-          Endure and Fake Out, 0 for the rest. Each category won scores 2, a tie 1 each.{' '}
-          <span data-testid="arn-stopped-help">{STOPPED_HELP}</span>
-        </p>
       </ToolInputs>
       <ToolResult reason={reason}>
         {verdict && (

@@ -20,7 +20,9 @@ function check(label, ok, detail = '') {
 }
 
 const FIXTURES = join(CURATED_ROOT, '__fixtures__')
-const EXPECTED_TYPES = ['glossary', 'milestones', 'ribbons']
+const EXPECTED_TYPES = ['glossary', 'milestones', 'nuzlocke-areas', 'nuzlocke-unlocks', 'ribbons']
+// Types that still hold only placeholders. The Nuzlocke types carry real, sourced records.
+const PLACEHOLDER_TYPES = ['glossary', 'milestones', 'ribbons']
 
 hr('1. THE REAL DATASETS PASS')
 const real = buildCurated()
@@ -30,7 +32,8 @@ const real = buildCurated()
   for (const type of EXPECTED_TYPES) {
     const records = JSON.parse(real.outputs.get(type) ?? '{"records":[]}').records
     check(`${type}: at least one record`, records.length > 0, `${records.length}`)
-    check(`${type}: every record is marked "example": true (no real data yet)`, records.every((r) => r.example === true))
+    if (PLACEHOLDER_TYPES.includes(type)) check(`${type}: every record is marked "example": true (no real data yet)`, records.every((r) => r.example === true))
+    else check(`${type}: no record is marked "example"`, records.every((r) => r.example !== true))
     check(`${type}: records sorted by id`, records.every((r, i) => i === 0 || records[i - 1].id < r.id))
   }
 }

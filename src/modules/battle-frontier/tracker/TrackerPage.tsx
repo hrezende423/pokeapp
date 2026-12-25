@@ -49,6 +49,7 @@ import { trackerDocument } from './trackerStore'
 import { ArtworkContext, useArtworkSetting } from './artwork'
 import '../frontier.css'
 import './tracker.css'
+import { InfoTip } from '../../../components/ds/InfoTip'
 
 /**
  * The Challenge Tracker: the owner's runs, their battle logs, the symbols and
@@ -137,7 +138,7 @@ function Tracker({ data, screen, go }: { data: FrontierData; screen: Screen; go:
         />
         {imp.report}
         <p className="bf-notice" data-layout="tracker-empty" data-testid="tracker-empty">
-          No runs yet. Start one, or import a tracker file from your saved documents.
+          No runs yet.
         </p>
       </div>
     )
@@ -394,7 +395,12 @@ function BpPanel({ ctx, limit }: { ctx: Ctx; limit: number }) {
         </Muted>
       </p>
       <label className="bf-field">
-        <span className="bf-cap">Opening balance (your in-game BP before the first logged set)</span>
+        <span className="bf-cap">
+          Opening balance
+          <InfoTip label="About the opening balance">
+            <p>Your in-game BP before the first logged set.</p>
+          </InfoTip>
+        </span>
         <input
           className="bf-uf bf-num"
           inputMode="numeric"
@@ -464,7 +470,9 @@ function BpPanel({ ctx, limit }: { ctx: Ctx; limit: number }) {
         ) : (
           `${older} older not shown`
         )}
-        . Spending at the Exchange Service Corner is a ledger line with a minus.
+        <InfoTip label="About spending">
+          <p>Spending at the Exchange Service Corner is a ledger line with a minus.</p>
+        </InfoTip>
       </p>
       <div className="bf-actions bf-bp-actions">
         <button type="button" className="bf-ghost" data-testid="bp-add-line" onClick={() => setEditing('new')}>
@@ -614,7 +622,11 @@ function StatsPanel({ ctx, k }: { ctx: Ctx; k: KeyView }) {
         {facilityName(data, k.facility)} · {FORMAT_LABEL[k.format]} · {LEVEL_LABEL[k.levelMode]}
       </p>
       <Kv rows={rows} />
-      <p className="bf-cap">The symbols are set from the log; toggle one you won before using the app.</p>
+      <p className="bf-cap">
+        <InfoTip label="About the symbols">
+          <p>The symbols are set from the log; toggle one you won before using the app.</p>
+        </InfoTip>
+      </p>
     </section>
   )
 }
@@ -812,7 +824,14 @@ function RunLog({ ctx, v }: { ctx: Ctx; v: RunView }) {
 
   return (
     <section data-layout="run-log" data-testid="run-log">
-      <p className="bf-sec">{factory ? 'Battle log · your rentals appear when they change' : 'Battle log'}</p>
+      <p className="bf-sec">
+        Battle log
+        {factory && (
+          <InfoTip label="About the battle log">
+            <p>Your rentals appear when they change.</p>
+          </InfoTip>
+        )}
+      </p>
       <div className="bf-tw">
         <table className="bf-t bf-log">
           <thead>

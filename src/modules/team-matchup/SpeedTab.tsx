@@ -76,10 +76,28 @@ export function SpeedTab({ view }: { view: MatchupView }) {
       <Section
         title={
           resolved.field.trickRoom && ctx.trickRoom
-            ? 'Speed ladder — Trick Room: slowest moves first'
-            : 'Speed ladder — fastest first'
+            ? 'Speed ladder — Trick Room'
+            : 'Speed ladder'
         }
         testId="tm-ladder"
+        info={
+          <>
+            <p>
+              {resolved.field.trickRoom && ctx.trickRoom
+                ? 'Trick Room: slowest moves first.'
+                : 'Fastest first.'}{' '}
+              {ctx.generation <= 2
+                ? `Gen ${ctx.generation}: stat stage, then the Soul/Plain Badge's +1/8 (capped at 999), then paralysis ÷4.`
+                : ctx.generation === 3
+                  ? 'Gen 3: Swift Swim / Chlorophyll ×2 in their weather, stage, the Dynamo/Thunder Badge ×1.1, Macho Brace ÷2, paralysis ÷4; Quick Claw is one 20% roll per turn for everyone.'
+                  : 'Gen 4: Simple doubles stages, weather abilities ×2, Choice Scarf ×1.5, Iron Ball and the Power items ÷2, Quick Feet ×1.5 or paralysis ÷4, Slow Start ÷2, Unburden ×2, Tailwind ×2, Trick Room reverses; Lagging Tail and Stall move last.'}
+            </p>
+            <p>
+              Weather, Tailwind and Trick Room come from the Field in Setup; Choice Scarf and
+              Quick Claw from the held item. An overlap depends on the spread.
+            </p>
+          </>
+        }
       >
         <table className="tm-table" data-testid="tm-ladder-table">
           <thead>
@@ -145,7 +163,7 @@ export function SpeedTab({ view }: { view: MatchupView }) {
                     {r.overlaps.length > 0 && (
                       <span className="tm-muted">
                         {' '}
-                        Overlaps {r.overlaps.map(nameOf).join(', ')} (depends on the spread)
+                        Overlaps {r.overlaps.map(nameOf).join(', ')}
                       </span>
                     )}
                   </td>
@@ -154,19 +172,18 @@ export function SpeedTab({ view }: { view: MatchupView }) {
             })}
           </tbody>
         </table>
-        <Note>
-          {ctx.generation <= 2
-            ? `Gen ${ctx.generation}: stat stage, then the Soul/Plain Badge's +1/8 (capped at 999), then paralysis ÷4.`
-            : ctx.generation === 3
-              ? 'Gen 3: Swift Swim / Chlorophyll ×2 in their weather, stage, the Dynamo/Thunder Badge ×1.1, Macho Brace ÷2, paralysis ÷4; Quick Claw is one 20% roll per turn for everyone.'
-              : 'Gen 4: Simple doubles stages, weather abilities ×2, Choice Scarf ×1.5, Iron Ball and the Power items ÷2, Quick Feet ×1.5 or paralysis ÷4, Slow Start ÷2, Unburden ×2, Tailwind ×2, Trick Room reverses; Lagging Tail and Stall move last.'}{' '}
-          Weather, Tailwind and Trick Room come from the Field in Setup; Choice Scarf and Quick Claw
-          from the held item.
-        </Note>
       </Section>
 
       {me && target && solved && (
-        <Section title="What it takes to outspeed" testId="tm-speed-solver">
+        <Section
+          title="What it takes to outspeed"
+          testId="tm-speed-solver"
+          info={
+            <p>
+              Priority moves and Quick Claw bypass the comparison — see the Exceptions column.
+            </p>
+          }
+        >
           <div className="tm-row">
             <label className="tm-inline-field">
               <span>Yours</span>
@@ -200,7 +217,7 @@ export function SpeedTab({ view }: { view: MatchupView }) {
             </label>
           </div>
           <dl className="tm-facts" data-testid="tm-solver-result">
-            <dt>Target's Speed (its fastest)</dt>
+            <dt>Target's Speed</dt>
             <dd className="tm-mono">{solved.target}</dd>
             <dt>Yours (fastest)</dt>
             <dd className="tm-mono">
@@ -224,9 +241,6 @@ export function SpeedTab({ view }: { view: MatchupView }) {
               </>
             )}
           </dl>
-          <Note>
-            Priority moves and Quick Claw bypass the comparison — see the Exceptions column.
-          </Note>
         </Section>
       )}
     </div>

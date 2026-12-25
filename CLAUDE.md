@@ -57,17 +57,16 @@ per merged slice in `docs/PROGRESS.md`; `npm run status` prints the metrics.
   by" use `useGameInGeneration` + `GameRow`; the species page has its own
   `useSpeciesGameScope` (`pokedex/`). None of them can leave the generation, so
   none is an exception to the selector.
-- **Exactly four sanctioned exceptions** to the global selector, each by the
-  owner's request. **Do not add a fifth without asking.** Each is detailed in its
+- **Exactly five sanctioned exceptions** to the global selector, each by the
+  owner's request. **Do not add a sixth without asking.** Each is detailed in its
   module's CLAUDE.md:
   1. the species page Info tab's **locations** section — every game in one table;
      must stay lazy, gated on "is it on screen" (`pokedex/`);
   2. **Type Coverage**'s own generation selector (`typecoverage/`);
   3. the **Damage calculator** tab's own generation selector (`calculators/`);
-  4. **Team Matchup**'s own GAME selector, seeded once per session (`team-matchup/`).
-  The selector-owning ones share one shape: seeded once from the app selection,
-  then independent, one-way.
-
+  4. **Team Matchup**'s own GAME selector, seeded once per session (`team-matchup/`);
+  5. the **Nuzlocke Tracker**: a run's own game is its scope (owner, 2026-12-19; `nuzlocke/`).
+  The selector-owning ones: seeded once from the app selection, then independent, one-way.
 - **The species page scales its Figma frame proportionally** (`--dp-u` units,
   type × `--dp-s`). A `rem`/`px` length there is a bug (`pokedex/CLAUDE.md`).
 - **Sprites** are GitHub Release assets in `hrezende423/pokeapp-sprites`,
@@ -93,7 +92,7 @@ per merged slice in `docs/PROGRESS.md`; `npm run status` prints the metrics.
 
 - **#22 Rental stays a set-vs-set comparator**: no team, no damage.
 - **Alternate sprites stay on the Team Display** (`team-builder/altSprites.ts`).
-- **Phone layout is parked.** Leave `feature/mobile-layout` alone.
+- **Phone layout is parked.** Leave `feature/mobile-layout` alone (`nuzlocke/` is phone-first, owner 2026-12-19).
 - **Species card 212 × 214 is the reference** (`CARD_214`, `verify-design-system.mjs`).
 - **`design-system/dist/tokens.css` is the winning token set.** Migrate
   `src/design-tokens.css` toward it over time, never in a feature commit.
@@ -197,4 +196,5 @@ A nested CLAUDE.md loads on the first read of a file under its directory. **Read
 | Trainer Dex and its bundle | `scripts/trainers/CLAUDE.md` |
 | Tokens build, contrast check, CHANGELOG | `design-system/CLAUDE.md` |
 | Bulbapedia supplement, verification plumbing, worktrees, CI | `scripts/CLAUDE.md` |
+| Nuzlocke Tracker (run event log, curated areas and unlocks, repel planner) | `src/modules/nuzlocke/CLAUDE.md`, `docs/nuzlocke/` |
 | Entity links (typed refs, deep links); curated data pipeline | `src/lib/entities/CLAUDE.md`, `scripts/curated/CLAUDE.md` |

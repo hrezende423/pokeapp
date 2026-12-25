@@ -7,6 +7,7 @@ import { computeStat, type StatKey } from '../team-builder/statMath'
 import { FRONTIER_GENERATION, type FrontierSet } from './data'
 import { itemName, natureName, speciesName } from './names'
 import { Num, SpeciesLink } from './parts'
+import { InfoTip } from '../../components/ds/InfoTip'
 
 /**
  * The Sets list view: one row per set, text only, laid out as Bulbapedia's
@@ -175,9 +176,14 @@ export function SetsTable({
         </span>
       </div>
       <p className="bf-cap bf-muted" data-testid={`${testId}-caption`}>
-        Stats at Level {level}
-        {levelMode === 'open' && ' (Open Level matches your highest level, 60 at least)'} with {iv}{' '}
-        IVs in every stat. Ability is not fixed: it is rolled with the personality.
+        Stats at Level {level} with {iv} IVs
+        <InfoTip label="About these stats">
+          <p>
+            {iv} IVs in every stat.
+            {levelMode === 'open' && ' Open Level matches your highest level, 60 at least.'} Ability is not fixed: it is
+            rolled with the personality.
+          </p>
+        </InfoTip>
       </p>
       <div className="bf-sets-wide">
         <table className="bf-t bf-sets-table" data-testid={testId}>

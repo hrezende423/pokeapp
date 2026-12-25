@@ -146,7 +146,7 @@ function MinimizerAnswer({
         </p>
       )}
       <p className="calc-result-note" data-testid="min-level">
-        Lowest level that moves first with this spread:{' '}
+        Lowest level to move first:{' '}
         {t.minLevel != null ? <span className="num">{t.minLevel}</span> : 'none up to 100'}.
       </p>
       {t.bestIsTie && t.minEffort == null && (

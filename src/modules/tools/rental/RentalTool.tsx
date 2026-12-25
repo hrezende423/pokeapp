@@ -20,6 +20,7 @@ import {
   type RentalFacility,
   type RentalGame,
 } from './rentalMath'
+import { InfoTip } from '../../../components/ds/InfoTip'
 
 const TOOL = findTool('22')!
 const MAX = 6
@@ -125,7 +126,7 @@ function RentalBody({ game, generation }: { game: RentalGame; generation: number
     : !load.sets
       ? `Loading the ${RENTAL_FACILITY_LABEL[facility]} sets…`
       : chosen.length < 2
-        ? 'Pick at least two sets from the pool.'
+        ? 'Pick two or more sets.'
         : null
 
   return (
@@ -179,7 +180,7 @@ function RentalBody({ game, generation }: { game: RentalGame; generation: number
                       value: 'upgraded',
                       label:
                         game === 'emerald'
-                          ? 'Better range (a long rental record)'
+                          ? 'Better range'
                           : `Upgraded (more than ${PLATINUM_UPGRADE_TRADES[0]} trades)`,
                     },
                   ]
@@ -199,15 +200,28 @@ function RentalBody({ game, generation }: { game: RentalGame; generation: number
           data-count={inPool.length}
         >
           Pool: sets {pool.from + 1}–{pool.to + 1} ({inPool.length} sets), level {pool.level}, every
-          IV {pool.iv === 'random' ? 'random (the game reads past its IV table here)' : pool.iv}.
-          {tent &&
-            ` The tent offers six of all ${SLATEPORT_TENT.sets} sets at random every challenge: no rounds, no better rentals.`}
-          {game === 'heartgold-soulsilver' &&
-            ' HeartGold/SoulSilver: Platinum’s pool and rules — HGSS’s own are not extracted.'}
+          IV {pool.iv === 'random' ? 'random' : pool.iv}
+          {(pool.iv === 'random' || tent || game === 'heartgold-soulsilver') && (
+            <InfoTip label="About the pool">
+              {pool.iv === 'random' && <p>Random IVs: the game reads past its IV table here.</p>}
+              {tent && (
+                <p>
+                  The tent offers six of all {SLATEPORT_TENT.sets} sets at random every challenge: no
+                  rounds, no better rentals.
+                </p>
+              )}
+              {game === 'heartgold-soulsilver' && (
+                <p>HeartGold/SoulSilver: Platinum’s pool and rules — HGSS’s own are not extracted.</p>
+              )}
+            </InfoTip>
+          )}
         </p>
         {hasBattleCastle(game) && (
           <p className="calc-result-note" data-testid="rnt-castle">
-            {BATTLE_CASTLE_NOTE}
+            Battle Castle: no rental Pokémon
+            <InfoTip label="About the Battle Castle">
+              <p>{BATTLE_CASTLE_NOTE}</p>
+            </InfoTip>
           </p>
         )}
         <div className="calc-row">

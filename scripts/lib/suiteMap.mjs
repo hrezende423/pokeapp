@@ -38,6 +38,12 @@ export const SUITES_BY_PATH = [
   ['docs/fixtures/bf-tracker', ['frontier-tracker']],
   // The Pyramid's floor log: its two fixtures feed pyramidData.ts (scripts/frontier/build-pyramid.mjs).
   ['docs/fixtures/pyramid-', ['frontier-tracker']],
+  // The Nuzlocke tracker: its pure core and curated data (browser-free suite).
+  ['src/modules/nuzlocke/', ['nuzlocke']],
+  ['public/mockups/nuzlocke', ['nuzlocke']],
+  ['scripts/curated/nuzlocke-', ['nuzlocke']],
+  ['public/data/curated/nuzlocke-', ['nuzlocke']],
+  ['docs/fixtures/nuzlocke-', ['nuzlocke']],
   ['src/store/', ['frontier-tracker']],
   ['src/sync/', ['frontier-tracker']],
   ['scripts/frontier/', ['frontier-data']],
@@ -60,6 +66,12 @@ export const SUITES_BY_PATH = [
   ['src/modules/stubs/', ['frontier-reference']],
   ['src/modules/stubs/', ['ds']],
   ['src/components/', ['scroll-nav', 'ds']],
+  // Less text (owner, 2026-12-19): the ⓘ and every screen whose explanations moved behind one.
+  ['src/components/ds/InfoTip', ['less-text']],
+  ['src/modules/team-matchup/', ['less-text']],
+  ['src/modules/tools/', ['less-text']],
+  ['src/modules/calculators/', ['less-text']],
+  ['src/modules/battle-frontier/', ['less-text']],
   ['src/modules/design-system/', ['ds']],
   ['src/data/moveEra', ['legal-moveset', 'movedex']],
   ['src/data/versionGroupData', ['eggmoves']],

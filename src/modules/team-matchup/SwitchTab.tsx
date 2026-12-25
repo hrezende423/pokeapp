@@ -106,7 +106,16 @@ export function SwitchTab({ view }: { view: MatchupView }) {
 
       {prediction && <PredictionView prediction={prediction} testId="tm-prediction" />}
 
-      <Section title={`Switching in on ${foe.label}`} testId="tm-switch-ins">
+      <Section
+        title={`Switching in on ${foe.label}`}
+        testId="tm-switch-ins"
+        info={
+          <p>
+            "Safe": survives the worst entry with more than half its HP and then wins or trades.
+            Odds in brackets are the AI's move choice above.
+          </p>
+        }
+      >
         <table className="tm-table" data-testid="tm-switch-table">
           <thead>
             <tr>
@@ -151,15 +160,11 @@ export function SwitchTab({ view }: { view: MatchupView }) {
             ))}
           </tbody>
         </table>
-        <Note>
-          "Safe": survives the worst entry with more than half its HP and then wins or trades. Odds
-          in brackets are the AI's move choice above.
-        </Note>
       </Section>
 
       <Section title="Setup windows" testId="tm-setup-windows">
         {setups.length === 0 ? (
-          <p>No boosting move of yours turns more matchups into wins.</p>
+          <p>None.</p>
         ) : (
           <ol className="tm-list">
             {setups.slice(0, 12).map((w, k) => (
@@ -176,7 +181,7 @@ export function SwitchTab({ view }: { view: MatchupView }) {
 
       <Section title="U-turn and Baton Pass" testId="tm-pivots">
         {pivots.length === 0 ? (
-          <p>No U-turn or Baton Pass on your team.</p>
+          <p>None on your team.</p>
         ) : (
           <ol className="tm-list">
             {pivots.map((p, k) => (
@@ -213,7 +218,20 @@ export function PredictionView({
   testId: string
 }) {
   return (
-    <Section title="What the AI will do" testId={testId}>
+    <Section
+      title="What the AI will do"
+      testId={testId}
+      info={
+        <p>
+          From {prediction.samples} runs of the game's own AI (
+          {prediction.better === 'lower'
+            ? 'lower score is better; base'
+            : 'higher score is better; base'}{' '}
+          {prediction.base}). The AI's random checks are part of its choice, so the answer is a
+          distribution. Adjustments: how often each applies · its average change.
+        </p>
+      }
+    >
       {prediction.lowConfidence.map((l) => (
         <Note key={l} tone="low">
           {l}
@@ -238,7 +256,7 @@ export function PredictionView({
             <th>Move</th>
             <th className="tm-num">Chosen</th>
             <th className="tm-num">Score</th>
-            <th>Adjustments (how often · average change)</th>
+            <th>Adjustments</th>
           </tr>
         </thead>
         <tbody>
@@ -263,14 +281,6 @@ export function PredictionView({
           ))}
         </tbody>
       </table>
-      <Note>
-        From {prediction.samples} runs of the game's own AI (
-        {prediction.better === 'lower'
-          ? 'lower score is better; base'
-          : 'higher score is better; base'}{' '}
-        {prediction.base}). The AI's random checks are part of its choice, so the answer is a
-        distribution.
-      </Note>
     </Section>
   )
 }

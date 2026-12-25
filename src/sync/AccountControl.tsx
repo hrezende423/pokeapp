@@ -98,17 +98,13 @@ export function AccountControl() {
                 {sync.error && sync.status === 'error' && (
                   <p className="account-error">{sync.error}</p>
                 )}
-                <p className="account-note">
-                  Your teams and builds are saved on this device and in your account, and follow
-                  you to any device you sign in on.
-                </p>
               </>
             )}
           </div>
         ) : (
           <div className="app-controls-field">
             <p className="account-note account-note-first">
-              Sign in to keep your teams and builds on every device.
+              Sync teams and builds across devices.
             </p>
             <button
               type="button"

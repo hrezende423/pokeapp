@@ -56,6 +56,7 @@ import {
 } from './pike'
 import { pikeWildPool } from './pikeData'
 import { trackerDocument } from './trackerStore'
+import { InfoTip } from '../../../components/ds/InfoTip'
 
 /**
  * The Battle Pike's run: hallway by hallway, the hint, the door, the room found
@@ -828,7 +829,11 @@ export function PikeInsights({ view }: { view: TrackerView }) {
         ) : (
           <p className="bf-cap">Nothing logged yet</p>
         )}
-        <p className="bf-cap">Expected: the odds tool’s chance behind each door taken, at the party the game most likely left, summed.</p>
+        <p className="bf-cap">
+          <InfoTip label="About Expected">
+            <p>Expected: the odds tool’s chance behind each door taken, at the party the game most likely left, summed.</p>
+          </InfoTip>
+        </p>
       </div>
     </section>
   )

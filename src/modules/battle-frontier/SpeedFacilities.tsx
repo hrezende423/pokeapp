@@ -22,6 +22,7 @@ import {
 } from './tracker/speed'
 import { trackerDocument } from './tracker/trackerStore'
 import './tracker/tracker.css'
+import { InfoTip } from '../../components/ds/InfoTip'
 
 /**
  * Trainer Hill & Tower: Emerald's Trainer Hill or FireRed/LeafGreen's Trainer
@@ -67,12 +68,18 @@ export function SpeedFacilityView({ refData }: { refData: SpeedFacilityRef }) {
         id={refData.id}
         layout="speed-article"
         title={refData.name}
+        info={refData.rule}
         main={
           <>
-            <p className="bf-lead">{refData.rule}</p>
             <section data-layout="speed-prize" aria-label="Prize">
-              <h3 className="bf-section-title">Prize</h3>
-              {prizeNote && <p className="bf-lead">{prizeNote[1]}</p>}
+              <h3 className="bf-section-title">
+                Prize
+                {prizeNote && (
+                  <InfoTip label="About the prize">
+                    <p className="bf-lead">{prizeNote[1]}</p>
+                  </InfoTip>
+                )}
+              </h3>
               <Kv rows={prizes} layout="speed-prize-rows" />
             </section>
           </>

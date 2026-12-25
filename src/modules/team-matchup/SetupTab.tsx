@@ -39,6 +39,7 @@ import { EMPTY_LINKS } from './model'
 import { Choice, MonName, Note, Section } from './parts'
 import { SpreadEditor } from './SpreadEditor'
 import type { Weather } from '../calculators/damage'
+import { InfoTip } from '../../components/ds/InfoTip'
 
 export function SetupTab({ view }: { view: MatchupView }) {
   const { ctx, setup, update, resolved, tb } = view
@@ -47,7 +48,16 @@ export function SetupTab({ view }: { view: MatchupView }) {
   return (
     <div className="tm-setup" data-layout="tm-setup-grid">
       <div className="tm-setup-mine" data-layout="tm-setup-mine">
-        <Section title="Your team" testId="tm-setup-mine">
+        <Section
+          title="Your team"
+          testId="tm-setup-mine"
+          info={
+            <p>
+              Team: one of your Team Building teams. Collection: up to six of your Gen{' '}
+              {ctx.generation} Collection entries, each as it stands now.
+            </p>
+          }
+        >
           <label className="tm-inline-field">
             <span>Source</span>
             <select
@@ -72,7 +82,7 @@ export function SetupTab({ view }: { view: MatchupView }) {
             <CollectionPicker view={view} />
           ) : teams.length === 0 ? (
             <Note tone="warn">
-              No Gen {ctx.generation} team in Team Building yet. Make one there; it appears here.
+              No Gen {ctx.generation} team in Team Building yet.
             </Note>
           ) : (
             <label className="tm-inline-field">
@@ -94,11 +104,6 @@ export function SetupTab({ view }: { view: MatchupView }) {
               </select>
             </label>
           )}
-          <Note>
-            {source === 'collection'
-              ? `Up to six of your Gen ${ctx.generation} Collection entries, each as it stands now.`
-              : 'From your Team Building teams.'}
-          </Note>
           {resolved.problems.map((p) => (
             <Note key={p} tone="warn">
               {p}
@@ -245,7 +250,7 @@ function CollectionPicker({ view }: { view: MatchupView }) {
   if (entries.length === 0) {
     return (
       <Note tone="warn">
-        No Gen {ctx.generation} Pokémon in your Collection yet. Add them there; they appear here.
+        No Gen {ctx.generation} Pokémon in your Collection yet.
       </Note>
     )
   }
@@ -679,14 +684,20 @@ function FacilityPicker({ view }: { view: MatchupView }) {
           </select>
         </label>
       )}
-      {f && <Note>{f.rules}</Note>}
+      {f && (
+        <InfoTip label="Facility rules" testId="tm-facility-rules">
+          <p>{f.rules}</p>
+        </InfoTip>
+      )}
       {f?.source_note && <Note tone="warn">{f.source_note}</Note>}
       {resolved.pool && (
         <div className="tm-pool" data-testid="tm-pool">
           <span className="tm-muted">
-            Pool of {resolved.pool.length}; the trainer draws {resolved.poolSize}. Pick the sets you
-            saw to fix the team, or leave none picked to analyse the whole pool.
+            Pool of {resolved.pool.length} · draws {resolved.poolSize}
           </span>
+          <InfoTip label="About the pool">
+            <p>Pick the sets you saw to fix the team, or leave none picked to analyse the whole pool.</p>
+          </InfoTip>
           <div className="tm-pool-list">
             {resolved.pool.map((e) => {
               const on = opp.picks.includes(e.setKey)
@@ -796,7 +807,6 @@ function CustomTeamEditor({ view }: { view: MatchupView }) {
           Add a Pokemon
         </button>
       )}
-      <Note>Moves, item and spread of each are edited from its row below ("Spread & edit").</Note>
     </div>
   )
 }
@@ -831,8 +841,8 @@ function TrainerFacts({ view }: { view: MatchupView }) {
         {ctx.sendOut === 'party-order'
           ? 'Next in party order'
           : ctx.sendOut === 'gen2-matchup'
-            ? 'Best type matchup against your active Pokemon'
-            : 'The Pokemon the AI rates best against your active one'}
+            ? 'Best type matchup'
+            : 'Best rated by the AI'}
       </dd>
     </dl>
   )
@@ -889,7 +899,10 @@ function FormatAndField({ view }: { view: MatchupView }) {
               update((s) => ({ ...s, format: { ...s.format, itemClause: e.target.checked } }))
             }
           />
-          Item Clause (no two of yours hold one item)
+          Item Clause
+          <InfoTip label="About Item Clause">
+            <p>No two of yours hold the same item.</p>
+          </InfoTip>
         </label>
         {view.resolved.notes.map((n) => (
           <Note key={n}>{n}</Note>
@@ -901,7 +914,10 @@ function FormatAndField({ view }: { view: MatchupView }) {
             checked={setup.nuzlocke}
             onChange={(e) => update((s) => ({ ...s, nuzlocke: e.target.checked }))}
           />
-          Nuzlocke mode: rank leads and lines by not fainting
+          Nuzlocke mode
+          <InfoTip label="About Nuzlocke mode">
+            <p>Ranks leads and lines by not fainting.</p>
+          </InfoTip>
         </label>
       </Section>
 
@@ -1016,7 +1032,17 @@ function FormatAndField({ view }: { view: MatchupView }) {
       </Section>
 
       {ctx.badges.length > 0 && (
-        <Section title="Badges (your badge boosts)" testId="tm-badges">
+        <Section
+          title="Badges"
+          testId="tm-badges"
+          info={
+            <p>
+              Your badge boosts.
+              {ctx.generation === 2 &&
+                " Glacier Badge's Special Defense half applies only for some Special Attack values (a game bug, reproduced)."}
+            </p>
+          }
+        >
           <div className="tm-badges">
             {ctx.badges.map((b) => (
               <label
@@ -1058,23 +1084,22 @@ function FormatAndField({ view }: { view: MatchupView }) {
           >
             {setup.badges.length === ctx.badges.length ? 'None' : 'All'}
           </button>
-          {ctx.generation === 2 && (
-            <Note>
-              Glacier Badge's Special Defense half applies only for some Special Attack values (a
-              game bug, reproduced).
-            </Note>
-          )}
         </Section>
       )}
 
       {view.scenario && (
-        <Section title="Scenario links" testId="tm-links">
-          <Note>
-            Collection: {view.scenario.links.collectionId ?? 'not linked'} (the lead entry, when your
-            team comes from the Collection). Notes, Journal and Nuzlocke Tracker are not built yet;
-            this scenario keeps a field for each ({Object.keys(EMPTY_LINKS).join(', ')}) so it links
-            to them once they exist.
-          </Note>
+        <Section
+          title="Scenario links"
+          testId="tm-links"
+          info={
+            <p>
+              Collection: the lead entry, when your team comes from the Collection. The scenario
+              keeps a field for each other link ({Object.keys(EMPTY_LINKS).join(', ')}) so it links
+              to those modules once they exist.
+            </p>
+          }
+        >
+          <Note>Collection: {view.scenario.links.collectionId ?? 'not linked'}</Note>
         </Section>
       )}
     </>

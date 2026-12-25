@@ -18,10 +18,7 @@ export function StubPage() {
   return (
     <section className="stub-page" data-testid={`stub-${moduleId}`} data-stub-id={moduleId}>
       <h2 className="stub-page-title">{label}</h2>
-      <p className="stub-page-note">
-        Nothing is built here yet. The nav entry exists so the structure is navigable; this screen
-        is a placeholder, not a feature in progress.
-      </p>
+      <p className="stub-page-note">Not built yet.</p>
     </section>
   )
 }

@@ -1,0 +1,155 @@
+[
+  {
+    "id": "old-rod",
+    "generations": {
+      "3": {
+        "emerald": {
+          "label": "Old Rod",
+          "group": "Fishing",
+          "methods": [
+            "old-rod"
+          ],
+          "requires": [],
+          "where": "Dewford Town, from the Fisherman east of the Gym",
+          "source": "Bulbapedia, Old Rod page",
+          "verified": true
+        }
+      }
+    }
+  },
+  {
+    "id": "good-rod",
+    "generations": {
+      "3": {
+        "emerald": {
+          "label": "Good Rod",
+          "group": "Fishing",
+          "methods": [
+            "good-rod"
+          ],
+          "requires": [],
+          "where": "Route 118, from a Fisherman on the eastern shore",
+          "source": "Bulbapedia, Good Rod page",
+          "verified": true
+        }
+      }
+    }
+  },
+  {
+    "id": "super-rod",
+    "generations": {
+      "3": {
+        "emerald": {
+          "label": "Super Rod",
+          "group": "Fishing",
+          "methods": [
+            "super-rod"
+          ],
+          "requires": [],
+          "where": "Mossdeep City, from the Fisherman in the house east of the Gym",
+          "source": "Bulbapedia, Super Rod page",
+          "verified": true
+        }
+      }
+    }
+  },
+  {
+    "id": "surf",
+    "generations": {
+      "3": {
+        "emerald": {
+          "label": "Surf",
+          "group": "Field moves and key items",
+          "methods": [
+            "surf"
+          ],
+          "requires": [
+            "HM03 Surf taught to a party Pokémon",
+            "Balance Badge"
+          ],
+          "where": "Petalburg City (HM03)",
+          "source": "Bulbapedia, HM03 page; Surf (move) page for the badge",
+          "verified": true
+        }
+      }
+    }
+  },
+  {
+    "id": "rock-smash",
+    "generations": {
+      "3": {
+        "emerald": {
+          "label": "Rock Smash",
+          "group": "Field moves and key items",
+          "methods": [
+            "rock-smash"
+          ],
+          "requires": [
+            "HM06 Rock Smash taught to a party Pokémon",
+            "Dynamo Badge"
+          ],
+          "where": "Mauville City (HM06)",
+          "source": "Bulbapedia, HM06 page",
+          "verified": true
+        }
+      }
+    }
+  },
+  {
+    "id": "devon-scope",
+    "generations": {
+      "3": {
+        "emerald": {
+          "label": "Devon Scope",
+          "group": "Field moves and key items",
+          "methods": [
+            "devon-scope"
+          ],
+          "requires": [],
+          "where": "Route 120, from Steven on the northern bridge",
+          "source": "Bulbapedia, Devon Scope page",
+          "verified": true
+        }
+      }
+    }
+  },
+  {
+    "id": "wailmer-pail",
+    "generations": {
+      "3": {
+        "emerald": {
+          "label": "Wailmer Pail",
+          "group": "Field moves and key items",
+          "methods": [
+            "wailmer-pail"
+          ],
+          "requires": [],
+          "where": "Route 104, from the middle sister in the Pretty Petal flower shop (the encounter is in the Battle Frontier)",
+          "source": "Bulbapedia, Wailmer Pail page",
+          "verified": true
+        }
+      }
+    }
+  },
+  {
+    "id": "dive",
+    "generations": {
+      "3": {
+        "emerald": {
+          "label": "Dive",
+          "group": "Field moves and key items",
+          "methods": [
+            "seaweed"
+          ],
+          "requires": [
+            "HM08 Dive taught to a party Pokémon",
+            "Mind Badge"
+          ],
+          "where": "Mossdeep City (HM08)",
+          "source": "Bulbapedia, HM08 page",
+          "verified": true
+        }
+      }
+    }
+  }
+]
