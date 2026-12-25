@@ -148,6 +148,7 @@ export function EntityDetailPage({
   gridFooter,
   infoTestId,
   scrollKey,
+  stepper,
 }: {
   /**
    * The open entry's id, mirrored onto the root as data-entry-id. The lifted
@@ -192,6 +193,8 @@ export function EntityDetailPage({
   infoTestId?: string
   /** `split` only: remembered-offset keys for the two scrollers (DexPageShell's). */
   scrollKey?: (part: string) => string
+  /** The previous/next arrows, beside the back link (DexPageShell's). */
+  stepper?: ReactNode
 }) {
   const populated = sections.filter((s) => s.entries.length > 0)
   /* Per section label. The page is keyed by its entry, so a new move starts in
@@ -264,6 +267,7 @@ export function EntityDetailPage({
         <IconArrowLeft size={18} stroke={1.5} aria-hidden focusable="false" />
         {backLabel}
       </button>
+      {stepper}
     </div>
   )
 

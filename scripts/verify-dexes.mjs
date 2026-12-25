@@ -1079,6 +1079,48 @@ try {
   check('Pokemon Collection is gone from the app', await page.evaluate(() => document.querySelector('[data-testid="nav-pokemon-collection"]') == null))
 
   // ------------------------------------------------------------ errors
+  // ------------------------------------------- previous / next on detail pages
+  hr('DETAIL PAGES — previous / next arrows walk the list (owner, 2026-12-25)')
+  await selectGame('heartgold-soulsilver')
+  for (const dex of ['movedex', 'abilitydex', 'itemdex', 'berrydex', 'breedingdex', 'trainerdex']) {
+    await goTo(dex)
+    await toDexList(dex)
+    await page.waitForSelector(`[data-testid="${dex}-rows"] [data-entry-id]`, { timeout: 30000 })
+    const ids = await rowIds(dex)
+    const openId = () =>
+      page.$eval(`[data-testid="${dex}-detail"]`, (el) => Number(el.getAttribute('data-entry-id')))
+    await page.click(`[data-testid="${dex}-rows"] [data-entry-id="${ids[1]}"]`)
+    await page.waitForSelector(`[data-testid="${dex}-detail"]`)
+    // The row with the arrows against the same row with them taken out.
+    const row = await page.evaluate(() => {
+      const r = document.querySelector('.pokedex-back-row')
+      const step = r.querySelector('.detail-step')
+      const withArrows = r.getBoundingClientRect().height
+      step.style.display = 'none'
+      const without = r.getBoundingClientRect().height
+      step.style.display = ''
+      return { withArrows, without }
+    })
+    await page.click('[data-testid="entity-next"]')
+    const afterNext = await openId()
+    await page.click('[data-testid="entity-prev"]')
+    await page.click('[data-testid="entity-prev"]')
+    const afterPrev = await openId()
+    const prevDisabled = await page.$eval('[data-testid="entity-prev"]', (el) => el.disabled)
+    check(
+      `${dex}: next opens the row below, prev walks back to the first, disabled there`,
+      afterNext === ids[2] && afterPrev === ids[0] && prevDisabled,
+      JSON.stringify({ ids: ids.slice(0, 3), afterNext, afterPrev, prevDisabled }),
+    )
+    check(`${dex}: the arrows do not grow the back row`, Math.abs(row.withArrows - row.without) < 0.5, JSON.stringify(row))
+  }
+  await goTo('naturedex')
+  await toDexList('naturedex')
+  await page.click('[data-testid^="naturedex-row-"]')
+  await page.waitForSelector('[data-testid="entity-back"]')
+  check('naturedex: no previous / next arrows', (await page.$('[data-testid="entity-next"]')) == null)
+  await toDexList('naturedex')
+
   hr('CONSOLE / PAGE / HTTP ERRORS')
   log(`  console errors : ${consoleErrors.length}`)
   consoleErrors.slice(0, 10).forEach((e) => log(`    ${e}`))

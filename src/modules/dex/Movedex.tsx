@@ -99,10 +99,12 @@ function MoveDetail({
   move,
   onBack,
   scrollKey,
+  stepper,
 }: {
   move: Move
   onBack: () => void
   scrollKey: (part: string) => string
+  stepper: ReactNode
 }) {
   const { generation, isAll } = useVersionGroup()
   /* "Learned by" is per GAME, and the app picks a generation: the page has its
@@ -179,6 +181,7 @@ function MoveDetail({
       testId="movedex-detail"
       entryId={move.id}
       onBack={onBack}
+      stepper={stepper}
       backLabel="All moves"
       title={move.display_name}
       titleTestId="movedex-name"
@@ -577,6 +580,8 @@ export function Movedex() {
       dexId="movedex"
       entries={entries}
       entryId={(move) => move.id}
+      stepLabel={(move) => move.display_name}
+      stepSort={(move) => move.display_name}
       gatedMessage={
         entries.length === 0
           ? `No move in the bundle exists in Generation ${generation}.`
@@ -595,8 +600,14 @@ export function Movedex() {
         />
       )}
       detailScrolls
-      detail={({ entry, onBack, scrollKey }) => (
-        <MoveDetail key={`${entry.id}`} move={entry} onBack={onBack} scrollKey={scrollKey} />
+      detail={({ entry, onBack, scrollKey, stepper }) => (
+        <MoveDetail
+          key={`${entry.id}`}
+          move={entry}
+          onBack={onBack}
+          scrollKey={scrollKey}
+          stepper={stepper}
+        />
       )}
     />
   )

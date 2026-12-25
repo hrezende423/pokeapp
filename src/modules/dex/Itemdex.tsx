@@ -1,5 +1,5 @@
 import { IconArrowLeft, IconChevronDown, IconChevronUp } from '@tabler/icons-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { ItemArtwork } from '../../components/ItemArtwork'
 import { itemIconUrl } from '../../data/itemArtwork'
 import { getItemSupplement, getMove, listItems, type Item, type ItemSupplement } from '../../data'
@@ -240,6 +240,7 @@ export function Itemdex() {
       dexId="itemdex"
       entries={entries}
       entryId={(item) => item.id}
+      stepLabel={(item) => item.display_name}
       gatedMessage={`No item in the bundle is indexed in Generation ${generation}.`}
       list={({ entries: visible, onSelect }) => (
         <DataTable
@@ -252,13 +253,14 @@ export function Itemdex() {
           plain
         />
       )}
-      detail={({ entry, onBack }) => (
+      detail={({ entry, onBack, stepper }) => (
         <ItemDetail
           key={entry.id}
           item={entry}
           generation={generation}
           isAll={isAll}
           onBack={onBack}
+          stepper={stepper}
         />
       )}
     />
@@ -335,11 +337,13 @@ function ItemDetail({
   generation,
   isAll,
   onBack,
+  stepper,
 }: {
   item: Item
   generation: number
   isAll: boolean
   onBack: () => void
+  stepper: ReactNode
 }) {
   const [acquisitionOpen, setAcquisitionOpen] = useState(false)
   const supplement = getItemSupplement(item.name)
@@ -463,6 +467,7 @@ function ItemDetail({
           <IconArrowLeft size={18} stroke={1.5} aria-hidden focusable="false" />
           All items
         </button>
+        {stepper}
       </div>
 
       {/* Artwork beside the name rather than in a panel above it: there is no

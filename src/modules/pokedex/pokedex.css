@@ -98,6 +98,29 @@
   color: var(--text-primary);
 }
 
+/* Previous / next entry on a dex's detail page, inline after the back link so
+   the row keeps its height and nothing below it moves. */
+.detail-step {
+  display: inline-flex;
+  gap: var(--space-gap-sm);
+  margin-left: var(--space-gap-lg);
+}
+.detail-step-button {
+  display: inline-flex;
+  padding: 0;
+  color: var(--text-secondary);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.detail-step-button:hover:not(:disabled) {
+  color: var(--text-primary);
+}
+.detail-step-button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
 .list-controls input[type='search'] {
   width: 100%;
   padding: 0.45rem 0.6rem;

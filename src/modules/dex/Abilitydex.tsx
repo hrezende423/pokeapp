@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { ABILITIES_INTRODUCED_IN_GENERATION, speciesWithAbility } from '../../data'
 import type { Ability } from '../../data'
 import { useDexSelection, useNav } from '../nav/navContext'
@@ -107,6 +107,8 @@ export function Abilitydex() {
       dexId="abilitydex"
       entries={entries}
       entryId={(ability) => ability.id}
+      stepLabel={(ability) => ability.display_name}
+      stepSort={(ability) => ability.id}
       gatedMessage={
         preAbilityEra
           ? `Abilities did not exist in Generation ${generation}. They were introduced in Generation ${ABILITIES_INTRODUCED_IN_GENERATION} — pick a Generation ${ABILITIES_INTRODUCED_IN_GENERATION}+ game to browse them.`
@@ -133,13 +135,14 @@ export function Abilitydex() {
         </>
       )}
       detailScrolls
-      detail={({ entry, onBack, scrollKey }) => (
+      detail={({ entry, onBack, scrollKey, stepper }) => (
         <AbilityDetail
           key={entry.id}
           ability={entry}
           generation={generation}
           onBack={onBack}
           scrollKey={scrollKey}
+          stepper={stepper}
           onSelectSpecies={(id) => {
             selectSpecies(id)
             nav.setModule('pokedex')
@@ -156,12 +159,14 @@ function AbilityDetail({
   onBack,
   onSelectSpecies,
   scrollKey,
+  stepper,
 }: {
   ability: Ability
   generation: number
   onBack: () => void
   onSelectSpecies: (id: number) => void
   scrollKey: (part: string) => string
+  stepper: ReactNode
 }) {
   // The same reverse lookup as before, and still generation-aware: a Gen 3
   // selection cannot list Leafeon among Chlorophyll's carriers.
@@ -175,6 +180,7 @@ function AbilityDetail({
       testId="abilitydex-detail"
       entryId={ability.id}
       onBack={onBack}
+      stepper={stepper}
       backLabel="All abilities"
       title={ability.display_name}
       titleTestId="abilitydex-name"

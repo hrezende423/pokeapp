@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, type ReactNode } from 'react'
 import { getEggGroup, listSpecies } from '../../data'
 import type { EggGroup, Species } from '../../data'
 import { genderFooterLine, type SpeciesCardFooter } from '../../components/speciesCardFooters'
@@ -138,6 +138,7 @@ export function Breedingdex() {
       dexId="breedingdex"
       entries={entries}
       entryId={(group) => group.id}
+      stepLabel={(group) => group.display_name}
       gatedMessage={
         entries.length === 0
           ? `Breeding did not exist in Generation ${generation}. Egg groups arrived in Generation ${BREEDING_INTRODUCED_IN_GENERATION} — pick a Generation ${BREEDING_INTRODUCED_IN_GENERATION}+ game to browse them.`
@@ -154,13 +155,14 @@ export function Breedingdex() {
           plain
         />
       )}
-      detail={({ entry, onBack }) => (
+      detail={({ entry, onBack, stepper }) => (
         <EggGroupDetail
           key={entry.id}
           group={entry}
           generation={generation}
           members={membersOf(entry.id, inGeneration)}
           onBack={onBack}
+          stepper={stepper}
           onSelectGroup={selectGroup}
           onSelectSpecies={(id) => {
             selectSpecies(id)
@@ -177,6 +179,7 @@ function EggGroupDetail({
   generation,
   members,
   onBack,
+  stepper,
   onSelectGroup,
   onSelectSpecies,
 }: {
@@ -184,6 +187,7 @@ function EggGroupDetail({
   generation: number
   members: Species[]
   onBack: () => void
+  stepper: ReactNode
   onSelectGroup: (id: number) => void
   onSelectSpecies: (id: number) => void
 }) {
@@ -195,6 +199,7 @@ function EggGroupDetail({
       testId="breedingdex-detail"
       entryId={group.id}
       onBack={onBack}
+      stepper={stepper}
       backLabel="All egg groups"
       title={group.display_name}
       titleTestId="breedingdex-name"
