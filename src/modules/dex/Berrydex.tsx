@@ -1,5 +1,5 @@
 import { IconArrowLeft } from '@tabler/icons-react'
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { ItemArtwork } from '../../components/ItemArtwork'
 import { TypeLabel } from '../../components/ds/TypeLabel'
 import { getItem, getType } from '../../data'
@@ -145,6 +145,7 @@ export function Berrydex() {
       dexId="berrydex"
       entries={entries}
       entryId={(berry) => berry.id}
+      stepLabel={berryName}
       gatedMessage={`No berry in the bundle exists in Generation ${generation}. Berries arrived with Generation 2 and the modern berry system with Generation 3 — pick a later game to browse them.`}
       list={({ entries: visible, onSelect }) => (
         <div className="pokedex-grid-wrap">
@@ -162,7 +163,9 @@ export function Berrydex() {
           </ul>
         </div>
       )}
-      detail={({ entry, onBack }) => <BerryDetail key={entry.id} berry={entry} onBack={onBack} />}
+      detail={({ entry, onBack, stepper }) => (
+        <BerryDetail key={entry.id} berry={entry} onBack={onBack} stepper={stepper} />
+      )}
     />
   )
 }
@@ -186,7 +189,15 @@ export function Berrydex() {
  * lives, and the zeroes are part of that answer -- 10 spicy and nothing else is
  * a different ingredient from 10 spicy and 10 dry.
  */
-function BerryDetail({ berry, onBack }: { berry: Berry; onBack: () => void }) {
+function BerryDetail({
+  berry,
+  onBack,
+  stepper,
+}: {
+  berry: Berry
+  onBack: () => void
+  stepper: ReactNode
+}) {
   const item = berry.item_id != null ? getItem(berry.item_id) : undefined
   const giftType = berry.natural_gift_type_id != null ? getType(berry.natural_gift_type_id) : null
   const flavours = berry.flavors.filter((f) => f.flavor != null)
@@ -203,6 +214,7 @@ function BerryDetail({ berry, onBack }: { berry: Berry; onBack: () => void }) {
           <IconArrowLeft size={18} stroke={1.5} aria-hidden focusable="false" />
           All berries
         </button>
+        {stepper}
       </div>
 
       <div className="item-hero">

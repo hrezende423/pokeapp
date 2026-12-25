@@ -1,7 +1,8 @@
-import { IconChevronRight } from '@tabler/icons-react'
+import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react'
 import { useMemo, type ReactNode } from 'react'
 import { ScrollArea } from '../../components/ScrollArea'
 import { scrollKey } from '../../components/scrollMemory'
+import { compareSortValues, type SortValue } from '../../components/sortValues'
 import { useDexSelection } from '../nav/navContext'
 import { useVersionGroup } from '../version-group/context'
 import type { DexModuleId } from '../nav/registry'
@@ -41,6 +42,8 @@ export function DexPageShell<T>({
   gatedMessage,
   controls,
   detailScrolls = false,
+  stepLabel,
+  stepSort,
 }: {
   dexId: DexModuleId
   /**
@@ -66,6 +69,8 @@ export function DexPageShell<T>({
      * exactly what the shell's own detail scroller would have been.
      */
     scrollKey: (part: string) => string
+    /** The previous/next arrows for the page's back row; null for a dex without them. */
+    stepper: ReactNode
   }) => ReactNode
   /**
    * The detail page brings its own scrollers instead of being wrapped in one --
@@ -81,6 +86,16 @@ export function DexPageShell<T>({
    * A scope control rather than a description, so the no-header rule above holds.
    */
   controls?: ReactNode
+  /**
+   * The neighbour's name for the previous/next arrows' tooltip. Passing it is
+   * what turns the arrows on; the Naturedex does not.
+   */
+  stepLabel?: (entry: T) => string
+  /**
+   * The list's opening sort, when its table sorts on mount (`initialSort`), so
+   * the arrows walk the order the list comes back in.
+   */
+  stepSort?: (entry: T) => SortValue
 }) {
   const [selectedId, setSelectedId] = useDexSelection(dexId)
   /*
@@ -107,6 +122,38 @@ export function DexPageShell<T>({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [entries, selectedId, hasDetail],
   )
+
+  /*
+    THE NEIGHBOURS ARE THE LIST'S, filtered as the reader left it. An entry the
+    filters hide (opened from the global search) walks the whole scoped list
+    instead, so the arrows never strand it with no neighbours.
+  */
+  const neighbours = useMemo(() => {
+    if (selected == null || stepLabel == null) return null
+    const inList = visible.includes(selected) ? visible : entries
+    const order = stepSort
+      ? inList.slice().sort((a, b) => compareSortValues(stepSort(a), stepSort(b), 1))
+      : inList
+    const at = order.indexOf(selected)
+    return { prev: order[at - 1] ?? null, next: order[at + 1] ?? null }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected, visible, entries])
+
+  const stepper =
+    neighbours && stepLabel ? (
+      <span className="detail-step" data-layout="detail-step">
+        <StepButton
+          dir="prev"
+          label={neighbours.prev && stepLabel(neighbours.prev)}
+          onStep={() => neighbours.prev && setSelectedId(entryId(neighbours.prev))}
+        />
+        <StepButton
+          dir="next"
+          label={neighbours.next && stepLabel(neighbours.next)}
+          onStep={() => neighbours.next && setSelectedId(entryId(neighbours.next))}
+        />
+      </span>
+    ) : null
 
   if (entries.length === 0 && gatedMessage) {
     return (
@@ -150,6 +197,7 @@ export function DexPageShell<T>({
           onBack: () => setSelectedId(null),
           scrollKey: (part) =>
             scrollKey(dexId, 'detail', generation, isAll, entryId(selected), part),
+          stepper,
         })
       ) : (
         <ScrollArea
@@ -161,10 +209,38 @@ export function DexPageShell<T>({
             onBack: () => setSelectedId(null),
             scrollKey: (part) =>
               scrollKey(dexId, 'detail', generation, isAll, entryId(selected), part),
+            stepper,
           })}
         </ScrollArea>
       )}
     </div>
+  )
+}
+
+/** A previous/next arrow: the neighbour's name on hover, disabled at either end of the list. */
+function StepButton({
+  dir,
+  label,
+  onStep,
+}: {
+  dir: 'prev' | 'next'
+  label: string | null
+  onStep: () => void
+}) {
+  const Icon = dir === 'prev' ? IconChevronLeft : IconChevronRight
+  const word = dir === 'prev' ? 'Previous' : 'Next'
+  return (
+    <button
+      type="button"
+      className="detail-step-button"
+      data-testid={`entity-${dir}`}
+      disabled={label == null}
+      aria-label={label == null ? word : `${word}: ${label}`}
+      title={label ?? undefined}
+      onClick={onStep}
+    >
+      <Icon size={18} stroke={1.5} aria-hidden focusable="false" />
+    </button>
   )
 }
 

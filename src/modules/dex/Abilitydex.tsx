@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { ABILITIES_INTRODUCED_IN_GENERATION, speciesWithAbility } from '../../data'
 import type { Ability } from '../../data'
 import { useDexSelection, useNav } from '../nav/navContext'
@@ -58,28 +58,11 @@ export function Abilitydex() {
   const preAbilityEra = !isAll && generation < ABILITIES_INTRODUCED_IN_GENERATION
 
   /*
-    A TABLE WITH SORTABLE HEADERS (owner, 2026-10-10), like the Movedex, and with
-    the ability number as its first column -- the number the list stopped
-    printing in an earlier pass, back by request. Initial order is that number.
-
-    THE NUMBER IS SET LIKE A CARD'S DEX NUMBER (owner, 2026-10-11): the species
-    card's "#0088" is caption x 0.92 in --text-secondary beside a body-size name,
-    and this column keeps that same proportion and colour beside the name column.
+    A TABLE WITH SORTABLE HEADERS (owner, 2026-10-10), like the Movedex. No
+    number column and the initial order is the name, ascending (owner, 2026-12-25).
   */
   const columns: Column<Ability>[] = useMemo(
     () => [
-      {
-        key: 'id',
-        label: '#',
-        width: '3.5rem',
-        numeric: true,
-        sortValue: (a) => a.id,
-        render: (a) => (
-          <span className="num abilitydex-no" data-testid={`abilitydex-row-no-${a.id}`}>
-            {String(a.id).padStart(3, '0')}
-          </span>
-        ),
-      },
       { key: 'name', label: 'Name', width: '11rem', sortValue: (a) => a.display_name },
       {
         key: 'effect',
@@ -107,6 +90,8 @@ export function Abilitydex() {
       dexId="abilitydex"
       entries={entries}
       entryId={(ability) => ability.id}
+      stepLabel={(ability) => ability.display_name}
+      stepSort={(ability) => ability.display_name}
       gatedMessage={
         preAbilityEra
           ? `Abilities did not exist in Generation ${generation}. They were introduced in Generation ${ABILITIES_INTRODUCED_IN_GENERATION} — pick a Generation ${ABILITIES_INTRODUCED_IN_GENERATION}+ game to browse them.`
@@ -119,7 +104,7 @@ export function Abilitydex() {
             columns={columns}
             rowKey={(a) => a.id}
             onRowClick={(a) => onSelect(a.id)}
-            initialSort="id"
+            initialSort="name"
             testId="abilitydex-rows"
             emptyNote="No ability matches those filters."
             plain
@@ -133,13 +118,14 @@ export function Abilitydex() {
         </>
       )}
       detailScrolls
-      detail={({ entry, onBack, scrollKey }) => (
+      detail={({ entry, onBack, scrollKey, stepper }) => (
         <AbilityDetail
           key={entry.id}
           ability={entry}
           generation={generation}
           onBack={onBack}
           scrollKey={scrollKey}
+          stepper={stepper}
           onSelectSpecies={(id) => {
             selectSpecies(id)
             nav.setModule('pokedex')
@@ -156,12 +142,14 @@ function AbilityDetail({
   onBack,
   onSelectSpecies,
   scrollKey,
+  stepper,
 }: {
   ability: Ability
   generation: number
   onBack: () => void
   onSelectSpecies: (id: number) => void
   scrollKey: (part: string) => string
+  stepper: ReactNode
 }) {
   // The same reverse lookup as before, and still generation-aware: a Gen 3
   // selection cannot list Leafeon among Chlorophyll's carriers.
@@ -175,6 +163,7 @@ function AbilityDetail({
       testId="abilitydex-detail"
       entryId={ability.id}
       onBack={onBack}
+      stepper={stepper}
       backLabel="All abilities"
       title={ability.display_name}
       titleTestId="abilitydex-name"

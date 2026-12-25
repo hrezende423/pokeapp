@@ -1,3 +1,18 @@
+# Results: previous / next arrows on Poképedia detail pages, 2026-12-25
+
+Branch `feature/detail-prev-next`, from `main`. Owner's request; no mockup (no new screen).
+
+| Area | Change |
+|---|---|
+| Pages | Move, Ability, Item, Berry, Breeding (egg group), Trainer. Not the species page (has its own), not the Naturedex. |
+| Placement | Inline after the back link in `.pokedex-back-row`, 18px Tabler chevrons, ghost buttons; the row's height is unchanged (26.09px with and without). |
+| Logic | `DexPageShell` (`stepLabel` turns the arrows on, `stepSort` mirrors a table's `initialSort`); stepping is `setSelectedId`, so each step is a back-stack entry, as on the species page. |
+| Suite | `verify:dexes` "DETAIL PAGES": next/prev against the list's row order on all six, prev disabled at the first entry, row height, none on the Naturedex. |
+
+Assumptions:
+- **"The list" = the list as filtered, in its opening order.** A table header sort is the table's own state and is gone once the detail opens (the list comes back in its default order too), so the arrows walk the default order: name for the Movedex, # for the Abilitydex, the shipped order elsewhere.
+- An entry the filters hide (opened from the global search) walks the whole scoped list.
+
 # Results: Frontier set table, IV slider + Lv. 50 / Open toggle, final stats only, 2026-12-18
 # Results: Pokédex BST range + Rarity drop-down; no link underlines, 2026-12-18
 

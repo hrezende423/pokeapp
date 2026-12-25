@@ -1,5 +1,5 @@
 import { IconArrowLeft } from '@tabler/icons-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import {
   getItem,
   getMove,
@@ -169,6 +169,7 @@ export function Trainerdex() {
       dexId="trainerdex"
       entries={entries}
       entryId={(e) => e.id}
+      stepLabel={(e) => e.label}
       /* The game navbar heads the TABLE's column rather than the shell's
          controls row, so its right edge is the table's (owner, 2026-10-11);
          sticky, so it stays while the list scrolls. */
@@ -187,13 +188,14 @@ export function Trainerdex() {
         </div>
       )}
       detailScrolls
-      detail={({ entry, onBack, scrollKey }) => (
+      detail={({ entry, onBack, scrollKey, stepper }) => (
         <TrainerDetail
           key={entry.id}
           entry={entry}
           partition={state.partition}
           onBack={onBack}
           scrollKey={scrollKey}
+          stepper={stepper}
         />
       )}
     />
@@ -311,11 +313,13 @@ function TrainerDetail({
   partition,
   onBack,
   scrollKey,
+  stepper,
 }: {
   entry: TrainerEntry
   partition: TrainerPartition
   onBack: () => void
   scrollKey: (part: string) => string
+  stepper: ReactNode
 }) {
   const gen = partition.generation
   const vg = partition.version_group
@@ -334,6 +338,7 @@ function TrainerDetail({
           <IconArrowLeft size={18} stroke={1.5} aria-hidden focusable="false" />
           All trainers
         </button>
+        {stepper}
       </div>
 
       <h2 className="entity-detail-name" data-testid="trainerdex-name">

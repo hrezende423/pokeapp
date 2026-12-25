@@ -1005,21 +1005,19 @@ try {
   )
   await clearAll()
   await closeMenus()
-  /* A table since 2026-10-10: the Name header sorts it, not the bar's menu. */
-  await page.click('[data-testid="abilitydex-sort-name"]')
-  await page.waitForTimeout(120)
+  /* A table since 2026-10-10: the headers sort it, not the bar's menu. It opens
+     by name, ascending, with no # column (owner, 2026-12-25). */
   const abilityNames = await page.$$eval(
-    '[data-testid="abilitydex-rows"] tbody tr td:nth-child(2)',
+    '[data-testid="abilitydex-rows"] tbody tr td:nth-child(1)',
     (els) => els.map((e) => e.textContent.trim()),
   )
   check(
-    'and sorting by the Name header really re-orders it',
+    'it opens sorted by name, ascending',
     JSON.stringify(abilityNames) ===
       JSON.stringify([...abilityNames].sort((a, b) => a.localeCompare(b))),
     abilityNames.slice(0, 3).join(' | '),
   )
-  await page.click('[data-testid="abilitydex-sort-id"]')
-  await page.waitForTimeout(120)
+  check('and has no # column', (await page.$('[data-testid="abilitydex-sort-id"]')) == null)
 
   await goTo('itemdex')
   const itemAll = await countOf('itemdex')
