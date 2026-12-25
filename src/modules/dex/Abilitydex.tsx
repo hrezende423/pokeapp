@@ -58,28 +58,11 @@ export function Abilitydex() {
   const preAbilityEra = !isAll && generation < ABILITIES_INTRODUCED_IN_GENERATION
 
   /*
-    A TABLE WITH SORTABLE HEADERS (owner, 2026-10-10), like the Movedex, and with
-    the ability number as its first column -- the number the list stopped
-    printing in an earlier pass, back by request. Initial order is that number.
-
-    THE NUMBER IS SET LIKE A CARD'S DEX NUMBER (owner, 2026-10-11): the species
-    card's "#0088" is caption x 0.92 in --text-secondary beside a body-size name,
-    and this column keeps that same proportion and colour beside the name column.
+    A TABLE WITH SORTABLE HEADERS (owner, 2026-10-10), like the Movedex. No
+    number column and the initial order is the name, ascending (owner, 2026-12-25).
   */
   const columns: Column<Ability>[] = useMemo(
     () => [
-      {
-        key: 'id',
-        label: '#',
-        width: '3.5rem',
-        numeric: true,
-        sortValue: (a) => a.id,
-        render: (a) => (
-          <span className="num abilitydex-no" data-testid={`abilitydex-row-no-${a.id}`}>
-            {String(a.id).padStart(3, '0')}
-          </span>
-        ),
-      },
       { key: 'name', label: 'Name', width: '11rem', sortValue: (a) => a.display_name },
       {
         key: 'effect',
@@ -108,7 +91,7 @@ export function Abilitydex() {
       entries={entries}
       entryId={(ability) => ability.id}
       stepLabel={(ability) => ability.display_name}
-      stepSort={(ability) => ability.id}
+      stepSort={(ability) => ability.display_name}
       gatedMessage={
         preAbilityEra
           ? `Abilities did not exist in Generation ${generation}. They were introduced in Generation ${ABILITIES_INTRODUCED_IN_GENERATION} — pick a Generation ${ABILITIES_INTRODUCED_IN_GENERATION}+ game to browse them.`
@@ -121,7 +104,7 @@ export function Abilitydex() {
             columns={columns}
             rowKey={(a) => a.id}
             onRowClick={(a) => onSelect(a.id)}
-            initialSort="id"
+            initialSort="name"
             testId="abilitydex-rows"
             emptyNote="No ability matches those filters."
             plain

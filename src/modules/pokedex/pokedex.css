@@ -3033,14 +3033,8 @@
   }
 }
 
-/* The Abilitydex's number: --text-secondary like a species card's dex number,
-   at the table's own size (owner, 2026-10-11: it was caption x 0.92, which sat
-   on the name's baseline and read low). Every cell centres on the row, so a
-   two-line effect keeps the number level with the name. */
-.abilitydex-no {
-  color: var(--text-secondary);
-}
-
+/* Every Abilitydex cell centres on the row, so a two-line effect keeps the
+   name level with it. */
 [data-testid='abilitydex-rows'] td {
   vertical-align: middle;
 }

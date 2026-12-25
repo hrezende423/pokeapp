@@ -976,8 +976,8 @@ try {
   )
 
   const listedAbilities = await page.$$eval(
-    // The Abilitydex is a table since 2026-10-10: # | Name | Effect | Gen.
-    '[data-testid="abilitydex-rows"] tbody tr td:nth-child(2)',
+    // The Abilitydex is a table since 2026-10-10: Name | Effect | Gen (no # since 2026-12-25).
+    '[data-testid="abilitydex-rows"] tbody tr td:nth-child(1)',
     (els) => els.map((e) => e.textContent.trim()),
   )
   log(`  listed rows: ${listedAbilities.length}`)
