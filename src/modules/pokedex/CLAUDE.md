@@ -65,27 +65,31 @@ one line away in `speciesQuery.ts` once the reading is chosen.
 
 ## The species detail page (moved from the root CLAUDE.md)
 
-- **The species detail page reproduces its Figma frame proportionally**,
-  not at the token sizes. `DetailPage-Light` is 1860 × 1172 raw units drawn
-  at 2.23× (established by `scripts/calibrate-scale.mjs`), so every length
-  on that page is a multiple of `--dp-u` = `100cqw / 1860` and the type
-  tokens are REDEFINED in those units on `.species-page-inner`. That is why
-  shared components (`DataTable`, `StatRow`, `Tabs`) scale with the page
-  without per-component work — and why an element there cannot query its
-  own container, which is what the `-inner` wrapper exists for.
-  **It has exactly two tunable numbers**, and they are separate on purpose:
-  the 1400px width cap, and `--dp-s` (0.78) which multiplies only the TYPE.
-  Because every length is one unit, "smaller text" and "narrower page" would
-  otherwise be the same control. `npm run report:type-scale` prints every
-  size in the app — the fixed tokens and this page's raw units, measured in
-  a browser — and the RAW column is the number to edit.
-  **The SPACING tokens are redefined in those units too** (`--space-gap-*`,
-  `--space-row-padding-block`), which is not decoration: the type dropped 22%
-  when `--dp-s` landed and absolute padding did not come with it, so every
-  row kept the rhythm of a larger face. Two values in shared CSS cannot be
-  reached that way and are overridden inside `.species-page` —
-  `.ds-stat-row`'s `padding: 8px 0` and `.data-table`'s `5px 7px`. If a
-  spacing value on that page is in `rem` or `px`, it is a bug.
+- **The page is a sticky hero beside one long right column, in one
+  `ScrollArea`** (owner, 2026-12-27). Hero 520px (45% when the window cannot
+  hold both), gap 48px, 64px to the app shell's edges, one column at 900px and
+  below. The hero, back link and prev/next arrows stay; the header, tabs and
+  content scroll away. **Nothing may sit below the two columns inside the
+  scroller**: it pushes the sticky hero up at the end of the scroll, which is why
+  the bottom padding is on `.species-page-right` and the `ScrollArea` hint is off.
+- **Two unit systems, on purpose.** The header, tab row and Info tab are in fixed
+  sizes from tokens. The Learnset, Description and Sprites tabs are still written
+  in `--dp-u` / `--dp-t` raw Figma units, now pinned to `1400px / 1860` instead of
+  scaling with the window. The hero scales with its own box (`--hu`). `--dp-s`
+  (0.78) multiplies the type of both. `.species-page-inner` also redefines
+  `--font-size-*` and `--space-gap-*` in raw units, so a shared component there
+  does not get the app's sizes.
+- **Seven proposed tokens live on `.species-page-inner`** until they are added to
+  `design-system/dist/tokens.css`: `--font-style-hero-name-size`,
+  `--font-style-value-size`, `--font-style-meta-size`, `--font-weight-label`,
+  `--font-tracking-types`, `--font-tracking-section`, `--space-10`.
+- **The page maps `--type-*` to `--color-type-text-*`**: the app-wide Dark and
+  Ghost are only 4.16:1 in dark mode. The header draws its own type labels
+  because the shared `TypeLabel` has no Fairy.
+- **Info tab order**: abilities, base stats (bar = value / 200, capped), profile
+  (ten facts, read left to right), More (held items, shape, body colour),
+  locations, type effectiveness. The evolution chart has its own tab, and opening
+  a stage from it keeps that tab.
 - **The Info tab's locations section is the ONE EXCEPTION to the global
   game selector**, by explicit request: it shows every game's locations in
   one table, with a `--game-*` badge per row and release order as the
@@ -96,9 +100,8 @@ one line away in `speciesQuery.ts` once the reading is chosen.
   fourteen encounter partitions, 9.6 MiB raw / ~280 KiB gzipped, so an
   eager section there would spend that on every species open for a visit
   that only wanted the stat line. **The gate is "is it on screen", NOT "has
-  the reader scrolled"** — since the metadata rows lost their row gap the
-  block is ~92px shorter, so on a window taller than ~800px the section is
-  already visible when Info opens and correctly loads then. A section the
+  the reader scrolled"**: on a window tall enough to show the section when Info
+  opens, it loads then. A section the
   reader can see must never sit behind "Loads when you scroll to it". The
   cost lands once per session, not once per species. It gates its own fetch
   behind an `IntersectionObserver`; `getEncountersForSpeciesAllGames` de-duplicates
@@ -108,11 +111,12 @@ one line away in `speciesQuery.ts` once the reading is chosen.
   It reports partitions that FAILED rather than dropping them — a table
   missing three games must never read as "not in those games" — and throws
   only when every one of them failed.
-- **No ALL-CAPS on the species detail page.** One block in `pokedex.css`
-  scoped to `.species-page` turns `text-transform: uppercase` into
-  `capitalize` and drops the tracking to 0.01em. Scoped, not global: the
-  five pre-redesign dexes and the design-system reference page keep their
-  own typography.
+- **No ALL-CAPS on the species detail page, except the section headings and the
+  header's types** (owner, 2026-12-27). One block in `pokedex.css` scoped to
+  `.species-page` turns the shared components' `text-transform: uppercase` into
+  `capitalize`; the profile labels print as written. Scoped, not global: the
+  five pre-redesign dexes and the design-system reference page keep their own
+  typography.
 
 ## Evolution triggers with no kind (logged debt, moved from the root 2026-11-07)
 

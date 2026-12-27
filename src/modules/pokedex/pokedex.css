@@ -4379,155 +4379,117 @@
 /* ============================================================ species page */
 
 /*
-  THE PAGE IS THE FIGMA FRAME, SCALED.
+  TWO COLUMNS IN ONE SCROLLER: a sticky hero and one long right column.
 
-  DetailPage-Light (57:730) is 1860 x 1172 raw units, and calibrate-scale.mjs
-  established that the frames are drawn at 2.23x -- so the design is an 834px-wide
-  page. Rendering it at the token sizes across a 1500px+ window is what made it
-  read too wide and too small: the same type stretched over nearly twice the linear
-  space, with a 420px pinned column beside a 960px panel where the frame has
-  737 : 1115.
-
-  So --dp-u is ONE RAW UNIT (100cqw / 1860) and every length here is a multiple of
-  it. The type TOKENS are redefined in the same units for the whole subtree, which
-  is the part that matters: DataTable, StatRow, Tabs and every shared component
-  inside the page scale with it for free, because they already read those
-  properties. Nothing needed a per-component pass.
-
-  Raw type sizes come from scripts/calibrate-detail.mjs, which inverts each Figma
-  node's box width through the real advance of the real self-hosted face. get_
-  metadata carries no type properties and the Figma MCP hit its Starter-plan call
-  limit before get_design_context landed, so this is measured rather than read --
-  and it is the better of the two anyway, because it makes the RENDERED box match
-  the frame's box in our font:
-
-    role                       raw   css @2.23   nearest token
-    section heading / body      30      13.6       14   (spread 0.19 over 3 nodes)
-    label / stat abbreviation   26      11.5       11   (spread 1.27 over 7 nodes)
-    sub-nav tab                 33      14.4       14   (spread 0.98 over 4 nodes)
-    dex number, region label    43      19.3       20
-    name (hero AND banner)      66      29.6       --   off-token, deliberately loud
-    katakana                   111      50.0       --
-    genus                       40      17.9       --
-    watermark                  389     174.6       --
-
-  TWO TUNABLE NUMBERS, and nothing else on the page is a hand-picked size:
-
-    the 1400px cap   the width the frame stops growing at. It is what answers
-                     "reduce the overall page aspect ratio" -- the page stops
-                     widening and centres instead of stretching to a 2560px
-                     monitor.
-    --dp-s           the type scale, below. 1 is the frame's own type at the
-                     frame's own scale; it is 0.78 because the frame's sizes,
-                     reproduced faithfully, read too large in a browser window.
-
-  --dp-s IS DELIBERATELY A SEPARATE KNOB FROM THE CAP. Shrinking the page shrinks
-  the type with it, because every length is one unit -- so "smaller text" and
-  "narrower page" were the same control, and they are two different requests. The
-  scale multiplies only the type, so the layout keeps the frame's proportions
-  while the text sits at a readable size inside them. Every size on the page is
-  `raw x --dp-u x --dp-s`, which means one number changes all of them and the
-  table above stays the record of what the frame actually says.
-
-  The vh term is the second cap and is load-bearing rather than defensive: the
-  pinned column is 1031 units tall, so on a short window the WIDTH has to give or
-  the hero's name lines would be clipped by the column's overflow.
+  The hero keeps its Figma frame (57:837) and scales with its own box. The right
+  column is set in fixed sizes, not in fractions of the window: --dp-u, the raw
+  frame unit the Learnset, Description and Sprites tabs are written in, is pinned to
+  the value it had at the old 1400px page cap, so those tabs look as they did there.
 */
 .species-page {
-  container-type: inline-size;
-  position: relative;
+  display: flex;
+  flex-direction: column;
   width: 100%;
-  max-width: min(1400px, calc((100vh - 8rem) * 1860 / 1031));
-  margin-inline: auto;
   height: 100%;
   min-height: 0;
   overflow: hidden;
 }
 
-/*
-  The unit and the type scale live on a CHILD, not on .species-page itself.
-
-  An element cannot query its own container: 100cqw inside .species-page's own
-  declarations resolves against the nearest ANCESTOR container, not against
-  .species-page. Everything below is inside it, so cqw is the page width here.
-*/
 .species-page-inner {
-  --dp-u: calc(100cqw / 1860);
-  /* The type scale. See the note above: one knob for every size on the page. */
+  --dp-u: calc(1400px / 1860);
+  /* The type scale: one knob for every raw-unit size on the page, the hero's included. */
   --dp-s: 0.78;
-  /* One raw unit of type, i.e. the unit every font-size below is a multiple of. */
+  /* One raw unit of type, i.e. the unit those font sizes are a multiple of. */
   --dp-t: calc(var(--dp-u) * var(--dp-s));
   --font-size-display: calc(66 * var(--dp-t));
   --font-size-title: calc(43 * var(--dp-t));
   --font-size-body: calc(30 * var(--dp-t));
   --font-size-label: calc(26 * var(--dp-t));
   --font-size-caption: calc(22 * var(--dp-t));
-
-  /*
-    THE SPACING IS IN THE SAME UNITS AS THE TYPE, and it had to follow it down.
-    The type dropped ~22% when --dp-s landed and the rhythm did not, so every row
-    on the Info tab kept the padding of a larger face and the sections read as
-    twice as tall as their content. These are the token values re-expressed in raw
-    units of THIS page rather than new numbers: 9px of row padding became 10 raw
-    (5.9px), 20px of gap became 26 raw (15.3px), and so on down the scale.
-
-    Redefining the tokens rather than overriding the rules is the same move the
-    type scale makes, and it buys the same thing: every shared component that
-    already reads --space-* comes along without a per-component pass.
-  */
   --space-row-padding-block: calc(10 * var(--dp-t));
   --space-gap-sm: calc(12 * var(--dp-t));
   --space-gap-md: calc(20 * var(--dp-t));
   --space-gap-lg: calc(26 * var(--dp-t));
   --space-gap-xl: calc(42 * var(--dp-t));
-  position: relative;
-  height: 100%;
-  min-height: 0;
-  /* container-sprite sits at x=8 in the frame. */
-  padding-left: calc(8 * var(--dp-u));
+
+  /*
+    PROPOSED TOKENS: values this page needs that design-system/dist/tokens.css does
+    not have. Defined here, under the names proposed for it, until they are added.
+  */
+  --font-style-hero-name-size: 56px;
+  --font-style-value-size: 15px;
+  --font-style-meta-size: 13px;
+  --font-weight-label: 500;
+  --font-tracking-types: 0.1em;
+  --font-tracking-section: 0.12em;
+  --space-10: 40px;
+
+  /*
+    The type inks from dist/tokens.css, for every type name on this page. Each one
+    clears 4.5:1 on --surface in both themes; the app-wide --type-* set leaves Dark
+    and Ghost at 4.16:1 in dark mode.
+  */
+  --type-normal: var(--color-type-text-normal);
+  --type-fire: var(--color-type-text-fire);
+  --type-water: var(--color-type-text-water);
+  --type-electric: var(--color-type-text-electric);
+  --type-grass: var(--color-type-text-grass);
+  --type-ice: var(--color-type-text-ice);
+  --type-fighting: var(--color-type-text-fighting);
+  --type-poison: var(--color-type-text-poison);
+  --type-ground: var(--color-type-text-ground);
+  --type-flying: var(--color-type-text-flying);
+  --type-psychic: var(--color-type-text-psychic);
+  --type-bug: var(--color-type-text-bug);
+  --type-rock: var(--color-type-text-rock);
+  --type-ghost: var(--color-type-text-ghost);
+  --type-dragon: var(--color-type-text-dragon);
+  --type-dark: var(--color-type-text-dark);
+  --type-steel: var(--color-type-text-steel);
+
+  /* 64px from the window's edge; .panel already supplies 1.25rem of it. */
+  padding-inline: calc(var(--space-16) - 1.25rem);
   font-size: var(--font-size-body);
 }
 
-/*
-  icon-page-back (59:900) and text-back2dex (59:903) sit at the top-left of
-  container-detail, OVER the sprite column. Absolute rather than a flow row for
-  exactly that reason: in flow it stole ~40px of height from a column whose
-  artwork is meant to sit high in it (punch-list item 2).
-*/
-.species-page-back {
-  position: absolute;
-  left: 0;
+/* The hero is 520px, and gives way only when the window cannot hold both columns. */
+.species-page-cols {
+  display: grid;
+  grid-template-areas: 'hero right';
+  grid-template-columns: min(520px, 45%) minmax(0, 1fr);
+  column-gap: var(--space-12);
+  align-items: start;
+}
+
+/* The scroller starts right under the nav, so top: 0 is "below the nav". */
+.species-page-pinned {
+  grid-area: hero;
+  position: sticky;
   top: 0;
+  min-width: 0;
+}
+
+/* The back link and the arrows, over the top of the hero's artwork box. */
+.species-page-herobar {
+  position: absolute;
+  inset: 0 0 auto;
   z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.species-page-back {
   font-size: var(--font-size-label);
 }
 
-/*
-  container-sprite 737 wide, container-info 1115, no gap between them -- they are
-  flush at x=745 in the frame. A GRID, NOT position:sticky: the left column is a
-  track with its own overflow:hidden, so it physically cannot scroll however long
-  the panel gets. min-height:0 on both tracks because the row is the growing one.
-*/
-.species-page-cols {
-  display: grid;
-  grid-template-columns: calc(737 * var(--dp-u)) minmax(0, 1fr);
-  gap: 0;
-  height: 100%;
-  min-height: 0;
-}
-
-.species-page-pinned {
-  min-width: 0;
-  min-height: 0;
-  /* The half of "never scrolls" that CSS has to say out loud. */
-  overflow: hidden;
-}
-
 .species-page-right {
-  display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-area: right;
+  container: species-right / inline-size;
   min-width: 0;
-  min-height: 0;
+  /* In the column, not under both: space below the columns would push the sticky
+     hero up at the end of the scroll. */
+  padding-bottom: var(--space-12);
 }
 
 /* ---- the pinned column (container-sprite 57:837) */
@@ -4544,6 +4506,8 @@
   container-type: inline-size;
   position: relative;
   width: 100%;
+  /* On a short window the hero shrinks, so its names never fall below the fold. */
+  max-width: calc((100vh - 8rem) * 737 / 1031);
   aspect-ratio: 737 / 1031;
 }
 
@@ -4821,42 +4785,33 @@
   opacity: 0.8;
 }
 
-/* ---- the persistent banner (container-poke-name 57:733) */
+/* ---- the header: number, name and genus on one baseline, types */
 
-/*
-  1115 x 159: number, then name + genus on one row, then the type row. Three
-  stacked rows at y=10 / 41 / 126.
-
-  PAGE CHROME, rendered once by SpeciesDetailPage outside the tab switch and
-  outside the scroll region -- see SpeciesBanner.tsx. It is what makes punch-list
-  item 5 fixable at all.
-*/
 .species-banner {
   display: grid;
-  gap: calc(4 * var(--dp-u));
-  padding-top: calc(4 * var(--dp-u));
+  gap: var(--space-2);
   min-width: 0;
+}
+
+.species-banner-number {
+  margin: 0;
+  font-size: var(--font-style-body-size);
+  color: var(--text-secondary);
 }
 
 .species-banner-title {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: calc(28 * var(--dp-u));
+  column-gap: var(--space-4);
   min-width: 0;
 }
 
-/*
-  .species-banner h2.species-banner-name, not the class alone.
-
-  App.css's `.panel h2` is (0,1,1) and would outrank a bare (0,1,0) class -- the
-  first gotcha CLAUDE.md lists, and the one that once rendered the hero card's name
-  at 14.4px uppercase. (0,2,1) settles it.
-*/
+/* .species-banner h2, not the class alone: App.css's `.panel h2` outranks a bare class. */
 .species-banner h2.species-banner-name {
   margin: 0;
   font-family: var(--font-body);
-  font-size: var(--font-size-display);
+  font-size: var(--font-style-hero-name-size);
   font-weight: var(--font-weight-bold);
   line-height: 1.05;
   letter-spacing: -0.01em;
@@ -4865,45 +4820,36 @@
   color: var(--text-primary);
 }
 
-/* genus 57:745, on the name's row and to its right. THIS is where the genus
-   belongs -- punch-list item 4 was it rendering in the pinned column instead. */
 .species-banner-genus {
   margin: 0;
-  font-size: calc(40 * var(--dp-t));
+  font-size: var(--font-style-h3-size);
   font-style: italic;
   color: var(--text-secondary);
 }
 
 .species-banner-types {
-  font-size: var(--font-size-body);
+  display: flex;
+  gap: var(--space-3);
 }
 
-/* ---- the sub-nav (Tabs 139:644) */
+.species-banner-type {
+  font-size: var(--font-style-meta-size);
+  font-weight: var(--font-weight-label);
+  letter-spacing: var(--font-tracking-types);
+  text-transform: uppercase;
+}
 
-/*
-  x=575 w=532 in a 1115 column, so right-aligned; y=182 against the banner's 163
-  bottom edge, so 19 units below it.
+/* ---- the tabs */
 
-  BELOW THE BANNER AND ABOVE THE PANEL, which is the whole of punch-list item 5.
-  Both are chrome now, so the order is a real stacking order for the first time --
-  before this the name was in the LEFT column and the types were inside the Info
-  tab, and there was nothing to reorder.
-
-  Mixed case, not uppercase: the frame draws "Info Learnset Description Sprites".
-*/
 .species-page-subnav {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  margin-top: calc(19 * var(--dp-u));
+  margin-block: var(--space-6);
   min-width: 0;
 }
 
-/* Previous / next species, above the tabs at the right. Page units, like everything here. */
+/* Previous / next species, at the hero's top right. */
 .species-page-step {
   display: flex;
   gap: calc(10 * var(--dp-u));
-  margin-bottom: calc(10 * var(--dp-u));
 }
 .species-page-step-button {
   display: inline-flex;
@@ -4930,19 +4876,21 @@
 }
 
 .species-page-subnav .ds-tabs {
-  font-size: calc(33 * var(--dp-t));
+  gap: var(--space-6);
 }
 
 .species-page-subnav .ds-tab {
-  font-size: calc(33 * var(--dp-t));
+  font-size: var(--font-style-body-size);
   text-transform: none;
   letter-spacing: 0;
 }
 
-/* ---- no ALL-CAPS type on this page */
+/* ---- no ALL-CAPS micro-labels on this page */
 
 /*
-  EVERY MICRO-LABEL HERE IS TITLE CASE, and it is one block rather than an edit
+  Two things here ARE caps, by request: the section headings and the header's types.
+
+  EVERY OTHER MICRO-LABEL IS TITLE CASE, and it is one block rather than an edit
   to each rule because the sources are three different files: .ds-stat-label and
   .ds-type are shared design-system components, .data-table-sort is the shared
   table, and the rest belong to this module.
@@ -4960,10 +4908,8 @@
 */
 .species-page .ds-stat-label,
 .species-page .ds-type,
-.species-page .species-info-heading,
 .species-page .species-scope-label,
-.species-page .species-flavor-gen-label,
-.species-page .species-ability-hidden {
+.species-page .species-flavor-gen-label {
   text-transform: capitalize;
   letter-spacing: 0.01em;
 }
@@ -4975,30 +4921,16 @@
   letter-spacing: 0.01em;
 }
 
-/* container-main-info starts at y=223, two units under the tab row. */
-.species-page-scroll {
-  margin-top: calc(2 * var(--dp-u));
-  padding-right: calc(20 * var(--dp-u));
-  min-height: 0;
-}
-
-.species-page-panel {
-  min-height: 0;
-}
-
 @media (max-width: 900px) {
-  /*
-    One column below the width the two tracks need. The pinned column stops being
-    pinned here -- it becomes the first thing in the scrolling column, because two
-    independent scroll regions on a narrow screen is worse than one.
-  */
-  .species-page {
-    max-width: none;
+  /* One column: the hero comes first and scrolls away with the page. */
+  .species-page-cols {
+    grid-template-areas: 'hero' 'right';
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-6);
   }
 
-  .species-page-cols {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
+  .species-page-pinned {
+    position: relative;
   }
 
   .species-hero {
@@ -5066,9 +4998,9 @@
   padding-bottom: calc(7 * var(--dp-t, 1px));
   border-bottom: 1px solid var(--hairline);
   font-family: var(--font-body);
-  font-size: var(--font-size-label);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: 0.06em;
+  font-size: var(--font-style-caption-size);
+  font-weight: var(--font-weight-label);
+  letter-spacing: var(--font-tracking-section);
   text-transform: uppercase;
   color: var(--text-secondary);
 }
@@ -5096,95 +5028,65 @@
   color: var(--text-secondary);
 }
 
-/* ---- Info tab: the two metadata sub-columns */
+/* ---- Info tab */
 
-/*
-  TWO COLUMNS THAT SHARE THEIR ROWS, via subgrid.
+.species-info {
+  gap: var(--space-8);
+}
 
-  They used to be two independent lists side by side, on the reasoning that a
-  long value should grow its own row without dragging the other column's rows
-  with it. In practice that is exactly what went wrong: the Gender ratio row is
-  two lines tall (bar plus legend) and every row below it in the left column sat
-  a step lower than its neighbour on the right, so seven pairs of hairlines
-  drifted apart down the block.
+/* The rows below draw their own lines; the heading adds none. */
+.species-info .species-info-heading {
+  margin-bottom: var(--space-2);
+  padding-bottom: 0;
+  border-bottom: 0;
+}
 
-  So the outer grid owns seven rows and each list is a `grid-template-rows:
-  subgrid` participant in them. Both lists have exactly seven rows and they are
-  read as pairs (Abilities | Egg groups, Height | Hatch time, ...), so a shared
-  row track is what the content already meant. The tallest cell in a pair sets
-  the height for both, which is the "same height on both columns" requirement.
+.species-abilities {
+  margin: 0;
+  font-size: var(--font-style-value-size);
+  color: var(--text-primary);
+}
 
-  Subgrid, not a single flat grid of four tracks: the two label/value pairs have
-  to stay two lists so .ds-stat-row keeps owning its own hairline and its own
-  space-between, and a flat grid would have had to rebuild that row component.
-*/
-.species-info-cols {
+.species-abilities.species-meta-none,
+.species-ability-sep {
+  color: var(--text-secondary);
+}
+
+.species-ability[data-hidden-ability='true'] {
+  font-style: italic;
+  color: var(--text-secondary);
+}
+
+/* "hidden" as a word, not a badge. */
+.species-ability-hidden {
+  margin-left: var(--space-1);
+  font-size: var(--font-style-caption-size);
+  font-style: normal;
+}
+
+/* Label and value pairs in two columns that share their rows, read left to right. */
+.species-profile .ds-stat-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(7, auto);
-  /*
-    NO ROW GAP, AND THAT IS THE VERTICAL-CENTRING FIX.
-
-    Each row draws its own hairline as a `border-bottom`, so the band a reader
-    sees is "from one hairline to the next" -- and a row gap lands INSIDE that
-    band, above the next row's box rather than between two rows. Every row's
-    content was therefore centred in its own box and sat a half-gap LOW in its
-    apparent band: 26 raw units of gap meant 13 units, ~8px, of drop on all
-    fourteen rows. Nothing was wrong in the box model, which is exactly why the
-    row measurements all read as centred to within half a pixel and the previous
-    pass called this done.
-
-    The other two row families on this page -- .species-stat-bars li and
-    .type-matchup-tier -- are plain ungapped lists where each row owns its own
-    padding and its own hairline, and they were centred all along. This grid was
-    the odd one out; dropping the row gap makes the three consistent and leaves
-    the shared --space-row-padding-block as the only thing setting the rhythm.
-
-    IT SHORTENS THE BLOCK by six gaps, ~92px, which is a real change and not a
-    side effect worth hiding. The alternative was to fold the pitch into the row
-    padding instead, but that puts the hairline in the middle of empty space and
-    breaks the padding these rows share with the other two families.
-
-    COLUMN GAP STAYS. It separates the two lists and has nothing to do with the
-    hairlines, so `gap` had to become two declarations rather than one.
-  */
-  row-gap: 0;
-  column-gap: var(--space-gap-lg);
-  align-items: start;
+  column-gap: var(--space-10);
 }
 
-.species-info-cols > .ds-stat-list {
-  display: grid;
-  grid-template-rows: subgrid;
-  grid-row: 1 / span 7;
+.species-profile .ds-stat-list > .ds-stat-row,
+.species-profile .ds-stat-list > .ds-stat-row:last-child {
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--hairline);
 }
 
-/*
-  The row is a grid item now, so the hairline needs it to fill its track rather
-  than sit at its content height -- and its CONTENTS are centred in that track.
-
-  CENTRED, NOT BASELINED, which is the point of this rule now. A row's track is as
-  tall as the taller of the two columns' cells, so the shorter one had empty space
-  under it and its label hung at the top: "Base friendship" sat against the top of
-  a track that "EV yield" had made two lines tall. Baseline alignment also only
-  ever aligns the FIRST line, so a two-line value pinned its own label to the top
-  as well -- that is what put "Gender ratio" above its bar instead of beside it.
-
-  The gender bar is a flex COLUMN of bar-then-legend (see .species-gender), so it
-  centres as one object rather than as two independently-placed pieces, which is
-  what was asked for.
-*/
-.species-info-cols > .ds-stat-list > .ds-stat-row {
-  align-items: center;
+.species-profile .ds-stat-label {
+  flex: none;
+  font-size: var(--font-style-meta-size);
+  text-transform: none;
 }
 
-/*
-  ds.css hard-codes `padding: 8px 0` on .ds-stat-row, which is the one piece of
-  the Info tab's rhythm the redefined tokens above cannot reach. Scoped here so
-  the shared component keeps its own value everywhere else.
-*/
-.species-page .ds-stat-row {
-  padding: var(--space-row-padding-block) 0;
+@container species-right (max-width: 30rem) {
+  .species-profile .ds-stat-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* Same for the shared table's cell padding: 5px 7px in absolute px, against a
@@ -5203,7 +5105,7 @@
   everything else. align-items stays baseline so the pieces of one line -- the
   number and its unit, the ability and its "hidden" -- still sit on one baseline.
 */
-.species-info-cols .ds-stat-value {
+.species-profile .ds-stat-value {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -5212,10 +5114,10 @@
   gap: 0.2rem 0.35rem;
   text-align: right;
   font-family: var(--font-body);
+  font-size: var(--font-style-value-size);
   font-weight: var(--font-weight-regular);
 }
 
-.species-abilities,
 .species-egg-groups,
 .species-held-items,
 .species-ev-yield {
@@ -5228,23 +5130,6 @@
 .species-held-items {
   flex-direction: column;
   align-items: flex-end;
-}
-
-.species-ability {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.3rem;
-}
-
-/*
-  "hidden" as a word, not a badge. A pill here would be the same colored-chip move
-  the type labels deliberately do not make.
-*/
-.species-ability-hidden {
-  font-size: var(--font-size-caption);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text-secondary);
 }
 
 .species-held-rate {
@@ -5340,31 +5225,14 @@
   opacity: 0.45;
 }
 
-/*
-  One step below caption. The legend is the tallest thing in the Gender ratio
-  row and the row was the reason the two metadata columns drifted out of line;
-  it is also the least important text in the row, being a gloss on a bar that
-  already shows the proportion. The columns are aligned by subgrid as well --
-  see .species-info-cols -- so this is the readable half of that fix rather than
-  the whole of it.
-*/
+/* One step below caption: a gloss on a bar that already shows the proportion. */
 .species-gender-legend {
   font-size: calc(18 * var(--dp-t, 1px));
   line-height: 1.25;
   color: var(--text-secondary);
 }
 
-/* ---- Info tab: base stats and evolution, side by side */
-
-/* container-bs-chart is 565 wide and container-evo-chart 550, in a 1115 column --
-   so the frame splits this row down the middle rather than giving the stats a
-   fixed 22rem and the chart whatever was left. */
-.species-info-wide {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--space-gap-lg);
-  align-items: start;
-}
+/* ---- Info tab: base stats */
 
 .species-stat-bars {
   margin: 0;
@@ -5372,106 +5240,63 @@
   list-style: none;
 }
 
-.species-stat-bars li {
+/* Label, value, bar. The total uses the same columns, so its number lines up. */
+.species-stat-bars li,
+.species-stat-total {
   display: grid;
-  grid-template-columns: 4.4rem minmax(0, 1fr) 2.6rem;
-  gap: 0.5rem;
+  grid-template-columns: 40px 36px minmax(0, 1fr);
+  column-gap: var(--space-4);
   align-items: center;
-  padding: var(--space-row-padding-block) 0;
-  border-bottom: 1px solid var(--hairline);
-  font-size: var(--font-size-label);
+  height: 36px;
 }
 
-.species-stat-bars li:last-child {
-  border-bottom: 0;
+.species-stat-total {
+  box-sizing: border-box;
+  height: 40px;
+  margin: 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.species-stat-name,
+.species-stat-value {
+  font-family: var(--font-numeric);
+  font-variant-numeric: tabular-nums;
 }
 
 .species-stat-name {
+  font-size: var(--font-style-meta-size);
   color: var(--text-secondary);
 }
 
-.species-stat-track {
-  height: 0.4rem;
-  min-width: 0;
-  border-radius: var(--radius-pill);
-  background: var(--surface-raised);
-  overflow: hidden;
-}
-
-/* --accent's fourth sanctioned use: stat magnitude. */
-.species-stat-fill {
-  display: block;
-  height: 100%;
-  background: var(--accent);
-}
-
 .species-stat-value {
+  font-size: var(--font-style-value-size);
   text-align: right;
   color: var(--text-primary);
 }
 
-/* ---- Info tab: the evolution chart, expanded */
-
-/*
-  THE "Evolution" HEADING IS A CONTROL. Clicking it hands the whole Info tab to
-  the chart and takes it back, which is what a branching chain actually needs:
-  Eevee's radial and a three-way fan are drawn into half of a 1115-unit column,
-  and half of half a page is not enough room for eight species and seven
-  conditions.
-
-  A HEADING THAT IS A BUTTON, not a heading with a button beside it. The label is
-  the affordance -- same hairline-underline-on-hover language as the egg-group
-  links and the Breedingdex jumps -- so the row gains no new furniture. The icon
-  after it is the only addition, and it names the direction rather than repeating
-  the label.
-*/
-.species-info-heading-btn {
-  display: flex;
-  align-items: baseline;
-  gap: inherit;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  letter-spacing: inherit;
-  text-transform: inherit;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
+.species-stat-total .species-meta-aside {
+  margin-left: 0;
 }
 
-.species-info-heading-btn:hover,
-.species-info-heading-btn:focus-visible {
-  color: var(--text-primary);
+.species-stat-track {
+  height: var(--size-bar-height);
+  min-width: 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-data-track);
+  overflow: hidden;
 }
 
-.species-info-heading-btn:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+.species-stat-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-sm);
+  background: var(--color-data-fill);
 }
 
-/* Pushed to the right end of the heading row so the hairline under the heading
-   reads as one rule rather than as two labels. */
-.species-info-heading-expand {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  color: var(--text-secondary);
-}
+/* ---- Evolution tab */
 
-/*
-  EXPANDED: the chart gets the column, capped so a two-stage chain does not become
-  a mural. 46rem is a little under the panel's own width at the frame cap, which
-  is where a 3-branch fan stops gaining from more room.
-*/
-.species-evolution-expanded {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-gap-md);
-}
-
-.species-evolution-expanded .evo-tree {
+/* Capped so a two-stage chain does not become a mural. */
+.species-evolution .evo-tree {
   max-width: 46rem;
 }
 
@@ -5954,35 +5779,4 @@
    part that makes a row identifiable, and 18rem cannot always hold all three. */
 [data-testid='species-locations-rows'] td:first-child {
   white-space: normal;
-}
-
-/* ---- narrow */
-
-/*
-  A CONTAINER QUERY, NOT A VIEWPORT ONE. Stats and the evolution chart stop fitting
-  side by side when the PANEL is narrow, and the panel is now a fixed fraction of a
-  frame that is itself capped at 1400px -- so a viewport breakpoint was measuring
-  the wrong box and firing at the wrong time (it never fired at all above 1500px,
-  where the frame had already stopped growing).
-
-  The container is .species-page, so the threshold is a FRAME width: the panel is
-  1115/1860 = 60% of it, and the two blocks need roughly 560px of panel, which is
-  ~933px of frame. 58rem.
-*/
-@container (max-width: 58rem) {
-  .species-info-wide {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  /* One column, so the shared row tracks have nothing to share -- and 14 rows in
-     7 tracks would overlap. Back to two stacked lists. */
-  .species-info-cols {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: none;
-  }
-
-  .species-info-cols > .ds-stat-list {
-    display: block;
-    grid-row: auto;
-  }
 }

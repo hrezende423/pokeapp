@@ -1,25 +1,22 @@
-import { IconArrowsDiagonal, IconArrowsDiagonalMinimize2 } from '@tabler/icons-react'
-import { useMemo, useState } from 'react'
+import { Fragment, useMemo } from 'react'
 import { StatList, StatRow } from '../../components/ds/DataRows'
 import {
   ABILITIES_INTRODUCED_IN_GENERATION,
   EFFORT_VALUES_INTRODUCED_IN_GENERATION,
   captureRatePercent,
-  chainForGeneration,
   genderRatio,
   getEggGroup,
-  getEvolutionChain,
   resolveAbilitiesForGeneration,
   resolveStatsForGeneration,
   resolveTypesForGeneration,
 } from '../../data'
 import type { Species, Variety, VersionGroup } from '../../data'
 import { BREEDING_INTRODUCED_IN_GENERATION } from '../dex/entrySources'
-import { EvolutionTree } from './EvolutionTree'
 import { SpeciesLocations } from './SpeciesLocations'
 import { TypeMatchupChart } from './TypeMatchupChart'
 import {
-  MAX_BASE_STAT,
+  STAT_ABBR,
+  STAT_BAR_FULL,
   STAT_LABELS,
   evYield,
   hatchSteps,
@@ -30,8 +27,8 @@ import {
 } from './speciesFacts'
 
 /**
- * The Info tab: two metadata sub-columns, then the stats and the evolution chart
- * side by side, then the type chart.
+ * The Info tab: abilities, base stats, profile, then the facts that list leaves
+ * out, locations and the type chart. The evolution chart has its own tab.
  *
  * EVERY ERA-SENSITIVE FIELD GOES THROUGH A RESOLVER, not through the raw record --
  * types, abilities and now base stats. The stats resolver is new
@@ -53,20 +50,8 @@ import {
  * NO FOOTPRINT ROW, as decided: no such field exists in the bundle or upstream,
  * and the sprite URLs 404.
  *
- * THE TAB'S ORDER, top to bottom: the two metadata columns, then base stats and
- * the evolution chart side by side, then LOCATIONS, then type effectiveness, then
- * the Pokeathlon note. Locations moved here from the Description tab -- see
- * SpeciesLocations for why -- and they sit under the two charts and above the type
- * table, which is where they were asked for. That section is also the one thing on
- * the tab that ignores the game scope entirely, by request; every era-sensitive
- * field around it still goes through a resolver.
- *
- * THE EVOLUTION HEADING IS A TOGGLE, and while it is on, the chart IS the tab.
- * The chart normally gets half of a half-page column, which is enough for a
- * two-stage chain and nowhere near enough for Eevee's eight species and seven
- * conditions or for a three-way fan. Expanding replaces the rest of the tab
- * rather than pushing it down, because the point is the room, and it is state
- * inside this component on purpose: leaving the tab should put it back.
+ * LOCATIONS is the one section that ignores the game scope, by request; every
+ * era-sensitive field around it still goes through a resolver.
  */
 
 /**
@@ -174,61 +159,17 @@ function HeldItems({
   )
 }
 
-/**
- * A section heading that expands its own section to the whole tab.
- *
- * The heading itself is the button -- no separate control beside it -- so the row
- * gains nothing but the direction icon. Same reasoning as the egg-group links: the
- * app's cross-navigation affordance is a label you can click, not a button shape.
- */
-function ExpandableHeading({
-  label,
-  expanded,
-  onToggle,
-  testId,
-}: {
-  label: string
-  expanded: boolean
-  onToggle: () => void
-  testId: string
-}) {
-  return (
-    <h3 className="species-info-heading">
-      <button
-        type="button"
-        className="species-info-heading-btn"
-        data-testid={testId}
-        data-expanded={expanded}
-        aria-expanded={expanded}
-        onClick={onToggle}
-        title={expanded ? `Show the rest of the Info tab` : `Expand ${label} to the whole tab`}
-      >
-        {label}
-        <span className="species-info-heading-expand" aria-hidden>
-          {expanded ? (
-            <IconArrowsDiagonalMinimize2 size={16} stroke={1.5} focusable="false" />
-          ) : (
-            <IconArrowsDiagonal size={16} stroke={1.5} focusable="false" />
-          )}
-        </span>
-      </button>
-    </h3>
-  )
-}
-
 export function SpeciesInfoTab({
   species,
   variety,
   generation,
   versionGroup,
-  onSelectSpecies,
   onSelectEggGroup,
 }: {
   species: Species
   variety: Variety
   generation: number
   versionGroup: VersionGroup | null
-  onSelectSpecies?: (id: number) => void
   onSelectEggGroup?: (id: number) => void
 }) {
   const stats = useMemo(() => resolveStatsForGeneration(variety, generation), [variety, generation])
@@ -241,87 +182,77 @@ export function SpeciesInfoTab({
     [variety, generation],
   )
 
-  const [evoExpanded, setEvoExpanded] = useState(false)
-
   const breedingExists = generation >= BREEDING_INTRODUCED_IN_GENERATION
   const eggGroups = species.egg_group_ids
     .map((id) => getEggGroup(id))
     .filter((g): g is NonNullable<typeof g> => g != null)
-  // As the chain stood in this generation: no Sneasler under a Gen 4 selection.
-  const chain = useMemo(() => {
-    const raw =
-      species.evolution_chain_id != null ? getEvolutionChain(species.evolution_chain_id) : undefined
-    return raw ? chainForGeneration(raw, generation, species.id) : undefined
-  }, [species.evolution_chain_id, species.id, generation])
   const ev = evYield(stats)
   const steps = hatchSteps(species.hatch_counter)
 
-  /*
-    EXPANDED: the chart alone, at the column's width. An early return rather than
-    conditional classes on the full tree -- everything else on the tab is simply
-    not rendered, which is what "replacing temporarily the other info" asks for,
-    and it also means the locations section does not sit mounted (and fetching)
-    behind a chart nobody can see past.
-  */
-  if (evoExpanded) {
-    return (
-      <div className="species-info" data-testid="species-info" data-evo-expanded="true">
-        <section
-          className="species-info-block species-evolution-expanded"
-          data-testid="species-evolution"
-        >
-          <ExpandableHeading
-            label="Evolution"
-            expanded
-            onToggle={() => setEvoExpanded(false)}
-            testId="species-evolution-toggle"
-          />
-          {chain ? (
-            <EvolutionTree chain={chain.chain} currentId={species.id} onSelect={onSelectSpecies} />
-          ) : (
-            <p className="species-info-caption">No evolution chain data.</p>
-          )}
-        </section>
-      </div>
-    )
-  }
-
   return (
-    <div className="species-info" data-testid="species-info" data-evo-expanded="false">
-      {/* THE TYPES ARE NOT HERE ANY MORE. They are in SpeciesBanner, which is
-          page chrome, so they now show on all four tabs instead of only this one
-          -- and the banner is where the frame puts them (group-TypeText 57:735 is
-          a child of container-poke-name). typeIds is still resolved here for the
-          type-effectiveness chart at the bottom. */}
-      <div className="species-info-cols">
+    <div className="species-info" data-testid="species-info">
+      <section className="species-info-block" data-testid="species-abilities-section">
+        <h3 className="species-info-heading">Abilities</h3>
+        {abilities.length === 0 ? (
+          <p className="species-abilities species-meta-none" data-testid="abilities-none">
+            {generation < ABILITIES_INTRODUCED_IN_GENERATION ? `None in Gen ${generation}` : 'None'}
+          </p>
+        ) : (
+          <p className="species-abilities" data-testid="species-abilities">
+            {abilities.map((a, i) => (
+              <Fragment key={a.slot}>
+                {i > 0 && <span className="species-ability-sep"> · </span>}
+                <span
+                  className="species-ability"
+                  data-testid={`species-ability-${a.ability.name}`}
+                  data-hidden-ability={a.is_hidden}
+                  title={a.ability.short_effect ?? a.ability.effect ?? undefined}
+                >
+                  {a.ability.display_name}
+                  {a.is_hidden && <span className="species-ability-hidden">hidden</span>}
+                </span>
+              </Fragment>
+            ))}
+          </p>
+        )}
+      </section>
+
+      <section className="species-info-block" data-testid="species-base-stats">
+        <h3 className="species-info-heading">Base stats</h3>
+        <ul className="species-stat-bars" data-total={statTotal(stats)}>
+          {stats.map((s) => {
+            const name = STAT_LABELS[s.stat ?? ''] ?? s.stat ?? ''
+            return (
+              <li key={s.stat ?? 'unknown'} data-stat={s.stat} data-value={s.base_stat}>
+                <span className="species-stat-name" title={name}>
+                  <span aria-hidden>{STAT_ABBR[s.stat ?? ''] ?? s.stat}</span>
+                  <span className="visually-hidden">{name}</span>
+                </span>
+                <span className="species-stat-value">{s.base_stat}</span>
+                <span className="species-stat-track" aria-hidden>
+                  <span
+                    className="species-stat-fill"
+                    style={{ width: `${Math.min(100, (s.base_stat / STAT_BAR_FULL) * 100)}%` }}
+                  />
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+        <p className="species-stat-total" data-testid="stat-total">
+          <span className="species-stat-name" title="Base stat total">
+            BST
+          </span>
+          <span className="species-stat-value">{statTotal(stats)}</span>
+          {stats.some((s) => s.stat === 'special') && (
+            <span className="species-meta-aside">one combined Special in Gen 1</span>
+          )}
+        </p>
+      </section>
+
+      <section className="species-info-block species-profile" data-testid="species-profile">
+        <h3 className="species-info-heading">Profile</h3>
         <StatList>
-          <StatRow
-            label="Abilities"
-            value={
-              abilities.length === 0 ? (
-                <span className="species-meta-none" data-testid="abilities-none">
-                  {generation < ABILITIES_INTRODUCED_IN_GENERATION
-                    ? `None in Gen ${generation}`
-                    : 'None'}
-                </span>
-              ) : (
-                <span className="species-abilities" data-testid="species-abilities">
-                  {abilities.map((a) => (
-                    <span
-                      key={a.slot}
-                      className="species-ability"
-                      data-testid={`species-ability-${a.ability.name}`}
-                      data-hidden-ability={a.is_hidden}
-                      title={a.ability.short_effect ?? a.ability.effect ?? undefined}
-                    >
-                      {a.ability.display_name}
-                      {a.is_hidden && <span className="species-ability-hidden">hidden</span>}
-                    </span>
-                  ))}
-                </span>
-              )
-            }
-          />
           <StatRow
             label="Height"
             value={
@@ -349,36 +280,34 @@ export function SpeciesInfoTab({
             }
           />
           <StatRow
-            label="XP yield"
-            value={
-              variety.base_experience != null ? (
-                <span className="num" data-testid="base-xp">
-                  {variety.base_experience}
-                </span>
-              ) : (
-                '—'
-              )
-            }
-          />
-          <StatRow
-            label="Growth rate"
-            value={<span data-testid="growth-rate">{titleCase(species.growth_rate)}</span>}
-          />
-          <StatRow
             label="Gender ratio"
             value={<GenderRatioBar genderRate={species.gender_rate} />}
           />
           <StatRow
-            label="Held items"
+            label="EV yield"
             value={
-              <HeldItems variety={variety} versionGroup={versionGroup} generation={generation} />
+              generation < EFFORT_VALUES_INTRODUCED_IN_GENERATION ? (
+                /* Gens 1-2 had Stat Experience, not EVs -- a different mechanic
+                   with no per-species yield, so this is not an em dash. */
+                <span className="species-meta-none" data-testid="ev-yield-none">
+                  Stat Exp era, no EV yield
+                </span>
+              ) : ev.length === 0 ? (
+                <span className="species-meta-none">—</span>
+              ) : (
+                <span className="species-ev-yield" data-testid="ev-yield">
+                  {ev.map((e, i) => (
+                    <span key={e.stat}>
+                      {i > 0 && ' · '}
+                      <span className="num">{e.effort}</span> {STAT_LABELS[e.stat] ?? e.stat}
+                    </span>
+                  ))}
+                </span>
+              )
             }
           />
-        </StatList>
-
-        <StatList>
           <StatRow
-            label="Egg groups"
+            label="Egg group"
             value={
               !breedingExists ? (
                 <span className="species-meta-none" data-testid="egg-groups-none">
@@ -430,16 +359,8 @@ export function SpeciesInfoTab({
             }
           />
           <StatRow
-            label="Base friendship"
-            value={
-              !breedingExists ? (
-                <span className="species-meta-none">Gen {BREEDING_INTRODUCED_IN_GENERATION}+</span>
-              ) : (
-                <span className="num" data-testid="base-friendship">
-                  {species.base_happiness ?? '—'}
-                </span>
-              )
-            }
+            label="Growth rate"
+            value={<span data-testid="growth-rate">{titleCase(species.growth_rate)}</span>}
           />
           <StatRow
             label="Catch rate"
@@ -455,26 +376,40 @@ export function SpeciesInfoTab({
             }
           />
           <StatRow
-            label="EV yield"
+            label="Base friendship"
             value={
-              generation < EFFORT_VALUES_INTRODUCED_IN_GENERATION ? (
-                /* Gens 1-2 had Stat Experience, not EVs -- a different mechanic
-                   with no per-species yield, so this is not an em dash. */
-                <span className="species-meta-none" data-testid="ev-yield-none">
-                  Stat Exp era, no EV yield
-                </span>
-              ) : ev.length === 0 ? (
-                <span className="species-meta-none">—</span>
+              !breedingExists ? (
+                <span className="species-meta-none">Gen {BREEDING_INTRODUCED_IN_GENERATION}+</span>
               ) : (
-                <span className="species-ev-yield" data-testid="ev-yield">
-                  {ev.map((e, i) => (
-                    <span key={e.stat}>
-                      {i > 0 && ' · '}
-                      <span className="num">{e.effort}</span> {STAT_LABELS[e.stat] ?? e.stat}
-                    </span>
-                  ))}
+                <span className="num" data-testid="base-friendship">
+                  {species.base_happiness ?? '—'}
                 </span>
               )
+            }
+          />
+          <StatRow
+            label="XP yield"
+            value={
+              variety.base_experience != null ? (
+                <span className="num" data-testid="base-xp">
+                  {variety.base_experience}
+                </span>
+              ) : (
+                '—'
+              )
+            }
+          />
+        </StatList>
+      </section>
+
+      {/* The three facts the Profile list leaves out, kept rather than dropped. */}
+      <section className="species-info-block species-profile" data-testid="species-more">
+        <h3 className="species-info-heading">More</h3>
+        <StatList>
+          <StatRow
+            label="Held items"
+            value={
+              <HeldItems variety={variety} versionGroup={versionGroup} generation={generation} />
             }
           />
           <StatRow
@@ -486,50 +421,9 @@ export function SpeciesInfoTab({
             value={<span data-testid="body-colour">{titleCase(species.color)}</span>}
           />
         </StatList>
-      </div>
+      </section>
 
-      <div className="species-info-wide">
-        <section className="species-info-block" data-testid="species-base-stats">
-          <h3 className="species-info-heading">Base stats</h3>
-          <ul className="species-stat-bars" data-total={statTotal(stats)}>
-            {stats.map((s) => (
-              <li key={s.stat ?? 'unknown'} data-stat={s.stat} data-value={s.base_stat}>
-                <span className="species-stat-name">{STAT_LABELS[s.stat ?? ''] ?? s.stat}</span>
-                <span className="species-stat-track">
-                  {/* --accent's fourth sanctioned use: stat magnitude. */}
-                  <span
-                    className="species-stat-fill"
-                    style={{ width: `${Math.min(100, (s.base_stat / MAX_BASE_STAT) * 100)}%` }}
-                  />
-                </span>
-                <span className="species-stat-value num">{s.base_stat}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="species-info-caption" data-testid="stat-total">
-            Total <span className="num">{statTotal(stats)}</span>
-            {stats.some((s) => s.stat === 'special') && (
-              <span className="species-meta-aside">one combined Special in Gen 1</span>
-            )}
-          </p>
-        </section>
-
-        <section className="species-info-block" data-testid="species-evolution">
-          <ExpandableHeading
-            label="Evolution"
-            expanded={false}
-            onToggle={() => setEvoExpanded(true)}
-            testId="species-evolution-toggle"
-          />
-          {chain ? (
-            <EvolutionTree chain={chain.chain} currentId={species.id} onSelect={onSelectSpecies} />
-          ) : (
-            <p className="species-info-caption">No evolution chain data.</p>
-          )}
-        </section>
-      </div>
-
-      {/* LOCATIONS: under the two charts, above type effectiveness. Every game's,
+      {/* LOCATIONS: under the profile, above type effectiveness. Every game's,
           not the selected one's -- it takes no scope props at all. */}
       <SpeciesLocations species={species} variety={variety} />
 

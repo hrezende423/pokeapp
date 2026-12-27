@@ -297,14 +297,14 @@ try {
     retryOffered: document.querySelector('[data-testid="locations-retry"]') != null,
     /*
       THE NEIGHBOURS CHANGED WITH THE SECTION. This used to count flavour entries,
-      because locations sat under the Pokedex text; they now sit between the two
-      charts and the type table, so the blocks a failed partition must not blank
+      because locations sat under the Pokedex text; they now sit between the
+      profile and the type table, so the blocks a failed partition must not blank
       are the stat bars above it and the type tiers below it. Both come from the
       eager bundle, which is the point: one on-demand file failing may not take
       out anything that was already there.
     */
     statRows: document.querySelectorAll('[data-testid="species-base-stats"] li').length,
-    evoNodes: document.querySelectorAll('[data-testid^="evo-node-"]').length,
+    profileRows: document.querySelectorAll('[data-testid="species-profile"] .ds-stat-row').length,
     typeTiers: document.querySelectorAll('.type-matchup-tier').length,
   }))
 
@@ -324,8 +324,8 @@ try {
   log(`  ${JSON.stringify(underFailure, null, 2).replace(/\n/g, '\n  ')}`)
   check(
     'the blocks around the failure still render',
-    underFailure.statRows > 0 && underFailure.evoNodes > 0 && underFailure.typeTiers > 0,
-    `stats ${underFailure.statRows} evo ${underFailure.evoNodes} tiers ${underFailure.typeTiers}`,
+    underFailure.statRows > 0 && underFailure.profileRows > 0 && underFailure.typeTiers > 0,
+    `stats ${underFailure.statRows} profile ${underFailure.profileRows} tiers ${underFailure.typeTiers}`,
   )
   check('learnset still renders all four method groups', underFailure.learnGroups.length === 4)
   check(

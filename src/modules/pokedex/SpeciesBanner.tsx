@@ -1,10 +1,13 @@
 import { useMemo } from 'react'
-import { TypeRow } from '../../components/ds/TypeLabel'
 import { getType, resolveTypesForGeneration } from '../../data'
 import type { Species, Variety } from '../../data'
 
 /**
- * The species page's persistent banner: dex number, name, genus, type row.
+ * The species page's header: dex number, then name and genus on one baseline, then types.
+ *
+ * It scrolls away with the page (the hero is what stays), but it is still rendered
+ * once, outside the tab switch. The types read --color-type-text-*, which clears
+ * 4.5:1 in both themes and covers Fairy, where the shared TypeRow has no Fairy.
  *
  * THIS IS PAGE CHROME, NOT TAB CONTENT, and that is the whole point of the
  * component existing. It is rendered once by SpeciesDetailPage, outside the tab
@@ -56,6 +59,10 @@ export function SpeciesBanner({
 
   return (
     <header className="species-banner" data-testid="species-banner" data-species-id={species.id}>
+      <p className="species-banner-number num" data-testid="species-banner-number">
+        #{String(species.id).padStart(4, '0')}
+      </p>
+
       <div className="species-banner-title">
         <h2 className="species-banner-name" data-testid="species-banner-name">
           {species.display_name}
@@ -68,7 +75,17 @@ export function SpeciesBanner({
       </div>
 
       <div className="species-banner-types" data-testid="species-banner-types">
-        <TypeRow types={typeNames} />
+        {typeNames.map((name) => (
+          <span
+            key={name}
+            className="species-banner-type"
+            data-ds="type-label"
+            data-type={name}
+            style={{ color: `var(--color-type-text-${name}, var(--text-secondary))` }}
+          >
+            {name}
+          </span>
+        ))}
       </div>
     </header>
   )

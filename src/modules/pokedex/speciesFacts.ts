@@ -28,8 +28,8 @@
 import { getItem } from '../../data'
 import type { Item, Species, StatEntry, Variety, VersionGroup } from '../../data'
 
-/** Highest base stat in Gen 1-4 is Blissey's 255 HP; the bars scale to it. */
-export const MAX_BASE_STAT = 255
+/** A full base-stat bar. The few stats above it (Blissey's 255 HP) draw a full bar; the number beside it is exact. */
+export const STAT_BAR_FULL = 200
 
 export const STAT_LABELS: Record<string, string> = {
   hp: 'HP',
@@ -39,6 +39,17 @@ export const STAT_LABELS: Record<string, string> = {
   'special-attack': 'Sp. Atk',
   'special-defense': 'Sp. Def',
   speed: 'Speed',
+}
+
+/** The base-stat rows' short labels; the full name is the row's tooltip and accessible name. */
+export const STAT_ABBR: Record<string, string> = {
+  hp: 'HP',
+  attack: 'Atk',
+  defense: 'Def',
+  special: 'Spc',
+  'special-attack': 'SpA',
+  'special-defense': 'SpD',
+  speed: 'Spe',
 }
 
 /** `medium-slow` -> `Medium Slow`. Em dash for a missing value, never "null". */
