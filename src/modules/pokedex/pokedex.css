@@ -1060,17 +1060,9 @@
 /* ---------------------------------------------------------------- evolution */
 
 /*
-  THE REBUILT CHART. Absolutely-positioned artwork inside one aspect-ratio box.
-
-  NOT A FLEX TREE ANY MORE, because the reference is not one. The nine layout-evo-*
-  frames place branches, arrows and condition icons at angles and offsets that no
-  flex or grid arrangement produces -- see evoLayout.ts, which walks the chain and
-  returns positions in raw units, and EvolutionTree.tsx for what was dropped
-  (bordered cards, dex numbers, names, Tabler glyph + text captions).
-
-  Positions arrive as percentages of a box whose aspect-ratio is the computed
-  layout's, so the chart is one scalable drawing at whatever width the column
-  gives it.
+  Absolutely-positioned artwork inside one aspect-ratio box. evoLayout.ts walks the
+  chain and returns positions in raw units; they arrive here as percentages, so the
+  chart is one scalable drawing at whatever width the column gives it.
 
   --evo-w is that layout's width in raw units, set inline per chain. It is what
   lets type and icons inside the drawing scale with it: calc(100cqw * N /
@@ -1151,49 +1143,21 @@
   font-size: 1.4rem;
 }
 
-/*
-  THE CHEVRON WEDGE, in the reference's two registers: a very light wedge widening
-  toward the child, and three chevrons a few steps darker sitting on it. Both are
-  currentColor at different opacities rather than two new palette entries, so the
-  chart re-tones with the theme and the token set does not grow. --accent is not
-  available here (four sanctioned uses, none of them this) and would read as a
-  state rather than as a connector.
-*/
-.evo-arrow {
+/* The lines between the artworks. Each stops on both sides of its label, so nothing
+   is ever drawn behind the text (evoLayout.ts). */
+.evo-lines {
   position: absolute;
-  overflow: visible;
-  color: var(--text-secondary);
-  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
-/*
-  A GRADIENT ALONG THE ARROW, transparent at the tail and solid where the chevrons
-  point. The fill is a per-arrow <linearGradient> in the SVG's own defs -- see
-  EvolutionTree.tsx for why it needs one id per arrow -- so this rule only sets
-  the strength the gradient's opaque end reaches.
-
-  0.3 rather than the flat 0.2 it replaced: the band is now weakest along most of
-  its length, so the head has to carry more to read as the same connector.
-*/
-.evo-arrow-wedge {
-  opacity: 0.3;
-}
-
-/*
-  FILLED, MITRED POLYGONS -- not stroked polylines.
-
-  They were `polyline` + stroke-width 9 + stroke-linecap/linejoin round, which
-  draws a chevron with rounded ends and a rounded elbow and no relationship to
-  the wedge it sits on. The brief is a RECTANGULAR chevron whose edges follow the
-  trapezoid's leg lines, so each one is now a six-point polygon whose two arm
-  ends lie ON a line parallel to the leg it meets. The geometry is in
-  EvolutionTree.tsx, where it can be derived from the wedge's own numbers instead
-  of being three magic point lists.
-*/
-.evo-arrow-chevron {
-  fill: currentColor;
-  stroke: none;
-  opacity: 0.45;
+/* 1px on screen at any scale. */
+.evo-line {
+  stroke: var(--color-border-strong);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
 }
 
 /*
@@ -1207,41 +1171,42 @@
 .evo-cond {
   position: absolute;
   transform: translate(-50%, -50%);
-  display: flex;
-  flex-direction: column;
+  display: grid;
   align-items: center;
-  gap: 0.15em;
+  justify-items: center;
+  gap: calc(100cqw * 2 / var(--evo-w)) calc(100cqw * 14 / var(--evo-w));
   z-index: 3;
   pointer-events: none;
 }
 
 /*
-  One requirement. Icons and the level share a line; each remaining clause wraps to
-  its own, which is what the frames do -- the 3-branch frame gives "Lv.20" and
-  "Atk > Def" separate text nodes rather than one run, and joining them produced a
-  line wide enough to cross Tyrogue's artwork.
+  One requirement: rows of icons, the last with the level, then a line per clause. The
+  box is only as wide as its widest line, because the gap in the line follows it.
 
   max-width is in chart units (230, a little over two artworks) so a long clause
   wraps instead of running out of the drawing.
 */
 .evo-trigger {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 0.1em 0.14em;
+  gap: 0.1em;
   max-width: calc(100cqw * 230 / var(--evo-w));
-  white-space: nowrap;
   text-align: center;
   color: var(--text-primary);
-  /* 15 raw units, from text-xp-value's box. */
+  /* 15 raw units. */
   font-size: calc(100cqw * 15 / var(--evo-w));
   pointer-events: auto;
 }
 
-/* flex-basis 100% is what puts a clause on its own line, with no wrapper. */
+.evo-trigger-row {
+  display: flex;
+  align-items: center;
+  gap: 0.14em;
+  white-space: nowrap;
+}
+
 .evo-trigger-clause {
-  flex: 0 0 100%;
   font-family: var(--font-body);
   color: var(--text-secondary);
 }

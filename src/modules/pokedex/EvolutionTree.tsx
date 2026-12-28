@@ -1,7 +1,16 @@
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { evolutionThumbUrl, getItem, getSpecies } from '../../data'
 import type { EvolutionDetail, EvolutionNode, Species } from '../../data'
-import { A, COND_ICON, ITEM_ICON, layoutEvolution, type PlacedArrow } from './evoLayout'
+import {
+  A,
+  COND_ICON,
+  DEFAULT_LABEL,
+  ITEM_ICON,
+  RADIAL_FROM,
+  layoutEvolution,
+  type LabelSize,
+} from './evoLayout'
 import { EVO_GENDER_MALE, evoGenderIconUrl, evoGenderLabel } from './evoGenderIcon'
 import {
   evoConditionIconKey,
@@ -12,37 +21,18 @@ import { describeEvolution, relativeStatClause } from './evoDescribe'
 import { triggerKind } from './evolutionTriggers'
 
 /**
- * The evolution chart, rebuilt to the nine Figma layout-evo-* reference frames.
+ * The evolution chart: artwork joined by straight lines, each with its condition
+ * label (item and condition icons, level, clauses) sitting on it (owner,
+ * 2026-12-28). No cards, names, dex numbers or arrowheads.
  *
- * WHAT CHANGED, AND WHY IT IS A REBUILD RATHER THAN A RESTYLE. The old version was
- * a nested flex tree of bordered <button> cards, each carrying a thumbnail, a dex
- * number and a name, joined by a Tabler arrow glyph with a text caption beside it.
- * The reference has none of that: no card, no border, no dex number, no name, no
- * glyph-plus-label. It has artwork, a tapered chevron wedge, and the real item and
- * condition sprites sitting on or under that wedge. Those are different pictures,
- * not the same picture in different colours, so the presentation layer is replaced
- * whole. The DATA layer is untouched -- same chain, same era resolution, same
- * painted-icon precedence, same structural random-fork detection.
- *
- * GEOMETRY IS COMPUTED, NOT CSS'D. See evoLayout.ts: the reference frames are hand
- * composed per chain, so there is no flex/grid arrangement that reproduces them.
- * layoutEvolution walks the chain and returns absolute positions in raw units,
- * which this renders as percentages inside one aspect-ratio box -- so the chart IS
- * the reference proportions at whatever size the column gives it.
- *
- * WHERE A GENERIC RENDERER CANNOT BE THE REFERENCE. The frames place branches by
- * eye: Tyrogue's third branch is drawn to the LEFT of the parent with a left-
- * pointing arrow, and Wurmple's condition icons sit nearer the child than the
- * midpoint. One algorithm cannot be hand-composition for all 493 species, so the
- * rules it does follow are the ones that generalise: linear steps run left to
- * right, two or three branches fan to the right at the reference's own angles, and
- * four or more become the circle the Eevee frame draws. That is a deliberate
- * narrowing of the reference, recorded here rather than presented as a match.
+ * GEOMETRY IS COMPUTED, NOT CSS'D. layoutEvolution walks the chain and returns
+ * absolute positions in raw units, drawn as percentages inside one aspect-ratio box,
+ * so the chart is one drawing at whatever size the column gives it. Labels are HTML
+ * over the drawing, so they stay horizontal whatever the line's angle.
  *
  * ARTWORK IS STILL A BUTTON, because it still navigates -- clicking a stage opens
- * that species. It just no longer LOOKS like a control: no border, no fill, no
- * label. The accessible name comes from the image alt plus a hidden dex number,
- * so removing the visible name does not remove it from the accessibility tree.
+ * that species. It just does not LOOK like a control. The accessible name comes from
+ * the image alt plus a hidden dex number.
  */
 
 const RARE_CANDY_ITEM_ID = 50
@@ -164,137 +154,13 @@ function conditionParts(detail: EvolutionDetail): {
   }
 }
 
-/**
- * The tapered chevron wedge.
- *
- * The viewBox is arrow-evo-chain's own 280 x 61.5 and the drawn box keeps that
- * exact ratio (thickness = length / 4.55, see evoLayout.ts), so the chevrons never
- * distort however long the arrow gets. The LENGTH follows the span, which is what
- * the reference does: 280 x 61.5 across a 391-raw linear gap, stretched to about
- * 570 x 90 across Eevee's 2.3 A radial one.
- *
- * Two registers, both from the frames: a very light wedge that widens toward the
- * child, and three chevrons a few steps darker sitting on it. Both are
- * currentColor at different opacities rather than two more palette entries, so the
- * chart re-tones with the theme and adds nothing to the token set. --accent is not
- * available here (four sanctioned uses, none of them this) and would read as a
- * state anyway.
- */
-/*
-  THE ARROW'S OWN GEOMETRY, derived rather than three magic point lists.
+/** Icons on one row of a label. On a circle the labels are tighter, so two. */
+const ICONS_PER_ROW = 3
+const ICONS_PER_ROW_RADIAL = 2
 
-  THE WEDGE is an isosceles trapezoid stood on its side: the two parallel sides
-  are vertical (17.5 units tall at the tail, the full 61.5 at the head) and the
-  two equal legs are the slanted top and bottom edges. ARROW_RATIO keeps the
-  viewBox at 280 : 61.5 whatever the span, so the legs never change angle and the
-  box is isotropic -- a 45 degree line in these units is 45 degrees on screen.
-
-  THE CHEVRONS ARE RECTANGULAR, AND THEIR ENDS LIE ON THE LEGS. That is the
-  correction: they were stroked polylines with round caps and a round elbow, which
-  is a generic arrow glyph sitting on top of the wedge rather than part of it.
-  Each one is now a six-point polygon --
-
-    tip on the centreline at `tipX`
-    two arms leaving it at 45 degrees back toward the tail
-    a constant horizontal thickness, so the inner outline is the outer outline
-      shifted toward the tail
-    each arm ending ON the leg it meets, INSET units inside it
-
-  -- and the last property is what makes them read as part of the shape: the cut
-  across each arm end is parallel to the leg, so a chevron is exactly as tall as
-  the band is wherever it sits, and the three of them grow toward the head with
-  it.
-*/
-const AW = 280
-const AH = 61.5
-/** The centreline: both parallel sides are centred on it, so it is AH / 2. */
-const CY = AH / 2
-/** The legs' gradient -- 22 units of rise over the wedge's 280 of run. */
-const LEG = 22 / AW
-/** How far inside the leg an arm end stops, so a sliver of wedge stays visible. */
-const CHEVRON_INSET = 2.5
-/** Horizontal thickness of a chevron arm. */
-const CHEVRON_THICK = 13
-/** Tip x of the three chevrons, centred on the wedge the way the frames draw them. */
-const CHEVRON_TIPS = [148, 190, 232]
-
-/**
- * Where an arm leaving (tipX, CY) at 45 degrees meets the inset upper leg.
- *
- * upper leg, inset:  y = (22 + INSET) - LEG * x
- * arm from the tip:  y = CY - (tipX - x)
- *
- * The wedge is symmetric about CY and AH = 2 * CY, so the lower arm's end is the
- * mirror of this one and needs no second solve.
- */
-function armEnd(tipX: number): { x: number; y: number } {
-  const x = (22 + CHEVRON_INSET - CY + tipX) / (1 + LEG)
-  return { x, y: 22 + CHEVRON_INSET - LEG * x }
-}
-
-const r2 = (v: number) => Math.round(v * 100) / 100
-
-/** The six points of one chevron, outer arm end -> tip -> round to the inner tip. */
-function chevronPoints(tipX: number): string {
-  const outer = armEnd(tipX)
-  const inner = armEnd(tipX - CHEVRON_THICK)
-  return [
-    `${r2(outer.x)},${r2(outer.y)}`,
-    `${tipX},${CY}`,
-    `${r2(outer.x)},${r2(AH - outer.y)}`,
-    `${r2(inner.x)},${r2(AH - inner.y)}`,
-    `${tipX - CHEVRON_THICK},${CY}`,
-    `${r2(inner.x)},${r2(inner.y)}`,
-  ].join(' ')
-}
-
-function EvoArrow({ arrow, width, height }: { arrow: PlacedArrow; width: number; height: number }) {
-  const pct = (v: number, base: number) => `${(v / base) * 100}%`
-  /*
-    ONE GRADIENT PER ARROW, and it has to be per-arrow rather than one shared
-    <defs> at the top of the chart: `fill: url(#id)` resolves against ids in the
-    document, so a single id reused across seven arrows on Eevee's radial is seven
-    references to whichever one React mounted first. Keying it to the child's
-    species id makes it unique within the chart and stable across re-renders.
-
-    objectBoundingBox space (the default), so x=0 is the tail and x=1 the head
-    whatever the arrow's length -- and the CSS rotation carries the gradient with
-    the shape, so "opaque where the chevrons point" holds at every angle.
-  */
-  const gradientId = `evo-wedge-${arrow.child.species_id}`
-  return (
-    <svg
-      className="evo-arrow"
-      data-testid={`evo-arrow-${arrow.child.species_id}`}
-      viewBox={`0 0 ${AW} ${AH}`}
-      aria-hidden
-      focusable="false"
-      style={{
-        left: pct(arrow.mx - arrow.len / 2, width),
-        top: pct(arrow.my - arrow.thick / 2, height),
-        width: pct(arrow.len, width),
-        height: pct(arrow.thick, height),
-        transform: `rotate(${arrow.angle}deg)`,
-      }}
-    >
-      <defs>
-        <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="currentColor" stopOpacity="0" />
-          <stop offset="1" stopColor="currentColor" stopOpacity="1" />
-        </linearGradient>
-      </defs>
-      {/* The trapezoid: tail 17.5 tall, head the full 61.5, legs equal -- and now
-          fading in along its length rather than a flat tone. */}
-      <polygon
-        className="evo-arrow-wedge"
-        fill={`url(#${gradientId})`}
-        points={`0,22 ${AW},0 ${AW},${AH} 0,${AH - 22}`}
-      />
-      {CHEVRON_TIPS.map((tipX) => (
-        <polygon key={tipX} className="evo-arrow-chevron" points={chevronPoints(tipX)} />
-      ))}
-    </svg>
-  )
+function rowsOf<T>(items: T[], perRow: number): T[][] {
+  if (items.length <= perRow) return [items]
+  return [items.slice(0, perRow), ...rowsOf(items.slice(perRow), perRow)]
 }
 
 function thumbFor(species: Species | undefined, shiny: boolean): string | null {
@@ -343,15 +209,66 @@ export function EvolutionTree({
     )
   }
 
-  const { width, height, nodes, arrows } = layoutEvolution(chain)
+  return <EvolutionChart chain={chain} currentId={currentId} shiny={shiny} onSelect={onSelect} />
+}
+
+function EvolutionChart({
+  chain,
+  currentId,
+  shiny,
+  onSelect,
+}: {
+  chain: EvolutionNode
+  currentId: number
+  shiny: boolean
+  onSelect?: (id: number) => void
+}) {
+  const branchCount = chain.evolves_to.length
+
+  /*
+    THE LABELS ARE MEASURED, and the layout spaces the artwork around them. Label type
+    and icons are drawn in chart units, so a label's size in those units does not
+    depend on the scale and one pass settles it. Before paint, so nothing jumps; again
+    when a font arrives, because that changes the text's width.
+  */
+  const [sizes, setSizes] = useState<Record<number, LabelSize>>({})
+  const { width, height, nodes, links } = useMemo(
+    () => layoutEvolution(chain, (child) => sizes[child.species_id] ?? DEFAULT_LABEL),
+    [chain, sizes],
+  )
+  const tree = useRef<HTMLDivElement>(null)
+  const measure = useCallback(() => {
+    const box = tree.current?.getBoundingClientRect()
+    if (!tree.current || !box?.width) return
+    const next: Record<number, LabelSize> = {}
+    for (const el of tree.current.querySelectorAll<HTMLElement>('.evo-cond')) {
+      const r = el.getBoundingClientRect()
+      const unit = width / box.width
+      next[Number(el.dataset.child)] = { w: r.width * unit, h: r.height * unit }
+    }
+    setSizes((prev) => {
+      // Under one unit is rounding, and reacting to it could go on for ever.
+      const same = Object.entries(next).every(([id, size]) => {
+        const was = prev[Number(id)]
+        return was && Math.abs(was.w - size.w) < 1 && Math.abs(was.h - size.h) < 1
+      })
+      return same ? prev : { ...prev, ...next }
+    })
+  }, [width])
+  useLayoutEffect(measure)
+  useEffect(() => {
+    document.fonts.addEventListener('loadingdone', measure)
+    return () => document.fonts.removeEventListener('loadingdone', measure)
+  }, [measure])
+
   const pct = (v: number, base: number) => `${(v / base) * 100}%`
+  const iconsPerRow = branchCount >= RADIAL_FROM ? ICONS_PER_ROW_RADIAL : ICONS_PER_ROW
 
   /*
     A RANDOM FORK IS STILL A PROPERTY OF THE BRANCH POINT, and still detected
     structurally rather than by species list -- see isIndistinguishableFork. It is
-    drawn as the dice icon on the branch point's own arrows, which is what the
-    2-branch-long frame does: Wurmple's two arrows each carry dice + rare candy.
-    That replaces the old separate "Random" row, which was a caption, not a picture.
+    drawn as the dice icon in the labels of the branch point's own lines: Wurmple's
+    two each carry dice + rare candy.
   */
   const randomForks = new Set<number>()
   const walk = (node: EvolutionNode) => {
@@ -364,6 +281,7 @@ export function EvolutionTree({
 
   return (
     <div
+      ref={tree}
       className="evo-tree"
       data-testid="evolution-tree"
       data-root-branches={branchCount}
@@ -371,19 +289,44 @@ export function EvolutionTree({
       data-nodes={nodes.length}
       style={{ aspectRatio: `${width} / ${height}`, '--evo-w': width } as CSSProperties}
     >
-      {arrows.map((arrow) => (
-        <EvoArrow key={`a-${arrow.child.species_id}`} arrow={arrow} width={width} height={height} />
-      ))}
+      <svg
+        className="evo-lines"
+        viewBox={`0 0 ${width} ${height}`}
+        aria-hidden
+        focusable="false"
+      >
+        {links.map((link) => (
+          <g key={link.child.species_id} data-testid={`evo-link-${link.child.species_id}`}>
+            {link.lines.map((line, i) => (
+              <line
+                key={i}
+                className="evo-line"
+                {...line}
+                // A level line lands between pixels and would blur to two.
+                shapeRendering={line.y1 === line.y2 ? 'crispEdges' : undefined}
+              />
+            ))}
+          </g>
+        ))}
+      </svg>
 
-      {arrows.map((arrow) => {
-        const details = arrow.child.evolution_details
-        const isRandom = randomForks.has(arrow.child.species_id)
+      {links.map((link) => {
+        const details = link.child.evolution_details
+        const isRandom = randomForks.has(link.child.species_id)
         return (
           <div
-            key={`c-${arrow.child.species_id}`}
+            key={`c-${link.child.species_id}`}
             className="evo-cond"
-            data-testid={`evo-cond-${arrow.child.species_id}`}
-            style={{ left: pct(arrow.cx, width), top: pct(arrow.cy, height) }}
+            data-testid={`evo-cond-${link.child.species_id}`}
+            data-child={link.child.species_id}
+            style={{
+              left: pct(link.cx, width),
+              top: pct(link.cy, height),
+              // Three or more requirements sit side by side in two rows: one tall
+              // column would push the whole chart apart (Gen 9 Leafeon has six).
+              gridTemplateColumns:
+                details.length > 2 ? `repeat(${Math.ceil(details.length / 2)}, auto)` : undefined,
+            }}
           >
             {details.length === 0 ? (
               <span className="evo-trigger" data-kind="unknown">
@@ -393,13 +336,8 @@ export function EvolutionTree({
               details.map((detail, i) => {
                 const { icons, level, clauses } = conditionParts(detail)
                 const sentence = describeEvolution(detail)
-                /*
-                  THE DICE GOES INLINE, at the head of the first requirement's icon
-                  row. The 2-branch-long frame draws Wurmple's fork exactly that
-                  way -- dice, "+", rare candy, "Lv.7" on one line -- and the
-                  separate row it had before put it on a line of its own above.
-                */
-                const row =
+                // The dice leads the first requirement's own icon row.
+                const allIcons =
                   isRandom && i === 0
                     ? [
                         {
@@ -416,48 +354,52 @@ export function EvolutionTree({
                     key={i}
                     className="evo-trigger"
                     data-kind={triggerKind(detail)}
-                    data-testid={`evo-trigger-${arrow.child.species_id}-${i}`}
+                    data-testid={`evo-trigger-${link.child.species_id}-${i}`}
                     title={
                       (isRandom ? 'Random: nothing in the data decides which. ' : '') +
                       sentence +
                       (detail.version_group ? ` (${detail.version_group})` : '')
                     }
                   >
-                    {row.map((icon, k) => (
-                      <span
-                        className="evo-trigger-icon"
-                        key={icon.iconKey + k}
-                        data-testid={
-                          icon.iconKey === 'random-split'
-                            ? `evo-fork-random-${arrow.parent.species_id}`
-                            : undefined
-                        }
-                      >
-                        {k > 0 && (
-                          <span className="evo-trigger-plus" aria-hidden>
-                            +
+                    {rowsOf(allIcons, iconsPerRow).map((row, r, rows) => (
+                      <span className="evo-trigger-row" key={r}>
+                        {row.map((icon, k) => (
+                          <span
+                            className="evo-trigger-icon"
+                            key={icon.iconKey + k}
+                            data-testid={
+                              icon.iconKey === 'random-split'
+                                ? `evo-fork-random-${link.parent.species_id}`
+                                : undefined
+                            }
+                          >
+                            {r + k > 0 && (
+                              <span className="evo-trigger-plus" aria-hidden>
+                                +
+                              </span>
+                            )}
+                            <img
+                              src={icon.src}
+                              alt=""
+                              className="evo-painted-icon"
+                              data-evo-icon={icon.iconKey}
+                              style={{ '--evo-icon-size': icon.size } as CSSProperties}
+                              loading="lazy"
+                            />
                           </span>
+                        ))}
+                        {level && r === rows.length - 1 && (
+                          <span className="evo-trigger-text">{level}</span>
                         )}
-                        <img
-                          src={icon.src}
-                          alt=""
-                          className="evo-painted-icon"
-                          data-evo-icon={icon.iconKey}
-                          style={{ '--evo-icon-size': icon.size } as CSSProperties}
-                          loading="lazy"
-                        />
                       </span>
                     ))}
-                    {level && <span className="evo-trigger-text">{level}</span>}
                     {clauses.map((clause) => (
                       <span className="evo-trigger-clause" key={clause}>
                         {clause}
                       </span>
                     ))}
                     {/* The version group is in the title and in the sentence
-                        below, not on screen: the reference draws no such chip, and
-                        on Eevee's radial chart seven of them collided with each
-                        other and with the artwork. */}
+                        below, not on screen: on Eevee's chart they collided. */}
                     <span className="visually-hidden">{sentence}</span>
                   </span>
                 )

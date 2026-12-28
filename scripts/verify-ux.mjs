@@ -979,7 +979,7 @@ try {
   await page.screenshot({ path: `${SHOTS}/ux-item6-layout.png`, fullPage: true })
 
   // -------------------------------------------------------------- ITEM 7
-  hr('ITEM 7 (DOM) — the rebuilt evolution chart: artwork, wedges, item sprites')
+  hr('ITEM 7 (DOM) — the rebuilt evolution chart: artwork, lines, item sprites')
   /*
     REBUILT, NOT RESTYLED, so this block is re-derived rather than renamed.
 
@@ -990,8 +990,8 @@ try {
     arrow whose data-icon had to equal TRIGGER_ICON_NAMES[kind].
 
     WHAT IT IS: absolutely-positioned artwork inside one aspect-ratio box, joined by
-    tapered chevron wedges, with the mechanic's real item sprite and the painted
-    condition icons sitting on or under each wedge. No cards, no names, no dex
+    one straight line per step, with the mechanic's real item sprite and the painted
+    condition icons sitting on the line at its midpoint. No cards, no names, no dex
     numbers, no glyphs, no captions except the level. Layout comes from evoLayout.ts
     rather than from flex, so a flex-direction assertion has nothing to read.
 
@@ -1063,16 +1063,13 @@ try {
       nodes,
       triggers,
       branches: root.getAttribute('data-root-branches'),
-      arrows: root.querySelectorAll('[data-testid^="evo-arrow-"]').length,
-      wedges: root.querySelectorAll('.evo-arrow-wedge').length,
-      chevrons: root.querySelectorAll('.evo-arrow-chevron').length,
+      links: root.querySelectorAll('[data-testid^="evo-link-"]').length,
+      lines: root.querySelectorAll('.evo-line').length,
       aspect: getComputedStyle(root).aspectRatio,
     }
   })
-  log(`  root branches: ${eeveeTree.branches}, arrows=${eeveeTree.arrows}`)
-  log(
-    `  wedges=${eeveeTree.wedges} chevrons=${eeveeTree.chevrons} aspect-ratio=${eeveeTree.aspect}`,
-  )
+  log(`  root branches: ${eeveeTree.branches}, links=${eeveeTree.links}`)
+  log(`  lines=${eeveeTree.lines} aspect-ratio=${eeveeTree.aspect}`)
   eeveeTree.nodes.forEach((n) =>
     log(
       `    #${String(n.id).padStart(3, '0')} left=${String(n.left).padStart(5)} top=${String(n.top).padStart(5)} img=${n.imgLoaded ? 'loaded' : 'MISSING'} visible=[${n.visibleText.join('|')}]`,
@@ -1111,11 +1108,12 @@ try {
     eeveeTree.nodes.every((n) => /#\d{3}\s+\S/.test(n.hiddenText)),
     eeveeTree.nodes.map((n) => n.hiddenText).join(' | '),
   )
+  const kidCount = eeveeTree.nodes.length - 1
   check('Eevee shows all its branches', Number(eeveeTree.branches) >= 7, eeveeTree.branches)
   check(
-    'one wedge and three chevrons per arrow',
-    eeveeTree.wedges === eeveeTree.arrows && eeveeTree.chevrons === eeveeTree.arrows * 3,
-    `${eeveeTree.wedges} wedges, ${eeveeTree.chevrons} chevrons, ${eeveeTree.arrows} arrows`,
+    'one link per branch, each a line in two pieces either side of its label',
+    eeveeTree.links === kidCount && eeveeTree.lines === eeveeTree.links * 2,
+    `${eeveeTree.links} links, ${eeveeTree.lines} lines, ${kidCount} branches`,
   )
   /*
     RADIAL FOR SEVEN BRANCHES, per layout-evo-eevee -- so no two children share a
@@ -1143,7 +1141,7 @@ try {
     eeveeTree.aspect,
   )
 
-  log('  arrow conditions:')
+  log('  conditions:')
   eeveeTree.triggers.forEach((t) =>
     log(`    kind=${(t.kind ?? '?').padEnd(11)} icons=[${t.icons.join(' + ')}] "${t.caption}"`),
   )

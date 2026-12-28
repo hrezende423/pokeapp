@@ -1654,8 +1654,8 @@ try {
 
   /*
     THE REFERENCE'S VISUAL LANGUAGE, as the things that can be asserted: no
-    bordered cards, no dex numbers or names drawn, chevron wedges rather than a
-    glyph-plus-caption, and real item sprites for the mechanic. What CANNOT be
+    bordered cards, no dex numbers or names drawn, one line per step with its condition on it,
+    and real item sprites for the mechanic. What CANNOT be
     asserted -- whether it LOOKS like the frames -- is what the screenshots are for.
   */
   const evoShape = async (id, label) => {
@@ -1669,9 +1669,8 @@ try {
       const styles = nodes.map((n) => getComputedStyle(n))
       return {
         nodes: nodes.length,
-        arrows: tree.querySelectorAll('[data-testid^="evo-arrow-"]').length,
-        wedges: tree.querySelectorAll('.evo-arrow-wedge').length,
-        chevrons: tree.querySelectorAll('.evo-arrow-chevron').length,
+        links: tree.querySelectorAll('[data-testid^="evo-link-"]').length,
+        lines: tree.querySelectorAll('.evo-line').length,
         icons: [...tree.querySelectorAll('[data-evo-icon]')].map((e) =>
           e.getAttribute('data-evo-icon'),
         ),
@@ -1695,8 +1694,8 @@ try {
   }
 
   const bulba = await evoShape(1, 'Bulbasaur (3-stage linear)')
-  check('three stages, two arrows', bulba.nodes === 3 && bulba.arrows === 2)
-  check('one wedge and three chevrons per arrow', bulba.wedges === 2 && bulba.chevrons === 6)
+  check('three stages, two links', bulba.nodes === 3 && bulba.links === 2)
+  check('each link is one line in two pieces, either side of its label', bulba.lines === 4)
   check('no bordered cards around the artwork', bulba.borders === 0 && bulba.fills === 0)
   check('no dex number or name drawn beside a stage', bulba.visibleLabels === 0)
   check('no Tabler trigger glyphs anywhere in the chart', bulba.tablerGlyphs === 0)
@@ -1716,7 +1715,7 @@ try {
   )
 
   const eevee = await evoShape(133, 'Eevee (radial)')
-  check('Eevee draws all its branches', eevee.nodes === 8 && eevee.arrows === 7)
+  check('Eevee draws all its branches', eevee.nodes === 8 && eevee.links === 7)
   /* Radial, per layout-evo-eevee: seven children on a circle, so no two share a
      row and no two share a column. A vertical fan would put all seven at the same
      x. */
@@ -1745,17 +1744,18 @@ try {
   log(`  radial: ${JSON.stringify(radial)}`)
   check('the seven branches are on a circle, not in a column', radial.distinctX >= 5)
   check('all at one radius', radial.spread < 1.15, radial.spread.toFixed(3))
-  /* layout-evo-eevee measures 2.31 artworks; the formula uses 2.30. */
+  /* layout-evo-eevee measures 2.31 artworks. That is the floor: the circle grows
+     past it only as far as the labels on the lines need. */
   check(
-    'at the frame’s radius of ~2.3 artworks',
-    Math.abs(radial.radiusInArtworks - 2.3) < 0.25,
+    'at the frame’s radius of 2.3 artworks, or a little more to fit the labels',
+    radial.radiusInArtworks > 2.25 && radial.radiusInArtworks < 3.2,
     radial.radiusInArtworks.toFixed(2),
   )
   check('spread on both sides of the parent', radial.above >= 2 && radial.below >= 2)
 
   const wurmple = await evoShape(265, 'Wurmple (random fork)')
   check(
-    'the random fork still draws the dice, now inline on the arrow',
+    'the random fork still draws the dice, now inline on the line',
     wurmple.icons.filter((i) => i === 'random-split').length === 2,
     wurmple.icons.join(','),
   )
@@ -2094,92 +2094,152 @@ try {
     )
   }
 
-  // ----------------------------------------------------- the arrow’s geometry
+  // -------------------------------------------------- the connector’s geometry
   /*
-    "AN ISOSCELES TRAPEZOID ROTATED 90 DEGREES, AND RECTANGULAR CHEVRONS WHOSE
-    EDGES FOLLOW THE TRAPEZOID LEG LINES" -- which is three separate, checkable
-    facts, and the reason this is worth asserting rather than eyeballing is that
-    the old chevrons were stroked polylines with round caps and passed every
-    count-based check in section K.
+    ONE STRAIGHT LINE PER STEP, WITH THE CONDITION SITTING ON IT. Measured in chart
+    units (an artwork is 100), from what is painted rather than from evoLayout's own
+    numbers, on one chain of each shape: two stages, three stages, two branches,
+    three branches, a random fork, and the radial.
 
-      isosceles     the two legs have equal length and mirror each other about the
-                    centreline, and the parallel sides are the vertical ones.
-      rectangular   a filled polygon with no stroke, so the corners are mitred.
-      edges follow  the gradient of the cut across a chevron's arm end equals the
-                    gradient of the leg it meets.
+    The label box is upright at every angle, so "the line stops at the label" is a
+    line-against-rectangle test and not a comparison of two lengths.
   */
-  await backToGrid()
-  await openSpecies(1)
-  await openTab('Evolution')
-  await page.waitForSelector('[data-testid="evo-arrow-2"]', { timeout: 30000 })
-  const arrow = await page.evaluate(() => {
-    const svg = document.querySelector('[data-testid="evo-arrow-2"]')
-    const pts = (el) =>
-      (el.getAttribute('points') || '')
-        .trim()
-        .split(/\s+/)
-        .map((pair) => pair.split(',').map(Number))
-    const wedge = svg.querySelector('.evo-arrow-wedge')
-    const chevs = [...svg.querySelectorAll('.evo-arrow-chevron')]
-    const cs = chevs[0] ? getComputedStyle(chevs[0]) : null
-    return {
-      viewBox: svg.getAttribute('viewBox'),
-      wedge: pts(wedge),
-      chevrons: chevs.map(pts),
-      tags: chevs.map((c) => c.tagName.toLowerCase()),
-      fill: cs?.fill,
-      stroke: cs?.stroke,
-    }
-  })
-  const [w0, w1, w2, w3] = arrow.wedge
-  const legTop = (w1[1] - w0[1]) / (w1[0] - w0[0])
-  const legBottom = (w2[1] - w3[1]) / (w2[0] - w3[0])
-  const centre = Number(arrow.viewBox.split(' ')[3]) / 2
-  log(`  wedge ${JSON.stringify(arrow.wedge)}  legs ${legTop.toFixed(4)} / ${legBottom.toFixed(4)}`)
-  check(
-    'the wedge’s parallel sides are the two vertical ones',
-    w0[0] === w3[0] && w1[0] === w2[0],
-    `${w0[0]}/${w3[0]} and ${w1[0]}/${w2[0]}`,
-  )
-  check(
-    'and its legs are equal and mirrored about the centreline — isosceles',
-    Math.abs(legTop + legBottom) < 0.0005 &&
-      Math.abs((w0[1] + w3[1]) / 2 - centre) < 0.01 &&
-      Math.abs((w1[1] + w2[1]) / 2 - centre) < 0.01,
-    `legs ${legTop.toFixed(4)}/${legBottom.toFixed(4)}, centre ${centre}`,
-  )
-  check(
-    'the chevrons are filled polygons, not stroked polylines',
-    arrow.tags.length === 3 &&
-      arrow.tags.every((t) => t === 'polygon') &&
-      arrow.stroke === 'none' &&
-      arrow.fill !== 'none',
-    `${arrow.tags.join(',')} fill=${arrow.fill} stroke=${arrow.stroke}`,
-  )
-  /* Six points each: outer arm end, tip, outer arm end, inner arm end, inner tip,
-     inner arm end -- so points 0 and 5 are the cut across the upper arm. */
-  const cuts = arrow.chevrons.map((c) => (c[5][1] - c[0][1]) / (c[5][0] - c[0][0]))
-  log(
-    `  chevron upper-arm cuts: ${cuts.map((g) => g.toFixed(4)).join(', ')}  leg ${legTop.toFixed(4)}`,
-  )
-  check(
-    'each has six points, i.e. two arms of real thickness',
-    arrow.chevrons.every((c) => c.length === 6),
-    arrow.chevrons.map((c) => c.length).join(','),
-  )
-  check(
-    'and every arm end is cut along the trapezoid’s own leg line',
-    cuts.every((g) => Math.abs(g - legTop) < 0.002),
-    cuts.map((g) => (g - legTop).toFixed(5)).join(', '),
-  )
-  /* They grow toward the head, because the band does: a chevron is as tall as the
-     wedge is wherever it sits, which is what "follows the legs" looks like. */
-  const heights = arrow.chevrons.map((c) => Math.abs(c[2][1] - c[0][1]))
-  check(
-    'so the three of them widen toward the child',
-    heights[0] < heights[1] && heights[1] < heights[2],
-    heights.map((h) => h.toFixed(1)).join(' < '),
-  )
+  for (const [id, shape] of [
+    [109, 'two stages'],
+    [1, 'three stages'],
+    [79, 'two branches'],
+    [236, 'three branches'],
+    [265, 'Wurmple'],
+    [133, 'Eevee'],
+  ]) {
+    await backToGrid()
+    await openSpecies(id)
+    await openTab('Evolution')
+    /* The label, not the link: a horizontal line's <g> is 0px tall, which Playwright
+       calls hidden. */
+    await page.waitForSelector('[data-testid^="evo-cond-"]', { timeout: 30000 })
+    await page.waitForFunction(
+      () => [...document.querySelectorAll('.evo-tree img')].every((i) => i.complete),
+      undefined,
+      { timeout: 30000 },
+    )
+    const m = await page.evaluate(async () => {
+      await document.fonts.ready
+      const tree = document.querySelector('[data-testid="evolution-tree"]')
+      const box = tree.getBoundingClientRect()
+      const u = Number(tree.style.getPropertyValue('--evo-w')) / box.width
+      const rect = (e) => {
+        const r = e.getBoundingClientRect()
+        return {
+          x0: (r.left - box.left) * u,
+          y0: (r.top - box.top) * u,
+          x1: (r.right - box.left) * u,
+          y1: (r.bottom - box.top) * u,
+        }
+      }
+      const arts = [...tree.querySelectorAll('.evo-art-btn')].map(rect)
+      const links = [...tree.querySelectorAll('[data-testid^="evo-link-"]')].map((g) => {
+        const child = g.getAttribute('data-testid').replace('evo-link-', '')
+        return {
+          child,
+          label: rect(tree.querySelector(`[data-testid="evo-cond-${child}"]`)),
+          lines: [...g.querySelectorAll('.evo-line')].map((l) =>
+            ['x1', 'y1', 'x2', 'y2'].map((k) => Number(l.getAttribute(k))),
+          ),
+        }
+      })
+      const hits = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1
+      const crosses = ([x1, y1, x2, y2], r) => {
+        for (let i = 0; i <= 100; i++) {
+          const x = x1 + ((x2 - x1) * i) / 100
+          const y = y1 + ((y2 - y1) * i) / 100
+          if (x > r.x0 && x < r.x1 && y > r.y0 && y < r.y1) return true
+        }
+        return false
+      }
+      const overlaps = []
+      const labels = links.map((l) => l.label)
+      const lines = links.flatMap((l) => l.lines)
+      labels.forEach((a, i) => {
+        if (arts.some((r) => hits(a, r))) overlaps.push('label/art')
+        if (labels.some((b, k) => k > i && hits(a, b))) overlaps.push('label/label')
+        if (lines.some((l) => crosses(l, a))) overlaps.push('line/label')
+      })
+      if (arts.some((r) => lines.some((l) => crosses(l, r)))) overlaps.push('line/art')
+
+      /* Both themes, from the attribute the app itself sets. */
+      const html = document.documentElement
+      const was = html.getAttribute('data-theme')
+      const probe = document.createElement('i')
+      probe.style.color = 'var(--color-border-strong)'
+      tree.append(probe)
+      const strokes = ['light', 'dark'].map((theme) => {
+        html.setAttribute('data-theme', theme)
+        const cs = getComputedStyle(tree.querySelector('.evo-line'))
+        return { theme, got: cs.stroke, want: getComputedStyle(probe).color, width: cs.strokeWidth }
+      })
+      if (was == null) html.removeAttribute('data-theme')
+      else html.setAttribute('data-theme', was)
+      probe.remove()
+
+      return {
+        links: links.length,
+        pieces: links.map((l) => l.lines.length),
+        shortest: Math.min(...lines.map((l) => Math.hypot(l[2] - l[0], l[3] - l[1]))),
+        /* How far each label's centre is from the middle of its whole line. */
+        offCentre: Math.max(
+          ...links.map(({ label, lines: [a, b] }) =>
+            Math.hypot(
+              (label.x0 + label.x1) / 2 - (a[0] + b[2]) / 2,
+              (label.y0 + label.y1) / 2 - (a[1] + b[3]) / 2,
+            ),
+          ),
+        ),
+        /* The two pieces are one straight line: no bend at the label. */
+        bend: Math.max(
+          ...links.map(({ lines: [a, b] }) => {
+            const t = Math.atan2(a[3] - a[1], a[2] - a[0]) - Math.atan2(b[3] - b[1], b[2] - b[0])
+            return Math.abs(Math.sin(t))
+          }),
+        ),
+        overlaps: [...new Set(overlaps)],
+        extras: tree.querySelectorAll(
+          '.evo-lines :is(polygon, polyline, path, marker, linearGradient), .evo-line[marker-end]',
+        ).length,
+        turned: [...tree.querySelectorAll('.evo-cond, .evo-cond *')].filter((e) => {
+          const t = getComputedStyle(e)
+          return (t.rotate !== 'none' && t.rotate !== '0deg') || /matrix\([^,]+, (?!0,)/.test(t.transform)
+        }).length,
+        strokes,
+      }
+    })
+    log(`  ${shape} (#${id}): ${JSON.stringify(m)}`)
+    check(
+      `${shape}: every link is one straight line, broken only at its label`,
+      m.links > 0 && m.pieces.every((n) => n === 2) && m.bend < 0.001,
+      `pieces ${m.pieces.join(',')} bend ${m.bend.toFixed(4)}`,
+    )
+    check(
+      `${shape}: the label is on the line’s midpoint, upright`,
+      m.offCentre < 1 && m.turned === 0,
+      `${m.offCentre.toFixed(2)} units off, ${m.turned} turned`,
+    )
+    check(
+      `${shape}: no label, line or artwork overlaps another`,
+      m.overlaps.length === 0,
+      m.overlaps.join(', '),
+    )
+    check(
+      `${shape}: each visible piece of line is at least 24 units`,
+      m.shortest > 23.9,
+      m.shortest.toFixed(1),
+    )
+    check(
+      `${shape}: 1px in --color-border-strong in both themes, no head, no fill`,
+      m.extras === 0 && m.strokes.every((t) => t.width === '1px' && t.got === t.want),
+      m.strokes.map((t) => `${t.theme} ${t.width} ${t.got} / ${t.want}`).join('; '),
+    )
+  }
 
   // -------------------------------------------------- no dimmed evolution stages
   /*
@@ -2527,68 +2587,9 @@ try {
     `column-gap ${centred.columnGap.toFixed(2)}px`,
   )
 
-  // ------------------------------------------------ the wedge’s gradient
-  /*
-    "TRANSPARENT TO OPAQUE WHERE THE CHEVRON POINTS." Three separate facts: the
-    wedge is filled with a gradient rather than a flat colour, the gradient runs
-    along the arrow rather than across it, and it runs the right way round.
-
-    The last one is the one worth asserting: a gradient reversed tail-for-head
-    would still be "a gradient" and would look like the arrow fading INTO its own
-    source.
-  */
-  await openTab('Evolution')
-  await page.waitForSelector('[data-testid="evo-arrow-2"]', { timeout: 30000 })
-  const gradient = await page.evaluate(() => {
-    const svg = document.querySelector('[data-testid="evo-arrow-2"]')
-    const wedge = svg.querySelector('.evo-arrow-wedge')
-    const fill = wedge.getAttribute('fill') ?? getComputedStyle(wedge).fill
-    const id = /url\(#?["']?([^)"']+)/.exec(fill)?.[1]
-    const grad = id ? svg.querySelector(`#${id}`) : null
-    const stops = grad
-      ? [...grad.querySelectorAll('stop')].map((st) => ({
-          offset: st.getAttribute('offset'),
-          opacity: st.getAttribute('stop-opacity'),
-          color: st.getAttribute('stop-color'),
-        }))
-      : []
-    return {
-      fill,
-      id,
-      x1: grad?.getAttribute('x1'),
-      x2: grad?.getAttribute('x2'),
-      y1: grad?.getAttribute('y1'),
-      y2: grad?.getAttribute('y2'),
-      stops,
-      wedgeOpacity: getComputedStyle(wedge).opacity,
-      /* One gradient per arrow: a shared id across seven arrows on a radial chart
-         is seven references to whichever one mounted first. */
-      ids: [...document.querySelectorAll('.evo-arrow linearGradient')].map((g) => g.id),
-    }
-  })
-  log(`  gradient: ${JSON.stringify(gradient)}`)
-  check(
-    'the wedge is filled with a gradient, not a flat colour',
-    /^url\(/.test(gradient.fill) && gradient.stops.length === 2,
-    gradient.fill,
-  )
-  check(
-    'it runs along the arrow, not across it',
-    gradient.x1 === '0' && gradient.x2 === '1' && gradient.y1 === gradient.y2,
-    `x ${gradient.x1}->${gradient.x2}, y ${gradient.y1}->${gradient.y2}`,
-  )
-  check(
-    'from transparent at the tail to opaque at the head the chevrons point to',
-    gradient.stops[0]?.opacity === '0' && gradient.stops[1]?.opacity === '1',
-    gradient.stops.map((st) => `${st.offset}:${st.opacity}`).join(' '),
-  )
-  check(
-    'and every arrow owns its own gradient id',
-    new Set(gradient.ids).size === gradient.ids.length && gradient.ids.length > 0,
-    gradient.ids.join(','),
-  )
-
   // ------------------------------------------------- the Evolution tab
+  await openTab('Evolution')
+  await page.waitForSelector('[data-testid="evo-cond-2"]', { timeout: 30000 })
   const evoTab = await page.evaluate(() => ({
     blocks: document.querySelectorAll('.species-page-panel > *').length,
     info: document.querySelector('[data-testid="species-info"]') != null,
