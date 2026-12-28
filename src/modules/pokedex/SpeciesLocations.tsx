@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { DataTable, type Column } from '../../components/DataTable'
+import { InfoTip } from '../../components/ds/InfoTip'
 import {
   getEncountersForSpeciesAllGames,
   getLocation,
@@ -98,8 +99,8 @@ function groupEncounters(rows: EncounterRow[], gameOrder: Map<string, number>): 
   return [...map.values()]
 }
 
-/* Time of day, swarm, radio and the like. How far the story has to be is left out
-   (owner, 2026-12-28). */
+/* Time of day, swarm, radio and the like: a * beside the place, the text on hover.
+   How far the story has to be is left out (owner, 2026-12-28). */
 function shownConditions(g: GroupedEncounter): string[] {
   return g.conditions.filter((c) => !c.startsWith('story-progress-'))
 }
@@ -108,17 +109,28 @@ const ENCOUNTER_COLUMNS: Column<GroupedEncounter>[] = [
   {
     key: 'location',
     label: 'Location',
-    render: (g) => (
-      <span className="species-encounter-place">
-        {g.locationName}
-        {g.areaName && g.areaName !== g.locationName && (
-          <span className="species-meta-aside">{g.areaName}</span>
-        )}
-        {shownConditions(g).length > 0 && (
-          <span className="species-meta-aside">{shownConditions(g).map(titleCase).join(', ')}</span>
-        )}
-      </span>
-    ),
+    render: (g) => {
+      const conditions = shownConditions(g)
+      return (
+        <span className="species-encounter-place">
+          <span>
+            {g.locationName}
+            {conditions.length > 0 && (
+              <span className="species-encounter-note">
+                {/* Word joiner: the mark never starts a line of its own. */}
+                {'\u2060'}
+                <InfoTip label="Conditions" testId="encounter-note">
+                  {conditions.map(titleCase).join(', ')}
+                </InfoTip>
+              </span>
+            )}
+          </span>
+          {g.areaName && g.areaName !== g.locationName && (
+            <span className="species-meta-aside">{g.areaName}</span>
+          )}
+        </span>
+      )
+    },
     sortValue: (g) => g.locationName,
   },
   {

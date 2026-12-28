@@ -2000,6 +2000,43 @@ try {
   )
   check('the profile numbers are Martian Mono', /^"?Martian Mono/.test(gender.numFont ?? ''), gender.numFont ?? '')
 
+  // ------------------------------------------------- encounter conditions are a *
+  await backToGrid()
+  await openSpecies(163) // Hoothoot: night only in most games
+  await page.waitForSelector('[data-testid="species-info"]', { timeout: 30000 })
+  await revealLocations()
+  const mark = page.locator('[data-testid="encounter-note-trigger"]').first()
+  await mark.scrollIntoViewIfNeeded()
+  const readNote = () =>
+    page.evaluate(() => {
+      const trigger = document.querySelector('[data-testid="encounter-note-trigger"]')
+      const panel = document.getElementById(trigger.getAttribute('aria-describedby'))
+      return {
+        mark: getComputedStyle(trigger, '::before').content,
+        icon: getComputedStyle(trigger.querySelector('svg')).display,
+        shown: panel.getBoundingClientRect().height > 0,
+        text: panel.textContent,
+        cell: trigger.closest('td').textContent,
+        story: [...document.querySelectorAll('[data-testid="encounter-note-panel"]')].some((p) =>
+          /Story Progress/.test(p.textContent),
+        ),
+      }
+    })
+  await page.mouse.move(5, 5)
+  const noteShut = await readNote()
+  await mark.hover()
+  await page.waitForTimeout(100)
+  const noteOpen = await readNote()
+  log(`  conditions: ${JSON.stringify(noteOpen)}`)
+  check(
+    'an encounter with conditions carries a *, not the text',
+    noteShut.mark === '"*"' && noteShut.icon === 'none' && !noteShut.shown && !/Time/.test(noteShut.cell),
+    `${noteShut.mark} "${noteShut.cell}"`,
+  )
+  check('hovering it shows them', noteOpen.shown && /Time Night/.test(noteOpen.text), noteOpen.text)
+  check('story progress is in none of them', !noteOpen.story)
+  await page.mouse.move(5, 5)
+
   await backToGrid()
   await openSpecies(81) // Magnemite — genderless
   await page.waitForSelector('[data-testid="species-info"]', { timeout: 30000 })

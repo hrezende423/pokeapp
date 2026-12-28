@@ -66,35 +66,46 @@ one line away in `speciesQuery.ts` once the reading is chosen.
 ## The species detail page (moved from the root CLAUDE.md)
 
 - **The page is a sticky hero beside one long right column, in one
-  `ScrollArea`** (owner, 2026-12-27). Hero 520px (45% when the window cannot
-  hold both), gap 48px, 64px to the app shell's edges, one column at 900px and
-  below. The hero, back link and prev/next arrows stay; the header, tabs and
-  content scroll away. **Nothing may sit below the two columns inside the
-  scroller**: it pushes the sticky hero up at the end of the scroll, which is why
-  the bottom padding is on `.species-page-right` and the `ScrollArea` hint is off.
+  `ScrollArea`** (owner, 2026-12-27; sizes 2026-12-28). A centred 1200px frame
+  with 60px side padding: hero 520px, gap 16px, right column 544px, one column at
+  1080px and below. The hero, back link and prev/next arrows stay; the header, tabs
+  and content scroll away.
+- **The two-column hero never scrolls.** Two things keep it so: it shrinks to the
+  scroller's height (`--hu` takes the smaller of width / 520 and height / 720, from
+  the `size` container on `.species-page`), because a sticky box taller than its
+  scroller is pushed up at the end; and nothing may sit below the two columns inside
+  the scroller, which is why the bottom padding is on `.species-page-right` and the
+  `ScrollArea` hint is off.
 - **Two unit systems, on purpose.** The header, tab row and Info tab are in fixed
   sizes from tokens. The Learnset, Description and Sprites tabs are still written
   in `--dp-u` / `--dp-t` raw Figma units, now pinned to `1400px / 1860` instead of
-  scaling with the window. The hero scales with its own box (`--hu`). `--dp-s`
-  (0.78) multiplies the type of both. `.species-page-inner` also redefines
+  scaling with the window. `--dp-s` (0.78) multiplies their type. The hero is in
+  `--hu`, one px of its 520 x 720 box. `.species-page-inner` also redefines
   `--font-size-*` and `--space-gap-*` in raw units, so a shared component there
   does not get the app's sizes.
-- **Seven proposed tokens live on `.species-page-inner`** until they are added to
-  `design-system/dist/tokens.css`: `--font-style-hero-name-size`,
-  `--font-style-value-size`, `--font-style-meta-size`, `--font-weight-label`,
-  `--font-tracking-types`, `--font-tracking-section`, `--space-10`.
+- **The page's proposed tokens live on `.species-page-inner`** (the block marked
+  PROPOSED TOKENS, dark values under it) until they are added to
+  `design-system/dist/tokens.css`. No other rule on the page may hold a raw colour.
+- **Fonts**: the hero, header, tabs and Info tab use their own family,
+  `'Inter Species'`, because the app loads Inter only at 400 and 500 and more weights
+  under that name would redraw the nav. Italics are Light (300), the only italic face
+  it has. The stat values, the dex number and the profile's numbers are Martian Mono;
+  the ghost number is Plex Sans.
 - **The page maps `--type-*` to `--color-type-text-*`**: the app-wide Dark and
   Ghost are only 4.16:1 in dark mode. The header draws its own type labels
   because the shared `TypeLabel` has no Fairy.
 - **Info tab order**: abilities, base stats (bar = value / 200, capped), profile
-  (ten facts, read left to right), More (held items, shape, body colour),
-  locations, type effectiveness. The evolution chart has its own tab, and opening
-  a stage from it keeps that tab.
+  (thirteen facts, read left to right), locations, type effectiveness. The gender
+  ratio is text, "87.5% ♂ · 12.5% ♀", signs in blue and red, no bar. The
+  evolution chart has its own tab, and opening a stage from it keeps that tab.
 - **The Info tab's locations section is the ONE EXCEPTION to the global
   game selector**, by explicit request: it shows every game's locations in
-  one table, with a `--game-*` badge per row and release order as the
-  default sort. Nothing else on the page may follow it in ignoring the
-  selector — every other era-sensitive field still goes through a resolver.
+  one table, the game as plain text and release order as the default sort. No
+  line above it says so (owner, 2026-12-28). An encounter's conditions (time of
+  day, swarm, radio) are a * beside the place with the text in an `InfoTip`;
+  story-progress conditions are not shown at all. Nothing else on the page may
+  follow it in ignoring the selector — every other era-sensitive field still goes
+  through a resolver.
 - **And it must stay lazy — that gate is now essential, not an
   optimisation.** Info is the DEFAULT tab and being game-agnostic means all
   fourteen encounter partitions, 9.6 MiB raw / ~280 KiB gzipped, so an

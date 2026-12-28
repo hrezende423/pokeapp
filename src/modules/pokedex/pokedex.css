@@ -5545,6 +5545,31 @@
   align-items: baseline;
 }
 
+/* The shared InfoTip with a * in place of its icon. */
+.species-encounter-note {
+  white-space: nowrap;
+}
+
+.species-encounter-note .ds-infotip {
+  margin-left: 0;
+  vertical-align: baseline;
+  line-height: inherit;
+}
+
+.species-encounter-note .ds-infotip-trigger {
+  padding-inline: var(--space-1);
+  font: inherit;
+  line-height: inherit;
+}
+
+.species-encounter-note .ds-infotip-trigger svg {
+  display: none;
+}
+
+.species-encounter-note .ds-infotip-trigger::before {
+  content: '*';
+}
+
 /* ---- Sprites tab */
 
 .sprite-grid {
