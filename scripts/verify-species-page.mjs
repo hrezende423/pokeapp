@@ -283,8 +283,8 @@ try {
     const out = {
       fill: getComputedStyle(track.querySelector('.species-stat-fill')).backgroundColor,
       track: getComputedStyle(track).backgroundColor,
-      fillToken: resolve('var(--color-data-fill)'),
-      trackToken: resolve('var(--color-data-track)'),
+      fillToken: resolve('#3a3a3a'),
+      trackToken: resolve('#e8e8e8'),
       widths: [...document.querySelectorAll('.species-stat-bars li')].map((li) => ({
         value: Number(li.dataset.value),
         width: parseFloat(li.querySelector('.species-stat-fill').style.width),
@@ -295,7 +295,7 @@ try {
   })
   log(`  stat bars ${JSON.stringify(bars)}`)
   check(
-    'the stat bars are the neutral data fill on the data track',
+    'the stat bars are #3a3a3a on #e8e8e8 in light',
     bars.fill === bars.fillToken && bars.track === bars.trackToken,
     `${bars.fill} on ${bars.track}`,
   )
@@ -1401,20 +1401,8 @@ try {
   hr('I — the pinned column against the Figma frame (FIX 1)')
 
   /*
-    THE FRAME IS THE EXPECTATION, not the screenshot.
-
-    container-sprite (57:837) is 737 x 1031 raw units and every child sits at a
-    known percentage of it, so each one is checkable as a ratio -- which is what
-    makes this a suite entry rather than an eye. Positions are read as fractions of
-    the hero's own box so the assertions hold at any rendered size.
-
-      node            x     y     w    h      -> fraction of 737 x 1031
-      shadow-number   0     29    701  344       0.000 / 0.028 / 0.951 / 0.334
-      poke-artwork    95    213   500  500       0.129 / 0.207 / 0.678 / 0.485
-      Region          17    604   78   313       0.023 / 0.586
-      Name-kata       85    717   557  146       0.115 / 0.696
-      Name-main       85    879   284  78        0.115 / 0.853
-      Name-roma       369   882   305  78        0.501 / 0.855
+    THE HERO IS 520 x 720, and every child sits at the prototype's own position
+    ("structure A", owner 2026-12-28). Read as px of that box, off the DOM.
   */
   /*
     Section G ended on the Breedingdex, so there is no species page to go back
@@ -1453,16 +1441,17 @@ try {
       if (!el) return null
       const r = el.getBoundingClientRect()
       return {
-        x: (r.left - box.left) / box.width,
-        y: (r.top - box.top) / box.height,
-        w: r.width / box.width,
-        h: r.height / box.height,
-        right: (r.right - box.left) / box.width,
-        bottom: (r.bottom - box.top) / box.height,
+        x: r.left - box.left,
+        y: r.top - box.top,
+        w: r.width,
+        h: r.height,
+        right: r.right - box.left,
+        bottom: r.bottom - box.top,
       }
     }
     return {
-      aspect: box.width / box.height,
+      width: box.width,
+      height: box.height,
       ghost: at('species-hero-ghost'),
       art: at('species-hero-art'),
       region: at('species-hero-region'),
@@ -1481,134 +1470,44 @@ try {
         .map((e) => e.getAttribute('data-testid') || e.className || e.tagName),
     }
   })
-  const near = (got, want, tol = 0.02) => Math.abs(got - want) <= tol
-  log(`  hero aspect ${hero.aspect.toFixed(3)} (frame 737/1031 = 0.715)`)
+  const near = (got, want, tol = 0.6) => Math.abs(got - want) <= tol
+  log(`  hero ${hero.width} x ${hero.height}`)
   log(`  ghost  ${JSON.stringify(hero.ghost)}`)
   log(`  art    ${JSON.stringify(hero.art)}`)
   log(`  names  main ${JSON.stringify(hero.name)}  roma ${JSON.stringify(hero.roma)}`)
   log(`  stray text nodes: ${hero.strayText.join(', ')}`)
 
-  check(
-    'the column has the frame’s aspect ratio',
-    near(hero.aspect, 737 / 1031, 0.01),
-    hero.aspect.toFixed(3),
-  )
-
-  /*
-    PUNCH-LIST ITEM 1. Not "the watermark is smaller" -- "the watermark is inside
-    the card". The frame puts shadow-number at x=0 y=29 in a 737-wide column, so it
-    is left-aligned and fully contained, where the design-system hero card's
-    watermark genuinely does bleed off the top-right and the previous build used
-    that treatment here.
-  */
+  check('the hero is 520 x 720', near(hero.width, 520) && near(hero.height, 720), `${hero.width} x ${hero.height}`)
   check(
     'the ghost number is fully inside the column',
-    hero.ghost.x >= -0.005 && hero.ghost.right <= 1.005 && hero.ghost.bottom <= 1,
-    `x ${hero.ghost.x.toFixed(3)} right ${hero.ghost.right.toFixed(3)} bottom ${hero.ghost.bottom.toFixed(3)}`,
+    hero.ghost.x >= 0 && hero.ghost.right <= hero.width && hero.ghost.bottom <= hero.height,
+    `x ${hero.ghost.x} right ${hero.ghost.right} bottom ${hero.ghost.bottom}`,
   )
-  /*
-    THE HEIGHT IS THE FRAME'S TIMES THE TYPE SCALE. The frame's box is 344 of
-    1031 (0.334); --dp-s is 0.78, so the drawn block is 0.260. The POSITION is
-    unscaled -- it is a percentage of the column, not a type size -- which is why
-    only one of the three terms carries the factor. Reading --dp-s out of the DOM
-    rather than hard-coding 0.78 means retuning the scale does not silently
-    invalidate this assertion.
-  */
-  const typeScale = Number(
-    await page.$eval('.species-page-inner', (el) =>
-      getComputedStyle(el).getPropertyValue('--dp-s').trim(),
-    ),
-  )
-  log(`  type scale --dp-s = ${typeScale}`)
-  check('the type scale is a real number below 1', typeScale > 0.4 && typeScale < 1, `${typeScale}`)
+  check('and starts at 36, 70', near(hero.ghost.x, 36) && near(hero.ghost.y, 70), `${hero.ghost.x}, ${hero.ghost.y}`)
   check(
-    'and at the frame’s position, and the frame’s size times the type scale',
-    near(hero.ghost.x, 0) &&
-      near(hero.ghost.y, 29 / 1031) &&
-      near(hero.ghost.h, (344 / 1031) * typeScale, 0.04),
-    `y ${hero.ghost.y.toFixed(3)} h ${hero.ghost.h.toFixed(3)} vs ${((344 / 1031) * typeScale).toFixed(3)}`,
+    'the artwork is 354 x 354 at 135, 183',
+    near(hero.art.x, 135) && near(hero.art.y, 183) && near(hero.art.w, 354) && near(hero.art.h, 354),
+    `${hero.art.w} x ${hero.art.h} at ${hero.art.x}, ${hero.art.y}`,
   )
-
-  /*
-    PUNCH-LIST ITEM 2, as a number: the artwork's TOP, not a judgement about "dead
-    band". The frame starts it 20.7% down a column it fills 48.5% of.
-  */
   check(
-    'the artwork sits where the frame puts it, and is 500 of 737 wide',
-    near(hero.art.y, 213 / 1031) && near(hero.art.w, 500 / 737) && near(hero.art.h, 500 / 1031),
-    `y ${hero.art.y.toFixed(3)} w ${hero.art.w.toFixed(3)} h ${hero.art.h.toFixed(3)}`,
+    'the katakana starts at 36, 551',
+    near(hero.kana.x, 36) && near(hero.kana.y, 551),
+    `${hero.kana.x}, ${hero.kana.y}`,
   )
-
-  /*
-    PUNCH-LIST ITEM 3, and the ordering the prose spec got wrong: the katakana is
-    ABOVE the Latin names, and the two Latin names share ONE ROW rather than
-    stacking. Name-roma's box starts at x=369, exactly where Name-main's ends.
-  */
   check(
     'katakana above the name row',
-    hero.kana.bottom <= hero.name.y + 0.01,
-    `kana bottom ${hero.kana.bottom.toFixed(3)} vs name top ${hero.name.y.toFixed(3)}`,
+    hero.kana.bottom <= hero.name.y,
+    `kana bottom ${hero.kana.bottom} vs name top ${hero.name.y}`,
   )
   check(
-    'main name and romanisation on one row, roma to the right',
-    Math.abs(hero.name.y - hero.roma.y) < 0.03 && hero.roma.x > hero.name.x,
-    `main y ${hero.name.y.toFixed(3)} roma y ${hero.roma.y.toFixed(3)}`,
-  )
-  /*
-    THE VERTICAL POSITIONS ARE STILL THE FRAME'S; the horizontal one is NOT any
-    more, and that is the one change here. The frame insets all three name lines
-    to x=85, and they are now centred on the ARTWORK instead -- the column reads
-    as three rows and the two text rows align to the sprite's axis, by request.
-
-    So this asserts the frame's y for both rows and leaves x to the ink-centre
-    check in section N, which measures where the glyphs actually landed rather
-    than where a box was placed. What is asserted here is only that neither row
-    sits at the old left inset any more -- a regression to 85/737 would otherwise
-    pass silently, since the boxes overlap.
-  */
-  /*
-    THE KATAKANA KEEPS THE FRAME'S y AND THE NAME ROW NO LONGER DOES, which is the
-    tightening: the frame's 162 raw units between the two rows were spaced for
-    katakana at 111 raw, and at 51.1 the same gap read as a hole. So the name row
-    came up to 76% and the katakana stayed put, directly under the artwork.
-
-    The gap is asserted as a RELATION -- less than half the katakana's own line
-    box -- rather than as a percentage, so it stays meaningful if the type scale
-    moves again.
-  */
-  check(
-    'the katakana keeps the frame’s vertical position',
-    near(hero.kana.y, 717 / 1031, 0.03),
-    `kana y ${hero.kana.y.toFixed(3)}`,
+    'main name and romanisation on one row at 661, roma 50px to the right',
+    near(hero.name.y, 661, 1) && near(hero.name.y, hero.roma.y, 1) && near(hero.roma.x - hero.name.right, 50),
+    `main y ${hero.name.y} roma y ${hero.roma.y} gap ${hero.roma.x - hero.name.right}`,
   )
   check(
-    'and the name row came up to close the gap',
-    near(hero.name.y, 0.76, 0.02) && hero.name.y < 879 / 1031 - 0.05,
-    `name y ${hero.name.y.toFixed(3)} vs the frame’s ${(879 / 1031).toFixed(3)}`,
-  )
-  check(
-    'leaving less than half a katakana line between them',
-    hero.name.y - hero.kana.bottom > 0 && hero.name.y - hero.kana.bottom < hero.kana.h / 2,
-    `gap ${(hero.name.y - hero.kana.bottom).toFixed(4)} vs half a line ${(hero.kana.h / 2).toFixed(4)}`,
-  )
-  check(
-    'and are centred on the sprite rather than at the frame’s left inset',
-    Math.abs(hero.kana.x + hero.kana.w / 2 - (hero.art.x + hero.art.w / 2)) < 0.01 &&
-      hero.kana.x > 85 / 737 + 0.005,
-    `kana centre ${(hero.kana.x + hero.kana.w / 2).toFixed(3)} vs art centre ${(hero.art.x + hero.art.w / 2).toFixed(3)}`,
-  )
-  /* Shrink-to-fit, not the artwork's box: the row is centred on the artwork's
-     AXIS and sized to its own text, so a 30px pair is not clipped by a 67.843%
-     box. A row still at that fixed width would report exactly 0.67843 here. */
-  check(
-    'and each row is sized to its own text, not to the artwork’s box',
-    hero.kana.w < 0.6 && hero.kana.w > 0.1,
-    `kana width ${hero.kana.w.toFixed(3)} of the column`,
-  )
-  check(
-    'the rotated region label is at the frame’s left edge',
-    near(hero.region.x, 17 / 737, 0.03),
-    hero.region.x.toFixed(3),
+    'the rotated region label starts at 0, 250',
+    near(hero.region.x, 0) && near(hero.region.y, 250),
+    `${hero.region.x}, ${hero.region.y}`,
   )
   check('the genus is NOT in the pinned column', hero.genusInHero === false)
   /* Exactly five text-bearing leaves: ghost, region, kana, name, roma. A sixth
@@ -1683,8 +1582,8 @@ try {
            then the panel. */
         navBelowBanner: nr.top >= br.bottom - 2,
         panelBelowNav: pr.top >= nr.bottom - 2,
-        tabsLeftAligned:
-          Math.abs(nav.querySelector('.ds-tab').getBoundingClientRect().left - br.left) < 2,
+        tabsRightAligned:
+          Math.abs([...nav.querySelectorAll('.ds-tab')].at(-1).getBoundingClientRect().right - br.right) < 2,
       }
     })
 
@@ -1700,7 +1599,7 @@ try {
   )
   check('the type row is in the banner', before.types.join('/') === 'dark', before.types.join('/'))
   check('the sub-nav sits BELOW the banner', before.navBelowBanner)
-  check('and its tabs start at the column’s left edge', before.tabsLeftAligned)
+  check('and its tabs end at the column’s right edge', before.tabsRightAligned)
   check('the panel sits below the sub-nav', before.panelBelowNav)
 
   for (const tab of ['Evolution', 'Learnset', 'Description', 'Sprites', 'Info']) {
@@ -2267,14 +2166,8 @@ try {
 
   // ------------------------------------------------------- the left column
   /*
-    ONE GREY FOR THE WHOLE COLUMN. Every text element in it -- watermark, region
-    label, katakana, both names -- is #999999 at 0.8, which is what turns the
-    column from a second headline into the quiet half of the page. The banner
-    still carries the name in --text-primary, so this also asserts that the
-    species is stated at full strength exactly once.
-
-    The type sizes are checked against the hero's own width: each is a raw frame
-    unit times --dp-s, in a column 737 units wide, so they scale with the hero.
+    THE PROTOTYPE'S TYPE: two pale ghosts (the number and the katakana), the name at
+    full strength and the romanisation, region and links in the secondary grey.
   */
   const column = await page.evaluate(() => {
     const read = (sel) => {
@@ -2295,7 +2188,6 @@ try {
       }
     }
     const hero = document.querySelector('[data-testid="species-hero"]').getBoundingClientRect()
-    const ghost = document.querySelector('.species-hero-ghost').getBoundingClientRect()
     /*
       THE INK, NOT THE BOX. The two text rows are absolutely positioned ON the
       artwork's box, so comparing their element rects to the artwork's would be
@@ -2319,152 +2211,62 @@ try {
       const b = range.getBoundingClientRect()
       return (a.left + b.right) / 2
     }
-    const art = document.querySelector('.species-hero-art').getBoundingClientRect()
     return {
       pageWidth: Math.round(document.querySelector('.species-page').getBoundingClientRect().width),
       heroLeft: Math.round(hero.left),
       heroWidth: hero.width,
-      ghostBottom: Math.round(ghost.bottom),
       ghost: read('.species-hero-ghost'),
       region: read('.species-hero-region'),
       kana: read('.species-hero-kana'),
       name: read('.species-hero-name'),
       roma: read('.species-hero-roma'),
       bannerName: read('.species-banner-name'),
-      artCentre: (art.left + art.right) / 2,
-      kanaCentre: inkCentre('.species-hero-kana'),
       namesCentre: inkCentre(null, '.species-hero-name', '.species-hero-roma'),
     }
   })
   log(`  column: ${JSON.stringify(column, null, 1).replace(/\n/g, '\n  ')}`)
 
-  const quiet = ['ghost', 'region', 'kana', 'name', 'roma']
-  check(
-    'every text element in the pinned column is the same grey',
-    quiet.every((k) => column[k].color === 'rgb(153, 153, 153)'),
-    quiet.map((k) => `${k}=${column[k].color}`).join(' '),
-  )
-  /* The watermark's is its own per-mode ghost opacity times 0.8, so it is the one
-     that is not a flat 0.8 -- see the note in pokedex.css. */
-  check(
-    'the four text lines are 20% transparent',
-    ['region', 'kana', 'name', 'roma'].every((k) => column[k].opacity === '0.8'),
-    ['region', 'kana', 'name', 'roma'].map((k) => `${k}=${column[k].opacity}`).join(' '),
-  )
-  check(
-    'and the watermark is 20% more transparent than its own ghost token',
-    Number(column.ghost.opacity) > 0 && Number(column.ghost.opacity) < 0.09,
-    column.ghost.opacity,
-  )
+  const wantType = {
+    ghost: { color: 'rgb(235, 235, 235)', fontSize: 250, weight: '700', family: 'IBM Plex Sans', tracking: 10 },
+    region: { color: 'rgb(107, 107, 107)', fontSize: 12, weight: '400', family: 'Inter Species', tracking: 1.92 },
+    kana: { color: 'rgb(228, 228, 228)', fontSize: 72, weight: '700', family: 'Hiragino Sans', tracking: 4.32 },
+    name: { color: 'rgb(20, 20, 20)', fontSize: 32, weight: '600', family: 'Inter Species', tracking: 4.48 },
+    roma: { color: 'rgb(107, 107, 107)', fontSize: 32, weight: '400', family: 'Inter Species', tracking: 4.2 },
+  }
+  for (const [key, want] of Object.entries(wantType)) {
+    const got = column[key]
+    check(
+      `${key}: ${want.fontSize}px / ${want.weight} ${want.family}, tracked ${want.tracking}px`,
+      got.color === want.color &&
+        got.opacity === '1' &&
+        got.fontSize === want.fontSize &&
+        got.weight === want.weight &&
+        got.family === want.family &&
+        Math.abs(parseFloat(got.tracking) - want.tracking) < 0.01,
+      `${got.fontSize}px ${got.weight} ${got.family} ${got.tracking} ${got.color} @ ${got.opacity}`,
+    )
+  }
   check(
     'the banner still names the species at full strength',
     column.bannerName.color !== 'rgb(153, 153, 153)' && column.bannerName.opacity === '1',
     `${column.bannerName.color} @ ${column.bannerName.opacity}`,
   )
 
-  /* The sprite is the row the other two align TO, so its own box is asserted
-     against the frame's percentages -- 12.89% left, 67.843% wide of a 737-unit
-     column. "Align the names to the sprite" is only true if the sprite stayed. */
-  const artBox = await page.evaluate(() => {
-    const hero = document.querySelector('.species-hero').getBoundingClientRect()
-    const art = document.querySelector('.species-hero-art').getBoundingClientRect()
-    return {
-      left: (art.left - hero.left) / hero.width,
-      width: art.width / hero.width,
-    }
-  })
-  check(
-    'the sprite itself did not move',
-    Math.abs(artBox.left - 0.1289) < 0.002 && Math.abs(artBox.width - 0.67843) < 0.002,
-    `left ${(artBox.left * 100).toFixed(3)}% width ${(artBox.width * 100).toFixed(3)}%`,
-  )
-
   check('the hero is 520px wide', Math.abs(column.heroWidth - 520) <= 1, `${column.heroWidth}px`)
-  const heroType = (raw) => (raw * typeScale * column.heroWidth) / 737
+  /* writing-mode turns the label; the half turn on top makes it read upward. */
   check(
-    'the watermark is 341 of the hero’s units',
-    Math.abs(column.ghost.fontSize - heroType(341)) <= 0.5,
-    `${column.ghost.fontSize}px vs ${heroType(341).toFixed(1)}`,
-  )
-  check(
-    'with 20% letter spacing, bold, in the body face',
-    column.ghost.tracking === `${(column.ghost.fontSize * 0.2).toFixed(3)}px` ||
-      Math.abs(parseFloat(column.ghost.tracking) - column.ghost.fontSize * 0.2) < 0.5,
-    `${column.ghost.tracking} on ${column.ghost.fontSize}px`,
-  )
-  check(
-    'and it is left-aligned at the column’s own edge',
-    column.ghost.left === column.heroLeft,
-    `${column.ghost.left} vs ${column.heroLeft}`,
-  )
-
-  /*
-    THE REGION LABEL IS ROTATED AGAIN, back to the frame's -90deg spine along the
-    left edge. rotate(-90deg) computes to matrix(0, -1, 1, 0, 0, 0), so the matrix
-    is asserted rather than the declaration: it is the resolved value, and it also
-    proves the direction (anti-clockwise, b = -1) rather than only that some
-    rotation is applied.
-  */
-  check(
-    'the region label is rotated 90° anti-clockwise',
-    /^matrix\(0,\s*-1,\s*1,\s*0/.test(column.region.transform),
+    'the region label reads upward',
+    /^matrix\(-1,\s*0,\s*0,\s*-1/.test(column.region.transform),
     column.region.transform,
   )
-  check(
-    'it runs up the column’s left edge',
-    column.region.left < column.heroLeft + column.pageWidth * 0.03,
-    `${column.region.left} vs hero left ${column.heroLeft}`,
-  )
-  /*
-    AND IT HANGS FROM THE WATERMARK, which is where it was asked to move. Both
-    bounds matter: `top` only means the top of the visual line because of the
-    translateX(-100%) in the transform, so if that were dropped the label would
-    flip to running upward OUT of the column and this would catch it -- the
-    element's top would land a whole string-length above the watermark's bottom.
-  */
-  check(
-    'and hangs from just under the watermark',
-    column.region.top >= column.ghostBottom - 4 && column.region.top <= column.ghostBottom + 24,
-    `region top ${column.region.top} vs watermark bottom ${column.ghostBottom}`,
-  )
-  check(
-    'at 34.07 units',
-    Math.abs(column.region.fontSize - heroType(34.07)) <= 0.5,
-    `${column.region.fontSize}px`,
-  )
-  check('and in Plex Sans Light', column.region.weight === '300', column.region.weight)
 
   /*
-    THE THREE NAMES ARE ONE TREATMENT: 51.1 units and 0.2em of tracking on all of them,
-    where they used to be a 65 / 39 / 30 hierarchy. Weight and slope carry what
-    size used to -- bold, upright, light italic -- so those are asserted
-    alongside, since "all three at one size" would also pass if they had all become
-    the same face.
+    ITALIC, AND THE FACE IS MEASURED. `font-style: italic` in a computed style is what
+    the CSS asked for, not what the font did: it once read "italic" over upright
+    glyphs, because the bundle had no italic face. A real italic has its own advance
+    widths, where a fallback to the Roman would measure identically.
   */
-  const named = ['kana', 'name', 'roma']
-  check(
-    'the katakana, the name and the romanisation are all 51.1 units',
-    named.every((k) => Math.abs(column[k].fontSize - heroType(51.1)) <= 0.5),
-    named.map((k) => `${k}=${column[k].fontSize}`).join(' '),
-  )
-  check(
-    'each with 20% letter spacing',
-    named.every((k) => Math.abs(parseFloat(column[k].tracking) - column[k].fontSize * 0.2) < 0.5),
-    named.map((k) => `${k}=${column[k].tracking}`).join(' '),
-  )
-  /*
-    LIGHT ITALIC, AND THE SECOND HALF NEEDED A SECOND CHECK. `font-style: italic`
-    in a computed style is what the CSS asked for, not what the font did: it read
-    "italic" here while "Fushigidane" drew perfectly upright, because the bundle
-    had no italic face and Chrome did not synthesise a slant either. So the face
-    is now measured -- a real italic has its own advance widths, where a fallback
-    to the Roman or a synthesised oblique would measure identically.
-  */
-  check(
-    'the romanisation is light italic',
-    column.roma.weight === '300' && column.roma.style === 'italic',
-    `${column.roma.weight} ${column.roma.style}`,
-  )
+  check('the romanisation is italic', column.roma.style === 'italic', column.roma.style)
   const italicFace = await page.evaluate(async () => {
     await document.fonts.ready
     const c = document.createElement('canvas').getContext('2d')
@@ -2480,47 +2282,23 @@ try {
       upright: advance(spec, roma.textContent.trim()),
       italic: advance(`italic ${spec}`, roma.textContent.trim()),
       registered: [...document.fonts]
-        .filter((f) => f.family.includes('IBM Plex Sans'))
+        .filter((f) => f.family.includes('Inter Species'))
         .map((f) => `${f.style}/${f.status}`),
     }
   })
   log(
     `  "${italicFace.text}" at the roma spec: upright ${italicFace.upright.toFixed(2)} vs italic ${italicFace.italic.toFixed(2)}`,
   )
-  log(`  Plex faces: ${italicFace.registered.join(' ')}`)
+  log(`  Inter faces: ${italicFace.registered.join(' ')}`)
   check(
     'and it is a real italic FACE, not an upright fallback',
     Math.abs(italicFace.upright - italicFace.italic) > 0.5,
     `${italicFace.upright.toFixed(2)} vs ${italicFace.italic.toFixed(2)}`,
   )
   check(
-    'and the main name is bold',
-    column.name.weight === '700' && column.name.family === 'IBM Plex Sans',
-    `${column.name.weight} ${column.name.family}`,
-  )
-
-  /*
-    CENTRED ON THE SPRITE, which is the requirement in its own words: the column
-    is three rows -- artwork, katakana, Latin names -- and the two text rows centre
-    on the artwork WITHOUT the artwork moving. So this is two claims, and the
-    second one is the one that could regress silently.
-
-    Measured from the ink (see inkCentre above) against the artwork's own box
-    centre, which comes out exact -- 0.75px of tolerance is for sub-pixel layout
-    rounding, not for slack.
-  */
-  log(
-    `  centres: art ${column.artCentre.toFixed(1)} kana ${column.kanaCentre.toFixed(1)} names ${column.namesCentre.toFixed(1)}`,
-  )
-  check(
-    'the katakana row is centred on the sprite',
-    Math.abs(column.kanaCentre - column.artCentre) <= 0.75,
-    `${column.kanaCentre.toFixed(1)} vs ${column.artCentre.toFixed(1)}`,
-  )
-  check(
-    'and so is the name + romanisation row',
-    Math.abs(column.namesCentre - column.artCentre) <= 0.75,
-    `${column.namesCentre.toFixed(1)} vs ${column.artCentre.toFixed(1)}`,
+    'the name row is centred in the hero',
+    Math.abs(column.namesCentre - (column.heroLeft + 260)) <= 3,
+    `${column.namesCentre.toFixed(1)} vs ${column.heroLeft + 260}`,
   )
 
   // ------------------------------------------------- the Info tab's fixed sizes
@@ -2531,6 +2309,8 @@ try {
       name: cs('.species-banner-name').fontSize,
       genus: cs('.species-banner-genus').fontSize,
       tab: cs('.species-page-subnav .ds-tab').fontSize,
+      type: cs('.species-banner-type').fontSize,
+      ability: cs('.species-abilities').fontSize,
       heading: cs('.species-info-heading').fontSize,
       statRow: h('.species-stat-bars li'),
       totalRow: h('.species-stat-total'),
@@ -2543,7 +2323,9 @@ try {
   const wantSizes = {
     name: '56px',
     genus: '20px',
-    tab: '14px',
+    tab: '16px',
+    type: '18px',
+    ability: '17px',
     heading: '12px',
     statRow: 36,
     totalRow: 40,

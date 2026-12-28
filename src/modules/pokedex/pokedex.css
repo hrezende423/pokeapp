@@ -4379,13 +4379,57 @@
 /* ============================================================ species page */
 
 /*
-  TWO COLUMNS IN ONE SCROLLER: a sticky hero and one long right column.
+  TWO COLUMNS IN ONE SCROLLER: a sticky 520px hero and one long right column, in a
+  1200px frame ("structure A"). Every size here is a fixed one from that prototype.
 
-  The hero keeps its Figma frame (57:837) and scales with its own box. The right
-  column is set in fixed sizes, not in fractions of the window: --dp-u, the raw
-  frame unit the Learnset, Description and Sprites tabs are written in, is pinned to
-  the value it had at the old 1400px page cap, so those tabs look as they did there.
+  --dp-u, the raw frame unit the Learnset, Description and Sprites tabs are written
+  in, stays pinned to the value it had at the old 1400px page cap.
 */
+
+/*
+  INTER WITH ITS HEAVY AND ITALIC CUTS, under its own family name. The app loads
+  Inter at 400 and 500 only; adding 600 and 700 to the shared family would redraw the
+  nav's brand and the dex filters, which render from those two.
+*/
+@font-face {
+  font-family: 'Inter Species';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('@fontsource/inter/files/inter-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Inter Species';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('@fontsource/inter/files/inter-latin-500-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Inter Species';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('@fontsource/inter/files/inter-latin-600-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Inter Species';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('@fontsource/inter/files/inter-latin-700-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Inter Species';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('@fontsource/inter/files/inter-latin-400-italic.woff2') format('woff2');
+}
 .species-page {
   display: flex;
   flex-direction: column;
@@ -4415,14 +4459,44 @@
   /*
     PROPOSED TOKENS: values this page needs that design-system/dist/tokens.css does
     not have. Defined here, under the names proposed for it, until they are added.
+    The dark values are in the [data-theme='dark'] block below.
   */
+  --color-text-ghost: #ebebeb;
+  --color-text-ghost-kana: #e4e4e4;
+  --color-text-value: #1a1a1a;
+  --color-tab-active: #d81b43;
+  --color-stat-track: #e8e8e8;
+  --color-stat-fill: #3a3a3a;
+  --color-border-total: #e3e3e3;
+  --color-border-row: #ececec;
+
+  --font-family-text: 'Inter Species', var(--font-text);
+  --font-family-japanese:
+    'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Noto Sans JP', Meiryo, sans-serif;
   --font-style-hero-name-size: 56px;
+  --font-style-ability-size: 17px;
+  --font-style-tab-size: 16px;
   --font-style-value-size: 15px;
   --font-style-meta-size: 13px;
   --font-weight-label: 500;
   --font-tracking-types: 0.1em;
   --font-tracking-section: 0.12em;
+  --font-tracking-hero-ghost: 0.04em;
+  --font-tracking-hero-name: 0.14em;
+  --font-tracking-hero-region: 0.16em;
+
+  --space-5: 20px;
   --space-10: 40px;
+  --space-15: 60px;
+  --space-main-top: 30px;
+  --space-id-to-name: 6px;
+  --space-name-to-type: 5px;
+  --space-type-to-tabs: 10px;
+  --space-tabs-to-section: 25px;
+  --space-tab-underline: 14px;
+  --size-page-frame: 1200px;
+  --size-species-hero: 520px;
+  --size-tab-bar: 23px;
 
   /*
     The type inks from dist/tokens.css, for every type name on this page. Each one
@@ -4447,355 +4521,215 @@
   --type-dark: var(--color-type-text-dark);
   --type-steel: var(--color-type-text-steel);
 
-  /* 64px from the window's edge; .panel already supplies 1.25rem of it. */
-  padding-inline: calc(var(--space-16) - 1.25rem);
+  /*
+    THE FRAME: 1200px centred, 60px side padding. .panel's own padding and #root's
+    border already hold --frame-inset of it on each side, so both numbers give it
+    back; the columns land where a 1200px box with 60px padding puts them.
+  */
+  --frame-inset: calc(1.25rem + var(--border-width-thin));
+  box-sizing: border-box;
+  max-width: calc(var(--size-page-frame) - 2 * var(--frame-inset));
+  margin: 0 auto;
+  padding-inline: calc(var(--space-15) - var(--frame-inset));
   font-size: var(--font-size-body);
 }
 
-/* The hero is 520px, and gives way only when the window cannot hold both columns. */
+/* The two ghosts keep the contrast they have in light, 1.14:1 and 1.22:1. */
+[data-theme='dark'] .species-page-inner {
+  --color-text-ghost: #212121;
+  --color-text-ghost-kana: #262626;
+  --color-text-value: var(--text-primary);
+  --color-tab-active: var(--accent);
+  --color-stat-track: var(--color-data-track);
+  --color-stat-fill: var(--color-data-fill);
+  --color-border-total: var(--hairline);
+  --color-border-row: var(--hairline);
+}
+
 .species-page-cols {
-  display: grid;
-  grid-template-areas: 'hero right';
-  grid-template-columns: min(520px, 45%) minmax(0, 1fr);
-  column-gap: var(--space-12);
-  align-items: start;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-5);
+}
+
+/* The header, the tab bar, the hero and the Info tab are Inter; the other tabs are not. */
+.species-page-pinned,
+.species-banner,
+.species-page-subnav,
+.species-info {
+  --font-body: var(--font-family-text);
+  font-family: var(--font-body);
+  line-height: normal;
+  letter-spacing: normal;
 }
 
 /* The scroller starts right under the nav, so top: 0 is "below the nav". */
 .species-page-pinned {
-  grid-area: hero;
+  container-type: inline-size;
+  flex: none;
   position: sticky;
   top: 0;
-  min-width: 0;
+  width: var(--size-species-hero);
+  max-width: 100%;
 }
 
-/* The back link and the arrows, over the top of the hero's artwork box. */
+/* The back link and the arrows, over the top of the hero. */
 .species-page-herobar {
   position: absolute;
   inset: 0 0 auto;
   z-index: 4;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
 }
 
 .species-page-back {
-  font-size: var(--font-size-label);
+  margin-top: var(--space-8);
+  font-size: var(--font-style-meta-size);
+  line-height: normal;
+  letter-spacing: normal;
 }
 
 .species-page-right {
-  grid-area: right;
+  flex: 1;
+  /* Holds the .visually-hidden labels inside the scroller. Without it they hang off
+     its parent, and scrolling one into view shifts the whole page. */
+  position: relative;
   container: species-right / inline-size;
   min-width: 0;
-  /* In the column, not under both: space below the columns would push the sticky
-     hero up at the end of the scroll. */
-  padding-bottom: var(--space-12);
+  /* The bottom space is in the column, not under both: below the columns it would
+     push the sticky hero up at the end of the scroll. */
+  padding-block: var(--space-main-top) var(--space-15);
 }
 
-/* ---- the pinned column (container-sprite 57:837) */
+/* ---- the pinned column */
 
 /*
-  737 x 1031, with every child at Figma's own percentage of that box -- the table
-  is in SpeciesHero.tsx.
-
-  ITS OWN CONTAINER, so the type inside scales with the COLUMN rather than with the
-  page. That matters when the vh cap above bites: the whole treatment shrinks
-  together instead of the names outgrowing a smaller box.
+  520 x 720, every child at the prototype's own position. --hu is one px of that box:
+  exactly 1px at 520 wide, and less only where a phone is narrower than the hero, so
+  the composition shrinks together. Defined on the child because a container cannot
+  query itself.
 */
 .species-hero {
-  container-type: inline-size;
+  --hu: calc(100cqw / 520);
   position: relative;
   width: 100%;
-  /* On a short window the hero shrinks, so its names never fall below the fold. */
-  max-width: calc((100vh - 8rem) * 737 / 1031);
-  aspect-ratio: 737 / 1031;
+  height: calc(720 * var(--hu));
 }
 
-/*
-  --hu, one raw unit of THIS column, defined on the children for the same
-  self-query reason as --dp-u above.
-*/
-.species-hero > * {
-  --hu: calc(100cqw / 737);
-  /* The column's one text colour. See .species-hero-name for why it is a fixed
-     grey rather than --text-secondary. */
-  --hero-quiet: #999999;
-  /* One raw unit of type in THIS column: --dp-s inherits from
-     .species-page-inner, so the page's single type knob moves the hero too. */
-  --ht: calc(var(--hu) * var(--dp-s, 1));
-}
-
-/*
-  shadow-number 57:842: x=0 y=29, 701 x 344 in a 737 x 1031 column. LEFT-aligned,
-  95% of the width, 33% of the height, and ENTIRELY INSIDE THE BOUNDS.
-
-  That is the fix for punch-list item 1, and it is a position fix rather than a
-  size one: the design-system card's watermark genuinely does bleed off its
-  top-right, this one genuinely does not, and the previous build used the card's
-  treatment here. Same scale, different placement -- which is why this is a local
-  element and not a third `scale` on GhostWatermark.
-
-  tabular-nums is what makes "entirely inside" true for all 493 rather than for
-  #197. Plex Sans draws proportional digits by default (measured: #0001/#0002/#0003
-  are 96/100/101 raw in the MainPage frame), so a wide number would render wider
-  than the frame's box and clip again. 389 raw at a 0.6em tabular advance is
-  700.2 raw for three digits, against the frame's 701.
-*/
+/* Plex Sans, the page's one use of it: tabular digits, so every number is as wide. */
 .species-hero-ghost {
   position: absolute;
-  left: 0;
-  top: 2.813%;
-  width: 95.115%;
+  left: calc(36 * var(--hu));
+  top: calc(70 * var(--hu));
   z-index: 0;
-  font-family: var(--font-body);
+  font-family: var(--font-family-sans);
+  /* Plex Sans stops at 700. */
   font-weight: var(--font-weight-bold);
   font-variant-numeric: tabular-nums;
-  /*
-    341 raw, which draws at exactly 200px at the 1400px cap -- the size that was
-    asked for. Written as raw units rather than as `200px` so it still scales with
-    the frame on a smaller window, and so the one type knob still moves it.
-
-    THE LETTER SPACING IS WHAT MAKES THIS TIGHT. 0.2em on three tabular digits is
-    3 x 0.6em of advance plus 3 x 0.2em of tracking = 2.4em, i.e. 638 raw units of
-    the column's 737 at the current scale. It fits with 99 to spare, and it fits
-    identically for every one of the 493 because the digits are tabular -- Plex
-    Sans draws proportional digits by default and #1 would be narrower than #111.
-  */
-  font-size: calc(341 * var(--ht));
-  letter-spacing: 0.2em;
-  /* 344 / 389: the frame's box is shorter than its own type size. */
-  line-height: 0.883;
-  text-align: left;
-  color: var(--hero-quiet);
-  /*
-    20% MORE TRANSPARENT, relative rather than absolute. --ghost-watermark-opacity
-    is 0.05 on dark and 0.09 on light -- 5% white on near-black reads far stronger
-    than 5% black on near-white, which is why the token is per-mode -- so a single
-    absolute alpha here would break one of the two themes. x 0.8 keeps that
-    asymmetry and takes a fifth off both.
-  */
-  opacity: calc(var(--ghost-watermark-opacity) * 0.8);
+  font-size: calc(250 * var(--hu));
+  line-height: 1;
+  letter-spacing: var(--font-tracking-hero-ghost);
+  white-space: nowrap;
+  color: var(--color-text-ghost);
   pointer-events: none;
   user-select: none;
 }
 
-/* poke-artwork 57:843: 500 x 500 at (95, 213). No platform, no shadow, no frame. */
+/* Four digits in the width of three, or #1000 and up run into the right column. */
+.species-hero-ghost[data-digits='4'] {
+  font-size: calc(187.5 * var(--hu));
+}
+
 .species-hero-art {
   position: absolute;
-  left: 12.89%;
-  top: 20.66%;
-  width: 67.843%;
-  height: 48.497%;
+  left: calc(135 * var(--hu));
+  top: calc(183 * var(--hu));
+  width: calc(354 * var(--hu));
+  height: calc(354 * var(--hu));
   object-fit: contain;
   z-index: 1;
 }
 
-/*
-  ROTATED, and now at the TOP of the column rather than the bottom.
-
-  The frame put it at the bottom-left (a 78 x 313 box at (17, 604) turned -90deg,
-  running upward from y=917 to y=604). It was asked up against the watermark
-  instead, direction unchanged, so it now hangs from just under the watermark's
-  own box and reads upward from there.
-
-  translateX(-100%) IS WHAT MAKES `top` MEAN THE TOP. With transform-origin at
-  left top, rotate(-90deg) alone pivots the box about that point and the text
-  runs UP from it, so `top` was the BOTTOM end of the visual line and the top end
-  moved with the length of the string. Appending translateX(-100%) shifts the box
-  back down along its own (now vertical) reading axis by its own width, which
-  puts the visual TOP at `top` and leaves the reading direction alone -- so
-  "Region: Sinnoh" starts under the watermark at exactly the same place
-  "Region: Kanto" does.
-
-  26% is where the watermark's box ends: 29 raw + 341 x 0.78 x 0.883 = 264 of
-  1031. 27% is one percent of clear air below it.
-*/
+/* Reads upward: vertical text turned half round. */
 .species-hero-region {
   position: absolute;
-  left: 2.307%;
-  top: 27%;
-  transform-origin: left top;
-  transform: rotate(-90deg) translateX(-100%);
-  white-space: nowrap;
+  left: 0;
+  top: calc(250 * var(--hu));
   z-index: 2;
-  /* Light, i.e. Plex Sans at 300. The variable font is bundled at 100-700, so
-     this is a real weight and not a synthesised one; there is no --font-weight
-     token below 400 and one rule does not earn one. */
-  font-weight: 300;
-  /* 34.07 raw = 20.00px at the 1400px cap, the size asked for. Raw units rather
-     than `20px` for the same reason as the watermark's 341: the frame still has
-     to scale on a narrower window, and --dp-s still has to move it. */
-  font-size: calc(34.07 * var(--ht));
-  letter-spacing: 0.02em;
-  color: var(--hero-quiet);
-  opacity: 0.8;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  white-space: nowrap;
+  font-size: var(--font-style-caption-size);
+  font-weight: var(--font-weight-regular);
+  letter-spacing: var(--font-tracking-hero-region);
+  color: var(--text-secondary);
 }
 
-/*
-  Name-kata 57:841, ABOVE the Latin names rather than below.
-
-  CENTRED ON THE SPRITE, not on the column and not on the frame's x=85. The
-  column reads as three rows -- artwork, katakana, Latin names -- and the two text
-  rows centre on the artwork's own axis. The sprite itself did not move.
-
-  46.811% IS THE ARTWORK'S CENTRE (12.89 + 67.843/2) and translateX(-50%) puts
-  this line's own centre on it. That replaced "the artwork's box plus text-align:
-  center", which was the same axis by a different route -- but it also FIXED the
-  row's width at the artwork's 67.843%, and at 30px the widest name pair no longer
-  fits in that. Shrink-to-fit and centre is the version that does not make the
-  type size and the wrap point the same decision.
-
-  NO TRACKING COMPENSATION, and that is worth writing down because it looks like
-  it needs one. letter-spacing is NOT applied after the last character of a line
-  (CSS Text 4 says so, and Chrome measures it that way -- checked: the glyph run's
-  centre lands exactly on the artwork's centre with nothing added), so 0.2em of
-  tracking does not push a centred line half a step left. An 0.2em padding-left
-  "correction" was tried and made it worse in both directions at once.
-*/
 .species-hero-kana {
   position: absolute;
-  left: 46.811%;
-  transform: translateX(-50%);
-  /*
-    max-content, NOT auto, and this is the trap in centring an absolutely
-    positioned box by its own transform. With `left` set and `right: auto`, an
-    auto width shrink-to-fits against the space from `left` to the containing
-    block's RIGHT edge -- 53.2% of the column, not the whole of it, because the
-    transform moves the box after layout and cannot widen it. A wrapping row
-    therefore wrapped at 295px instead of at its real limit. max-content sizes to
-    the text and lets max-width do the capping.
-  */
-  width: max-content;
-  top: 69.544%;
+  left: calc(36 * var(--hu));
+  top: calc(551 * var(--hu));
   z-index: 1;
-  /* 51.1 raw = 30.00px at the cap. See the region label for why raw units. */
-  font-size: calc(51.1 * var(--ht));
-  letter-spacing: 0.2em;
-  line-height: 1.15;
+  font-family: var(--font-family-japanese);
+  font-size: calc(72 * var(--hu));
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+  letter-spacing: var(--font-tracking-heading);
   white-space: nowrap;
-  color: var(--hero-quiet);
-  opacity: 0.8;
+  color: var(--color-text-ghost-kana);
 }
 
 /*
-  Name-main 57:838 at (85, 879) and Name-roma 57:839 at (369, 882): ONE ROW, not
-  two lines. Name-roma's box starts exactly where Name-main's ends, so the frame
-  puts them side by side -- which is what the previous build got wrong by stacking
-  main / kana / roma.
-
-  A baseline flex row with a real gap rather than two absolutely-placed boxes: the
-  two boxes overlap in the frame (Name-main's 408 against a genus starting at 319
-  in the banner, and 284 here against a 305-wide roma box that its text does not
-  fill), so neither is tight, and absolute placement would collide on a long name.
+  Wraps at the gap, never inside a name. The two negative margins let a pair wider
+  than the row spread to the hero's own edges first, still centred: 109 pairs need
+  that, and only 25 of the 1025 are wider than the hero and wrap.
 */
 .species-hero-names {
   position: absolute;
-  /* The artwork's centre, so this row shares an axis with the sprite and with the
-     katakana line above it. See .species-hero-kana for why it is a centre rather
-     than a box. */
-  left: 46.811%;
-  transform: translateX(-50%);
-  /* See .species-hero-kana: auto would shrink-to-fit against the space to the
-     RIGHT of 46.811% and wrap far too early. */
-  width: max-content;
-  /*
-    76%, WHERE THE FRAME SAID 85.257%, i.e. the gap to the katakana closed by two
-    thirds. The frame's 162 raw units between the two rows were spaced for
-    katakana at 111 raw; at 51.1 the line is less than half that tall and the same
-    gap read as a hole. The katakana's own box ends at 73.99% (69.544 + 51.1 x
-    0.78 x 1.15 / 1031), so this leaves ~20 raw units -- about half a line --
-    between them.
-
-    THE KATAKANA DID NOT MOVE, deliberately: it sits directly under the artwork,
-    which ends at 69.157%, and moving it down to meet the names would have opened
-    the same hole one row higher up.
-  */
-  top: 76%;
-  margin: 0;
+  left: calc(36 * var(--hu));
+  top: calc(661 * var(--hu));
   z-index: 1;
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: center;
-  gap: calc(24 * var(--hu));
-  /*
-    THE ROW MAY WRAP, AND THAT IS THE FIX FOR THE CLIPPED NAME.
-
-    It was `white-space: nowrap` on a row starting at x=85 in a 737-wide column
-    with overflow:hidden, so any name pair wider than 652 raw units lost its
-    tail -- "Bulbasaur Fushigidane" rendered as "Bulbasaur Fushigidan". A
-    smaller type scale alone would only move which pair clips, since the
-    romanised names are data and some of them are long; the row has to be able
-    to give way. Each NAME still refuses to break internally, so the wrap always
-    happens at the gap between them.
-
-    max-width is 93.622%, i.e. twice the 46.811% centre -- the widest box that is
-    still symmetric about the sprite's axis AND inside the column, so the row can
-    never overflow the left edge no matter how long a pair is. "Bulbasaur
-    Fushigidane" is the common worst case and it fits on one line at 30px with
-    room to spare; the wrap is there for the genuinely long pairs.
-  */
-  flex-wrap: wrap;
-  max-width: 93.622%;
+  column-gap: calc(50 * var(--hu));
+  width: calc(448 * var(--hu));
+  margin: 0;
 }
 
 .species-hero-name,
 .species-hero-roma {
+  font-size: calc(32 * var(--hu));
   white-space: nowrap;
 }
 
-/*
-  ONE COLOUR FOR THE WHOLE COLUMN: --hero-quiet, #999999, at 0.8.
-
-  Every text element here -- watermark, region, katakana, both names -- is now the
-  same grey, which is what turns the column from a headline into the quiet
-  decorative half of the page. The BANNER carries the name in --text-primary, so
-  the species is still stated once at full strength; saying it twice in white was
-  the thing that made the two columns compete.
-
-  A local custom property rather than a token: #999999 is a fixed grey in both
-  themes on purpose -- it is 4.4:1 on the dark surface and 2.8:1 on the light one,
-  which is deliberately below the body-text floor because none of this is body
-  text. --text-secondary would have re-themed it and lost that.
-*/
 .species-hero-name {
-  font-family: var(--font-body);
-  /* 51.1 raw = 30.00px at the cap, the same size as the katakana and the
-     romanisation: the three names are one treatment, not a hierarchy. Back up
-     from 25px, which was a step too far down. */
-  font-size: calc(51.1 * var(--ht));
-  font-weight: var(--font-weight-bold);
-  line-height: 1.05;
-  /* Positive tracking, where it used to be -0.01em. A tightened bold headline and
-     a letter-spaced label are opposite gestures and the column is now the label. */
-  letter-spacing: 0.2em;
-  color: var(--hero-quiet);
-  opacity: 0.8;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--font-tracking-hero-name);
+  margin-left: calc(-36 * var(--hu));
+  color: var(--text-primary);
 }
 
-/* The same 30px as the other two -- it is no longer a step quieter by size, only
-   by weight and slope. Light italic: 300, the same real variable weight the region
-   label uses. */
 .species-hero-roma {
-  font-size: calc(51.1 * var(--ht));
-  letter-spacing: 0.2em;
   font-style: italic;
-  font-weight: 300;
-  line-height: 1.05;
-  color: var(--hero-quiet);
-  opacity: 0.8;
+  font-weight: var(--font-weight-regular);
+  letter-spacing: calc(4.2 * var(--hu));
+  margin-right: calc(-36 * var(--hu));
+  color: var(--text-secondary);
 }
 
 /* ---- the header: number, name and genus on one baseline, types */
 
 .species-banner {
-  display: grid;
-  gap: var(--space-2);
   min-width: 0;
 }
 
 .species-banner-number {
   margin: 0;
-  font-size: var(--font-style-body-size);
+  font-size: var(--font-style-tab-size);
+  font-weight: var(--font-weight-regular);
   color: var(--text-secondary);
 }
 
@@ -4805,6 +4739,7 @@
   flex-wrap: wrap;
   column-gap: var(--space-4);
   min-width: 0;
+  margin-top: var(--space-id-to-name);
 }
 
 /* .species-banner h2, not the class alone: App.css's `.panel h2` outranks a bare class. */
@@ -4830,10 +4765,11 @@
 .species-banner-types {
   display: flex;
   gap: var(--space-3);
+  margin-top: var(--space-name-to-type);
 }
 
 .species-banner-type {
-  font-size: var(--font-style-meta-size);
+  font-size: var(--font-style-h4-size);
   font-weight: var(--font-weight-label);
   letter-spacing: var(--font-tracking-types);
   text-transform: uppercase;
@@ -4842,27 +4778,35 @@
 /* ---- the tabs */
 
 .species-page-subnav {
-  margin-block: var(--space-6);
+  margin-top: var(--space-type-to-tabs);
   min-width: 0;
+}
+
+/* The Info tab's first heading carries its own space; the other tabs start here. */
+.species-page-panel:not([data-tab='Info']) {
+  margin-top: var(--space-6);
 }
 
 /* Previous / next species, at the hero's top right. */
 .species-page-step {
   display: flex;
-  gap: calc(10 * var(--dp-u));
+  gap: var(--space-4);
+  margin-top: calc(var(--space-6) + var(--space-1));
 }
+
 .species-page-step-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: calc(44 * var(--dp-u));
-  height: calc(44 * var(--dp-u));
+  width: var(--space-5);
+  height: var(--space-5);
   padding: 0;
   color: var(--text-secondary);
   background: none;
   border: none;
   cursor: pointer;
 }
+
 .species-page-step-button svg {
   width: 100%;
   height: 100%;
@@ -4876,13 +4820,50 @@
 }
 
 .species-page-subnav .ds-tabs {
+  box-sizing: border-box;
+  align-items: flex-start;
+  justify-content: flex-end;
   gap: var(--space-6);
+  height: var(--size-tab-bar);
+  border-bottom-color: var(--text-secondary);
 }
 
 .species-page-subnav .ds-tab {
-  font-size: var(--font-style-body-size);
+  position: relative;
+  padding: 0;
+  border-bottom: 0;
+  font-size: var(--font-style-tab-size);
   text-transform: none;
   letter-spacing: 0;
+}
+
+.species-page-subnav .ds-tab[aria-selected='true'] {
+  padding-bottom: var(--space-tab-underline);
+  color: var(--color-tab-active);
+}
+
+/* The active underline, drawn on the bar's own line: the tab's bottom edge hangs
+   below that line, because its padding is taller than what the bar leaves. */
+.species-page-subnav .ds-tab[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: calc(var(--size-tab-bar) - var(--border-width-thick));
+  height: var(--border-width-thick);
+  background: currentColor;
+}
+
+/* Too narrow for one row of tabs. */
+@container species-right (max-width: 410px) {
+  .species-page-subnav .ds-tabs {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    height: auto;
+  }
+
+  .species-page-subnav .ds-tab[aria-selected='true'] {
+    padding-bottom: 0;
+  }
 }
 
 /* ---- no ALL-CAPS micro-labels on this page */
@@ -4921,20 +4902,19 @@
   letter-spacing: 0.01em;
 }
 
-@media (max-width: 900px) {
-  /* One column: the hero comes first and scrolls away with the page. */
+/* One column, from the width where the right one could not hold the tab row. */
+@media (max-width: 1080px) {
   .species-page-cols {
-    grid-template-areas: 'hero' 'right';
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: var(--space-6);
+    flex-direction: column;
   }
 
   .species-page-pinned {
     position: relative;
   }
 
-  .species-hero {
-    max-width: 20rem;
+  .species-page-right {
+    flex: none;
+    width: 100%;
   }
 }
 
@@ -5030,21 +5010,39 @@
 
 /* ---- Info tab */
 
+/*
+  The headings carry the space between sections, so there is no gap. The numeric face
+  is off here except on the stat values, and the shared pieces (locations, type chart)
+  take the same sizes as the profile.
+*/
 .species-info {
-  gap: var(--space-8);
+  --font-numeric: var(--font-body);
+  --font-size-body: var(--font-style-value-size);
+  --font-size-label: var(--font-style-value-size);
+  --font-size-caption: var(--font-style-meta-size);
+  gap: 0;
+  font-size: var(--font-size-body);
 }
 
 /* The rows below draw their own lines; the heading adds none. */
 .species-info .species-info-heading {
-  margin-bottom: var(--space-2);
+  margin: var(--space-5) 0 var(--space-2);
   padding-bottom: 0;
   border-bottom: 0;
 }
 
+.species-info [data-testid='species-abilities-section'] .species-info-heading {
+  margin-top: var(--space-tabs-to-section);
+}
+
+.species-info [data-testid='species-profile'] .species-info-heading {
+  margin-bottom: var(--space-1);
+}
+
 .species-abilities {
   margin: 0;
-  font-size: var(--font-style-value-size);
-  color: var(--text-primary);
+  font-size: var(--font-style-ability-size);
+  color: var(--color-text-value);
 }
 
 .species-abilities.species-meta-none,
@@ -5073,8 +5071,9 @@
 
 .species-profile .ds-stat-list > .ds-stat-row,
 .species-profile .ds-stat-list > .ds-stat-row:last-child {
+  gap: var(--space-4);
   padding: var(--space-3) 0;
-  border-bottom: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--color-border-row);
 }
 
 .species-profile .ds-stat-label {
@@ -5083,7 +5082,7 @@
   text-transform: none;
 }
 
-@container species-right (max-width: 30rem) {
+@container species-right (max-width: 480px) {
   .species-profile .ds-stat-list {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -5240,36 +5239,37 @@
   list-style: none;
 }
 
-/* Label, value, bar. The total uses the same columns, so its number lines up. */
+/* Label, value, bar. The total uses the same widths, so its number lines up. */
 .species-stat-bars li,
 .species-stat-total {
-  display: grid;
-  grid-template-columns: 40px 36px minmax(0, 1fr);
-  column-gap: var(--space-4);
+  display: flex;
   align-items: center;
+  gap: var(--space-4);
   height: 36px;
 }
 
 .species-stat-total {
   box-sizing: border-box;
   height: 40px;
-  margin: 0;
-  border-top: 1px solid var(--hairline);
-}
-
-.species-stat-name,
-.species-stat-value {
-  font-family: var(--font-numeric);
-  font-variant-numeric: tabular-nums;
+  margin: var(--space-1) 0 0;
+  border-top: 1px solid var(--color-border-total);
 }
 
 .species-stat-name {
+  flex: none;
+  width: 40px;
   font-size: var(--font-style-meta-size);
+  font-weight: var(--font-weight-label);
   color: var(--text-secondary);
 }
 
 .species-stat-value {
-  font-size: var(--font-style-value-size);
+  flex: none;
+  width: 36px;
+  font-family: var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--font-style-body-size);
+  font-weight: var(--font-weight-label);
   text-align: right;
   color: var(--text-primary);
 }
@@ -5279,10 +5279,11 @@
 }
 
 .species-stat-track {
+  flex: 1;
   height: var(--size-bar-height);
   min-width: 0;
   border-radius: var(--radius-sm);
-  background: var(--color-data-track);
+  background: var(--color-stat-track);
   overflow: hidden;
 }
 
@@ -5290,7 +5291,7 @@
   display: block;
   height: 100%;
   border-radius: var(--radius-sm);
-  background: var(--color-data-fill);
+  background: var(--color-stat-fill);
 }
 
 /* ---- Evolution tab */
@@ -5753,6 +5754,54 @@
 .species-learn-group [data-testid='species-learn-machine-rows'] th:nth-child(7),
 .species-learn-group [data-testid='species-learn-machine-rows'] td:nth-child(7) {
   width: 3.5rem;
+}
+
+/*
+  At the column's own 540px the rem widths above add up to more than the table, so the
+  browser fitted each table to its contents and the two stopped lining up. A set width is
+  what makes the shared `table-layout: fixed` apply, and shares of it are the same in
+  both tables. Narrower than this they do not fit.
+*/
+@container species-right (min-width: 530px) {
+  .species-learn-group [data-testid='species-learn-level-up-rows'],
+  .species-learn-group [data-testid='species-learn-machine-rows'] {
+    width: 100%;
+  }
+
+  .species-learn-group [data-testid='species-learn-level-up-rows'] th:first-child,
+  .species-learn-group [data-testid='species-learn-machine-rows'] th:first-child {
+    width: 15%;
+  }
+
+  .species-learn-group [data-testid='species-learn-level-up-rows'] th:nth-child(2),
+  .species-learn-group [data-testid='species-learn-machine-rows'] th:nth-child(2) {
+    width: 28%;
+  }
+
+  .species-learn-group [data-testid='species-learn-level-up-rows'] th:nth-child(3),
+  .species-learn-group [data-testid='species-learn-machine-rows'] th:nth-child(3) {
+    width: 14%;
+  }
+
+  .species-learn-group [data-testid='species-learn-level-up-rows'] th:nth-child(4),
+  .species-learn-group [data-testid='species-learn-machine-rows'] th:nth-child(4) {
+    width: 16%;
+  }
+
+  .species-learn-group [data-testid='species-learn-level-up-rows'] th:nth-child(5),
+  .species-learn-group [data-testid='species-learn-machine-rows'] th:nth-child(5) {
+    width: 9.5%;
+  }
+
+  .species-learn-group [data-testid='species-learn-level-up-rows'] th:nth-child(6),
+  .species-learn-group [data-testid='species-learn-machine-rows'] th:nth-child(6) {
+    width: 9.5%;
+  }
+
+  .species-learn-group [data-testid='species-learn-level-up-rows'] th:nth-child(7),
+  .species-learn-group [data-testid='species-learn-machine-rows'] th:nth-child(7) {
+    width: 8%;
+  }
 }
 
 /* The locations table: place first and widest, then three narrow facts. */

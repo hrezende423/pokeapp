@@ -5,8 +5,8 @@
  * the back link and the previous/next arrows, is position: sticky inside it, so it
  * stays under the nav while the right column (header, tabs, tab content) moves.
  *
- * The hero still draws its Figma frame (57:837) at percentages of its own box. The
- * right column no longer scales with the window: see "species page" in pokedex.css.
+ * Both columns have fixed sizes in a centred 1200px frame: see "species page" in
+ * pokedex.css.
  *
  * The header and the tabs sit outside the tab switch, so changing tab never
  * remounts them. Only one tab is mounted at a time.

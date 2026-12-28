@@ -823,9 +823,9 @@ try {
   // -------------------------------------------------------------- ITEM 6
   hr('ITEM 6 (DOM) — sticky hero, one page scroller, nothing overflows')
   /*
-    A 520px HERO AND A FLEXIBLE RIGHT COLUMN, 48px apart, 64px from the window's
-    edges, in one scroller. The hero gives way (45% of the page) only when the
-    window cannot hold 520px beside a usable column.
+    A 1200px FRAME, CENTRED: 60px side padding, a 520px hero, a 20px gap and a 540px
+    right column. Under 1080px, where the right column could not hold its tab row, the
+    two stack.
   */
   const measureLayout = () =>
     page.evaluate(() => {
@@ -852,11 +852,11 @@ try {
     layout.position === 'sticky' && layout.overflowY === 'visible',
     `${layout.position} ${layout.overflowY}`,
   )
-  check('48px separate the columns', Math.abs(layout.gap - 48) <= 1, `${layout.gap}px`)
+  check('20px separate the columns', Math.abs(layout.gap - 20) <= 1, `${layout.gap}px`)
   check(
-    'the page keeps 64px from the window’s edges',
-    Math.abs(layout.edgeLeft - 64) <= 2 && Math.abs(layout.edgeRight - 64) <= 2,
-    `${layout.edgeLeft} / ${layout.edgeRight}`,
+    'the columns are a centred 1080px, i.e. a 1200px frame with 60px padding',
+    Math.abs(layout.cols - 1080) <= 1 && Math.abs(layout.edgeLeft - layout.edgeRight) <= 1,
+    `${layout.cols}px, ${layout.edgeLeft} / ${layout.edgeRight}`,
   )
   check(
     'the right column takes the rest',
@@ -864,21 +864,21 @@ try {
     `(${layout.right} of ${layout.cols})`,
   )
 
-  // Only the right column grows (until the app shell's own cap); the hero gives way on a narrow one.
+  // The frame stops at 1200px; on a narrow window the columns stack.
   await page.setViewportSize({ width: 1900, height: 1000 })
   await page.waitForTimeout(200)
   const wideLayout = await measureLayout()
   check(
-    'a wider window goes to the right column, not the hero',
-    Math.abs(wideLayout.pinned - 520) <= 1 && wideLayout.right > layout.right + 50,
+    'a wider window changes neither column',
+    Math.abs(wideLayout.pinned - 520) <= 1 && Math.abs(wideLayout.right - 540) <= 1,
     `hero ${wideLayout.pinned} right ${wideLayout.right}`,
   )
   await page.setViewportSize({ width: 1024, height: 800 })
   await page.waitForTimeout(200)
   const narrowLayout = await measureLayout()
   check(
-    'a 1024px window keeps both columns, the hero at 45%',
-    Math.abs(narrowLayout.pinned - narrowLayout.cols * 0.45) <= 1 && narrowLayout.right > 400,
+    'a 1024px window stacks them, the hero still 520px',
+    Math.abs(narrowLayout.pinned - 520) <= 1 && Math.abs(narrowLayout.right - narrowLayout.cols) <= 1,
     `hero ${narrowLayout.pinned} right ${narrowLayout.right}`,
   )
   await page.setViewportSize({ width: 1500, height: 1000 })
@@ -936,8 +936,8 @@ try {
       belowBanner: nr.top >= banner.getBoundingClientRect().bottom - 2,
       abovePanel: nr.bottom <= document.querySelector('.species-page-panel').getBoundingClientRect().top + 2,
       tabs: [...nav.querySelectorAll('.ds-tab')].map((e) => e.textContent.trim()),
-      activeUnderline: getComputedStyle(nav.querySelector('.ds-tab[aria-selected="true"]'))
-        .borderBottomWidth,
+      activeUnderline: getComputedStyle(nav.querySelector('.ds-tab[aria-selected="true"]'), '::after')
+        .height,
     }
   })
   log(`  sub-nav tabs: ${subnav.tabs.join(' | ')}  activeUnderline=${subnav.activeUnderline}`)
