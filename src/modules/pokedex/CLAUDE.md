@@ -89,8 +89,8 @@ one line away in `speciesQuery.ts` once the reading is chosen.
 - **Fonts**: the hero, header, tabs and Info tab use their own family,
   `'Inter Species'`, because the app loads Inter only at 400 and 500 and more weights
   under that name would redraw the nav. Italics are Light (300), the only italic face
-  it has. The stat values, the dex number and the profile's numbers are Martian Mono;
-  the ghost number is Plex Sans.
+  it has. The dex number and every number on the Info tab are Martian Mono; the
+  ghost number behind the artwork is Inter Bold.
 - **The page maps `--type-*` to `--color-type-text-*`**: the app-wide Dark and
   Ghost are only 4.16:1 in dark mode. The header draws its own type labels
   because the shared `TypeLabel` has no Fairy.

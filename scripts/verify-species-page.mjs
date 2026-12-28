@@ -2272,7 +2272,7 @@ try {
   log(`  column: ${JSON.stringify(column, null, 1).replace(/\n/g, '\n  ')}`)
 
   const wantType = {
-    ghost: { color: 'rgb(235, 235, 235)', fontSize: 250, weight: '700', family: 'IBM Plex Sans', tracking: 10 },
+    ghost: { color: 'rgb(235, 235, 235)', fontSize: 200, weight: '700', family: 'Inter Species', tracking: 8 },
     region: { color: 'rgb(107, 107, 107)', fontSize: 12, weight: '400', family: 'Inter Species', tracking: 1.92 },
     kana: { color: 'rgb(228, 228, 228)', fontSize: 72, weight: '700', family: 'Hiragino Sans', tracking: 4.32 },
     name: { color: 'rgb(20, 20, 20)', fontSize: 32, weight: '600', family: 'Inter Species', tracking: 4.48 },
@@ -2372,7 +2372,7 @@ try {
     type: '16px',
     ability: '17px',
     heading: '12px',
-    statRow: 36,
+    statRow: 30,
     totalRow: 40,
     bar: 8,
     rowPad: '12px',

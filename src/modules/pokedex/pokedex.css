@@ -4492,11 +4492,9 @@
   --space-5: 20px;
   --space-10: 40px;
   --space-15: 60px;
-  --space-main-top: 30px;
   --space-id-to-name: 6px;
   --space-name-to-type: 5px;
   --space-type-to-tabs: 10px;
-  --space-tabs-to-section: 25px;
   --space-tab-underline: 14px;
   --size-page-frame: 1200px;
   --size-species-hero: 520px;
@@ -4588,7 +4586,7 @@
 }
 
 .species-page-back {
-  margin-top: var(--space-8);
+  margin-top: var(--space-1);
   font-size: var(--font-style-meta-size);
   line-height: normal;
   letter-spacing: normal;
@@ -4603,7 +4601,7 @@
   min-width: 0;
   /* The bottom space is in the column, not under both: below the columns it would
      push the sticky hero up at the end of the scroll. */
-  padding-block: var(--space-main-top) var(--space-15);
+  padding-block: var(--space-1) var(--space-15);
 }
 
 /* ---- the pinned column */
@@ -4623,17 +4621,16 @@
   height: calc(720 * var(--hu));
 }
 
-/* Plex Sans, the page's one use of it: tabular digits, so every number is as wide. */
+/* Tabular digits, so every number is as wide. */
 .species-hero-ghost {
   position: absolute;
   left: calc(36 * var(--hu));
   top: calc(70 * var(--hu));
   z-index: 0;
-  font-family: var(--font-family-sans);
-  /* Plex Sans stops at 700. */
+  font-family: var(--font-family-text);
   font-weight: var(--font-weight-bold);
   font-variant-numeric: tabular-nums;
-  font-size: calc(250 * var(--hu));
+  font-size: calc(200 * var(--hu));
   line-height: 1;
   letter-spacing: var(--font-tracking-hero-ghost);
   white-space: nowrap;
@@ -4644,7 +4641,7 @@
 
 /* Four digits in the width of three, or #1000 and up run into the right column. */
 .species-hero-ghost[data-digits='4'] {
-  font-size: calc(187.5 * var(--hu));
+  font-size: calc(150 * var(--hu));
 }
 
 .species-hero-art {
@@ -4808,7 +4805,7 @@
 .species-page-step {
   display: flex;
   gap: var(--space-4);
-  margin-top: calc(var(--space-6) + var(--space-1));
+  margin-top: var(--space-1);
 }
 
 .species-page-step-button {
@@ -5033,14 +5030,11 @@
 /* ---- Info tab */
 
 /*
-  The headings carry the space between sections, so there is no gap. The numeric face
-  is off here except on the stat values, and the shared pieces (locations, type chart)
-  take the same sizes as the profile.
+  The headings carry the space between sections, so there is no gap. Every number
+  is Martian Mono.
 */
 .species-info {
-  --font-numeric: var(--font-body);
-  --font-size-body: var(--font-style-value-size);
-  --font-size-label: var(--font-style-value-size);
+  --font-numeric: var(--font-family-mono);
   --font-size-caption: var(--font-style-meta-size);
   gap: 0;
   font-size: var(--font-size-body);
@@ -5048,13 +5042,13 @@
 
 /* The rows below draw their own lines; the heading adds none. */
 .species-info .species-info-heading {
-  margin: var(--space-4) 0 var(--space-1);
+  margin: var(--space-4) 0 var(--space-2);
   padding-bottom: 0;
   border-bottom: 0;
 }
 
 .species-info [data-testid='species-abilities-section'] .species-info-heading {
-  margin-top: var(--space-tabs-to-section);
+  margin-top: var(--space-tab-underline);
 }
 
 .species-abilities {
@@ -5080,11 +5074,6 @@
   font-size: var(--font-style-caption-size);
   font-style: normal;
   font-weight: var(--font-weight-regular);
-}
-
-/* The profile's numbers are Martian Mono, like the stat values. */
-.species-profile {
-  --font-numeric: var(--font-family-mono);
 }
 
 /* Martian Mono is wider and heavier than Inter at the same size. */
@@ -5120,6 +5109,11 @@
   .species-profile .ds-stat-list {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* On this tab only: the shared table everywhere else keeps its size. */
+.species-info .data-table {
+  font-size: var(--font-style-label-size);
 }
 
 /* Same for the shared table's cell padding: 5px 7px in absolute px, against a
@@ -5236,7 +5230,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-4);
-  height: 36px;
+  height: 30px;
 }
 
 .species-stat-total {
