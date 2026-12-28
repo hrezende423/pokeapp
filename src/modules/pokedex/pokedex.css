@@ -4798,7 +4798,7 @@
 
 /* The Info tab's first heading carries its own space; the other tabs start here. */
 .species-page-panel:not([data-tab='Info']) {
-  margin-top: var(--space-6);
+  margin-top: var(--space-4);
 }
 
 /* Previous / next species, at the hero's top right. */
@@ -5042,7 +5042,7 @@
 
 /* The rows below draw their own lines; the heading adds none. */
 .species-info .species-info-heading {
-  margin: var(--space-4) 0 var(--space-2);
+  margin: var(--space-4) 0;
   padding-bottom: 0;
   border-bottom: 0;
 }
