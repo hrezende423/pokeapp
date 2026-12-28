@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { Fragment, useMemo } from 'react'
 import { getType, resolveTypesForGeneration } from '../../data'
 import type { Species, Variety } from '../../data'
 
@@ -75,16 +75,22 @@ export function SpeciesBanner({
       </div>
 
       <div className="species-banner-types" data-testid="species-banner-types">
-        {typeNames.map((name) => (
-          <span
-            key={name}
-            className="species-banner-type"
-            data-ds="type-label"
-            data-type={name}
-            style={{ color: `var(--color-type-text-${name}, var(--text-secondary))` }}
-          >
-            {name}
-          </span>
+        {typeNames.map((name, i) => (
+          <Fragment key={name}>
+            {i > 0 && (
+              <span className="species-banner-type-sep" aria-hidden>
+                ·
+              </span>
+            )}
+            <span
+              className="species-banner-type"
+              data-ds="type-label"
+              data-type={name}
+              style={{ color: `var(--color-type-text-${name}, var(--text-secondary))` }}
+            >
+              {name}
+            </span>
+          </Fragment>
         ))}
       </div>
     </header>

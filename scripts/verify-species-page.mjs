@@ -358,7 +358,7 @@ try {
     gen4Facts.eggGroups.join(', '),
   )
   check(
-    'gender ratio bar carries the split',
+    'the gender ratio carries the split',
     gen4Facts.gender.male === '87.5' && gen4Facts.gender.female === '12.5',
     `${gen4Facts.gender.male}/${gen4Facts.gender.female}`,
   )
@@ -982,10 +982,10 @@ try {
     loc.scope === 'all-games',
     loc.scope ?? '',
   )
-  check('and says so', /every game/i.test(loc.scopeNote ?? ''), loc.scopeNote)
+  check('with no scope line above the table', loc.scopeNote === null, loc.scopeNote ?? '')
   /* Every game means every game LOADED, so a partial answer must not pass as a
      complete one -- the caption that would say so must be absent. */
-  check('with no partition missing from the answer', !loc.partial, loc.scopeNote)
+  check('with no partition missing from the answer', !loc.partial)
 
   await backToGrid()
   await openSpecies(16) // Pidgey — common wild encounter in every Gen 1-4 game
@@ -1478,6 +1478,37 @@ try {
   log(`  stray text nodes: ${hero.strayText.join(', ')}`)
 
   check('the hero is 520 x 720', near(hero.width, 520) && near(hero.height, 720), `${hero.width} x ${hero.height}`)
+
+  /* A sticky box taller than its scroller moves at the end of the scroll, so in a
+     short window the hero has to shrink to fit. */
+  const roomy = page.viewportSize()
+  await page.setViewportSize({ width: 1221, height: 593 })
+  const short = await page.evaluate(async () => {
+    const scroller = document.querySelector('[data-testid="species-page-scroll"]')
+    const box = () => document.querySelector('[data-testid="species-hero"]').getBoundingClientRect()
+    const before = box()
+    scroller.scrollTop = scroller.scrollHeight
+    await new Promise((r) => setTimeout(r, 300))
+    scroller.scrollTop = scroller.scrollHeight
+    await new Promise((r) => setTimeout(r, 100))
+    const out = {
+      moved: box().top - before.top,
+      scrolled: scroller.scrollTop,
+      height: before.height,
+      room: scroller.clientHeight,
+      ratio: before.width / before.height,
+    }
+    scroller.scrollTop = 0
+    return out
+  })
+  log(`  short window: ${JSON.stringify(short)}`)
+  check(
+    'in a short window the hero fits and never scrolls',
+    short.scrolled > 0 && Math.abs(short.moved) < 0.5 && short.height <= short.room + 0.5,
+    `moved ${short.moved}, ${short.height} in ${short.room}`,
+  )
+  check('and keeps its proportions', near(short.ratio, 520 / 720, 0.005), short.ratio.toFixed(3))
+  await page.setViewportSize(roomy)
   check(
     'the ghost number is fully inside the column',
     hero.ghost.x >= 0 && hero.ghost.right <= hero.width && hero.ghost.bottom <= hero.height,
@@ -1914,9 +1945,9 @@ try {
   )
   log(`  profile: ${JSON.stringify(profile)}`)
   check(
-    'the profile lists its ten facts in order',
+    'the profile lists its thirteen facts in order',
     profile.map((r) => r.label).join(', ') ===
-      'Height, Weight, Gender ratio, EV yield, Egg group, Hatch time, Growth rate, Catch rate, Base friendship, XP yield',
+      'Height, Weight, Gender ratio, EV yield, Egg group, Hatch time, Growth rate, Catch rate, Base friendship, XP yield, Held items, Shape, Body colour',
     profile.map((r) => r.label).join(', '),
   )
   check(
@@ -1926,81 +1957,58 @@ try {
     ),
   )
 
-  // ---------------------------------------------------------- the gender bar
+  // ---------------------------------------------------------- the gender ratio
   /*
-    --accent FOR FEMALE, THE PAGE'S INK FOR MALE, and a full grey bar for a
-    genderless species. The resolved rgb() strings are compared against the tokens
-    read from the document rather than hard-coded, so a palette change moves both
-    sides of the assertion together.
+    TEXT ONLY, the signs in blue and red (owner, 2026-12-28). The colours are compared
+    against the tokens read from the page, so a palette change moves both sides.
   */
-  const genderColors = await page.evaluate(() => {
-    const root = getComputedStyle(document.documentElement)
-    const probe = document.createElement('span')
-    document.body.appendChild(probe)
-    const resolve = (v) => {
-      probe.style.color = v
-      return getComputedStyle(probe).color
-    }
-    const male = document.querySelector('.species-gender-male')
-    const female = document.querySelector('.species-gender-female')
-    const out = {
-      accent: resolve(root.getPropertyValue('--accent').trim()),
-      ink: resolve(root.getPropertyValue('--text-primary').trim()),
-      maleBg: male ? getComputedStyle(male).backgroundColor : null,
-      femaleBg: female ? getComputedStyle(female).backgroundColor : null,
-      maleWidth: male ? male.style.width : null,
-      femaleWidth: female ? female.style.width : null,
-    }
-    probe.remove()
-    return out
-  })
-  log(`  gender: ${JSON.stringify(genderColors)}`)
+  const genderText = () =>
+    page.evaluate(() => {
+      const wrap = document.querySelector('[data-testid="gender-ratio"]')
+      const probe = document.createElement('span')
+      document.querySelector('.species-page-inner').appendChild(probe)
+      const resolve = (v) => {
+        probe.style.color = `var(${v})`
+        return getComputedStyle(probe).color
+      }
+      const sign = (which) => {
+        const el = wrap.querySelector(`[data-sign="${which}"]`)
+        return el ? getComputedStyle(el).color : null
+      }
+      const num = wrap.querySelector('.num')
+      const out = {
+        text: wrap.textContent.replace(/\s+/g, ' ').trim(),
+        flagged: wrap.getAttribute('data-genderless'),
+        graphics: wrap.querySelectorAll('[style*="width"]').length,
+        male: sign('male'),
+        female: sign('female'),
+        blue: resolve('--color-gender-male'),
+        red: resolve('--color-gender-female'),
+        numFont: num ? getComputedStyle(num).fontFamily : null,
+      }
+      probe.remove()
+      return out
+    })
+  const gender = await genderText()
+  log(`  gender: ${JSON.stringify(gender)}`)
+  check('the gender ratio is text', gender.text === '87.5% ♂ · 12.5% ♀', gender.text)
+  check('with no bar', gender.graphics === 0, `${gender.graphics}`)
   check(
-    'the female share is --accent',
-    genderColors.femaleBg === genderColors.accent,
-    `${genderColors.femaleBg} vs ${genderColors.accent}`,
+    'a blue ♂ and a red ♀',
+    gender.male === gender.blue && gender.female === gender.red && gender.blue !== gender.red,
+    `${gender.male} / ${gender.female}`,
   )
-  check(
-    'the male share is the page’s ink, i.e. white on the dark theme',
-    genderColors.maleBg === genderColors.ink,
-    `${genderColors.maleBg} vs ${genderColors.ink}`,
-  )
-  check(
-    'and the two widths are the real split',
-    genderColors.maleWidth === '87.5%' && genderColors.femaleWidth === '12.5%',
-    `${genderColors.maleWidth} / ${genderColors.femaleWidth}`,
-  )
+  check('the profile numbers are Martian Mono', /^"?Martian Mono/.test(gender.numFont ?? ''), gender.numFont ?? '')
 
   await backToGrid()
   await openSpecies(81) // Magnemite — genderless
   await page.waitForSelector('[data-testid="species-info"]', { timeout: 30000 })
-  const genderless = await page.evaluate(() => {
-    const wrap = document.querySelector('[data-testid="gender-ratio"]')
-    const bar = document.querySelector('.species-gender-none')
-    const track = document.querySelector('.species-gender-track')
-    return {
-      flagged: wrap?.getAttribute('data-genderless'),
-      hasBar: bar != null,
-      fullWidth:
-        bar && track ? bar.getBoundingClientRect().width / track.getBoundingClientRect().width : 0,
-      color: bar ? getComputedStyle(bar).backgroundColor : null,
-      opacity: bar ? getComputedStyle(bar).opacity : null,
-      legend: document.querySelector('.species-gender-legend')?.textContent?.trim() ?? null,
-    }
-  })
-  log(`  genderless: ${JSON.stringify(genderless)}`)
-  check('a genderless species gets a full bar, not an absent one', genderless.hasBar)
+  const genderless = await genderText()
   check(
-    'and it spans the whole track',
-    genderless.fullWidth > 0.99,
-    genderless.fullWidth.toFixed(3),
+    'a genderless species says so in words',
+    genderless.flagged === 'true' && genderless.text === 'Genderless',
+    genderless.text,
   )
-  check(
-    'in the grey the female segment used to be',
-    genderless.opacity === '0.45',
-    genderless.opacity ?? '',
-  )
-  check('still saying so in words', genderless.legend === 'Genderless', genderless.legend ?? '')
 
   // ------------------------------------------------- the hero names never clip
   /*
@@ -2231,7 +2239,7 @@ try {
     region: { color: 'rgb(107, 107, 107)', fontSize: 12, weight: '400', family: 'Inter Species', tracking: 1.92 },
     kana: { color: 'rgb(228, 228, 228)', fontSize: 72, weight: '700', family: 'Hiragino Sans', tracking: 4.32 },
     name: { color: 'rgb(20, 20, 20)', fontSize: 32, weight: '600', family: 'Inter Species', tracking: 4.48 },
-    roma: { color: 'rgb(107, 107, 107)', fontSize: 32, weight: '400', family: 'Inter Species', tracking: 4.2 },
+    roma: { color: 'rgb(107, 107, 107)', fontSize: 32, weight: '300', family: 'Inter Species', tracking: 4.2 },
   }
   for (const [key, want] of Object.entries(wantType)) {
     const got = column[key]
@@ -2321,10 +2329,10 @@ try {
     }
   })
   const wantSizes = {
-    name: '56px',
+    name: '40px',
     genus: '20px',
     tab: '16px',
-    type: '18px',
+    type: '16px',
     ability: '17px',
     heading: '12px',
     statRow: 36,
@@ -2349,12 +2357,6 @@ try {
     shorter cell used to hang from the top of it. That is only visible on the
     ROWS THAT DIFFER, so a whole-block average would hide it; every pair is
     checked, and the log names the tallest one.
-
-    THE GENDER BAR IS ONE OBJECT, requested explicitly: the bar and the "88% male
-    · 12% female" legend centre together, not each on its own. It is a flex column
-    in the CSS, so the check is that the WRAPPER's centre is the row's centre --
-    if the two pieces were being placed independently, the wrapper's own box would
-    not be what sits in the middle.
   */
   const centred = await page.evaluate(() => {
     const rows = [...document.querySelectorAll('.species-profile .ds-stat-row')]
@@ -2383,8 +2385,6 @@ try {
         valueRight: Math.round(r.right - value.getBoundingClientRect().right),
       }
     })
-    const gender = document.querySelector('.species-gender')
-    const genderRow = gender?.closest('.ds-stat-row')
     return {
       rows: measured,
       /* `normal` is a grid's zero gap. */
@@ -2397,9 +2397,6 @@ try {
       alignItems: getComputedStyle(rows[0]).alignItems,
       valueAlignContent: getComputedStyle(rows[0].querySelector('.ds-stat-value')).alignContent,
       tierAlignItems: getComputedStyle(document.querySelector('.type-matchup-tier')).alignItems,
-      genderOff: gender && genderRow ? mid(gender) - mid(genderRow) : null,
-      genderHeight: gender ? Math.round(gender.getBoundingClientRect().height) : null,
-      genderRowHeight: genderRow ? Math.round(genderRow.getBoundingClientRect().height) : null,
     }
   })
   const tallest = [...centred.rows].sort((a, b) => b.height - a.height)[0]
@@ -2430,13 +2427,6 @@ try {
     'a wrapped value cluster centres as a block, not from its first line',
     centred.valueAlignContent === 'center',
     centred.valueAlignContent,
-  )
-  /* The row that made this visible: the gender bar is two lines tall and every
-     other row in the pair is one, so it is the case with real slack to sit in. */
-  check(
-    'the gender bar and its % legend centre as one unit',
-    centred.genderOff != null && Math.abs(centred.genderOff) <= 0.75,
-    `${centred.genderOff?.toFixed(2)}px, ${centred.genderHeight}px inside a ${centred.genderRowHeight}px row`,
   )
   check(
     'and nothing moved horizontally: labels left, values right',

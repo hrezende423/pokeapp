@@ -87,12 +87,6 @@ export function TypeMatchupChart({
       data-tiers={tiers.length}
       data-generation={generation}
     >
-      <p className="type-matchup-caption">
-        Damage taken by <span className="type-matchup-defender">{defending.join(' / ')}</span> from
-        each of the <span className="num">{rows.length}</span> attacking types in{' '}
-        {generation === 1 ? 'Generation I' : `Generation ${generation}`}.
-      </p>
-
       <dl className="type-matchup-tiers">
         {tiers.map((tier) => (
           <div

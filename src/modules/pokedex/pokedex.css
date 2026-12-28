@@ -4426,11 +4426,13 @@
 @font-face {
   font-family: 'Inter Species';
   font-style: italic;
-  font-weight: 400;
+  font-weight: 300;
   font-display: swap;
-  src: url('@fontsource/inter/files/inter-latin-400-italic.woff2') format('woff2');
+  src: url('@fontsource/inter/files/inter-latin-300-italic.woff2') format('woff2');
 }
 .species-page {
+  /* cqh inside the page is the scroller's visible height: the hero fits itself to it. */
+  container-type: size;
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -4469,11 +4471,13 @@
   --color-stat-fill: #3a3a3a;
   --color-border-total: #e3e3e3;
   --color-border-row: #ececec;
+  --color-gender-male: var(--color-type-text-water);
+  --color-gender-female: var(--color-type-text-fighting);
 
   --font-family-text: 'Inter Species', var(--font-text);
   --font-family-japanese:
     'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Noto Sans JP', Meiryo, sans-serif;
-  --font-style-hero-name-size: 56px;
+  --font-style-hero-name-size: 40px;
   --font-style-ability-size: 17px;
   --font-style-tab-size: 16px;
   --font-style-value-size: 15px;
@@ -4549,7 +4553,7 @@
 .species-page-cols {
   display: flex;
   align-items: flex-start;
-  gap: var(--space-5);
+  gap: var(--space-4);
 }
 
 /* The header, the tab bar, the hero and the Info tab are Inter; the other tabs are not. */
@@ -4606,14 +4610,16 @@
 
 /*
   520 x 720, every child at the prototype's own position. --hu is one px of that box:
-  exactly 1px at 520 wide, and less only where a phone is narrower than the hero, so
-  the composition shrinks together. Defined on the child because a container cannot
-  query itself.
+  exactly 1px when 520 x 720 fits, and less where the window is shorter or narrower,
+  so the composition shrinks together. It must fit the height: a sticky box taller
+  than its scroller is pushed up at the end of the scroll. Defined on the child
+  because a container cannot query itself.
 */
 .species-hero {
-  --hu: calc(100cqw / 520);
+  --hu: min(100cqw / 520, 100cqh / 720);
   position: relative;
-  width: 100%;
+  width: calc(520 * var(--hu));
+  margin-inline: auto;
   height: calc(720 * var(--hu));
 }
 
@@ -4714,7 +4720,7 @@
 
 .species-hero-roma {
   font-style: italic;
-  font-weight: var(--font-weight-regular);
+  font-weight: var(--font-weight-light);
   letter-spacing: calc(4.2 * var(--hu));
   margin-right: calc(-36 * var(--hu));
   color: var(--text-secondary);
@@ -4759,20 +4765,31 @@
   margin: 0;
   font-size: var(--font-style-h3-size);
   font-style: italic;
+  font-weight: var(--font-weight-light);
   color: var(--text-secondary);
 }
 
 .species-banner-types {
   display: flex;
-  gap: var(--space-3);
+  align-items: baseline;
+  gap: var(--space-2);
   margin-top: var(--space-name-to-type);
 }
 
-.species-banner-type {
-  font-size: var(--font-style-h4-size);
+.species-banner-type,
+.species-banner-type-sep {
+  font-size: var(--font-style-tab-size);
   font-weight: var(--font-weight-label);
   letter-spacing: var(--font-tracking-types);
   text-transform: uppercase;
+}
+
+/* Takes back the tracking after the first type, so the dot sits midway. */
+.species-banner-type-sep {
+  margin-left: calc(-1 * var(--font-tracking-types));
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-secondary);
 }
 
 /* ---- the tabs */
@@ -4912,6 +4929,11 @@
     position: relative;
   }
 
+  /* Not pinned here, so only the width limits it. */
+  .species-hero {
+    --hu: calc(100cqw / 520);
+  }
+
   .species-page-right {
     flex: none;
     width: 100%;
@@ -5026,17 +5048,13 @@
 
 /* The rows below draw their own lines; the heading adds none. */
 .species-info .species-info-heading {
-  margin: var(--space-5) 0 var(--space-2);
+  margin: var(--space-4) 0 var(--space-1);
   padding-bottom: 0;
   border-bottom: 0;
 }
 
 .species-info [data-testid='species-abilities-section'] .species-info-heading {
   margin-top: var(--space-tabs-to-section);
-}
-
-.species-info [data-testid='species-profile'] .species-info-heading {
-  margin-bottom: var(--space-1);
 }
 
 .species-abilities {
@@ -5052,6 +5070,7 @@
 
 .species-ability[data-hidden-ability='true'] {
   font-style: italic;
+  font-weight: var(--font-weight-light);
   color: var(--text-secondary);
 }
 
@@ -5060,6 +5079,21 @@
   margin-left: var(--space-1);
   font-size: var(--font-style-caption-size);
   font-style: normal;
+  font-weight: var(--font-weight-regular);
+}
+
+/* The profile's numbers are Martian Mono, like the stat values. */
+.species-profile {
+  --font-numeric: var(--font-family-mono);
+}
+
+/* Martian Mono is wider and heavier than Inter at the same size. */
+.species-profile .num {
+  font-size: 0.92em;
+}
+
+.species-profile [data-testid='hatch-time'] .move-unit {
+  margin-left: var(--space-1);
 }
 
 /* Label and value pairs in two columns that share their rows, read left to right. */
@@ -5170,65 +5204,22 @@
   cursor: default;
 }
 
-/* ---- Info tab: gender ratio bar */
+/* ---- Info tab: gender ratio, text with coloured signs */
 
 .species-gender {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: calc(5 * var(--dp-t, 1px));
-  width: 100%;
+  white-space: nowrap;
 }
 
-.species-gender-track {
-  display: flex;
-  width: min(100%, 9rem);
-  height: 0.4rem;
-  border-radius: var(--radius-pill);
-  overflow: hidden;
-  background: var(--surface-raised);
-}
-
-/*
-  TWO HUES NOW, requested directly: --accent for the female share and the page's
-  ink for the male one.
-
-  THIS IS NOT A FIFTH USE OF --accent. Its sanctioned list is active tab/nav
-  state, binary indicators, error/validation emphasis and base-stat magnitude --
-  and a gender split is a binary indicator, which is the one that already covers
-  caught/not-caught. Recorded here because the count is a rule in CLAUDE.md and
-  a reader will check it.
-
-  --text-primary rather than a literal white: the request was "white for male",
-  which is what --text-primary is in the dark theme the page is designed in. A
-  literal #fff would be invisible on the light theme's white --surface-raised
-  track, so the token is the version of "white" that survives both themes.
-*/
-.species-gender-male {
-  background: var(--text-primary);
-}
-
-.species-gender-female {
-  background: var(--accent);
-}
-
-/*
-  Genderless is a FULL BAR, not an absent one. It used to be the bare word with
-  no bar at all, which made the row a different shape from every other species'.
-  The grey is exactly what the female segment used to be -- --text-secondary at
-  0.45 -- so nothing new enters the palette to say "no split here".
-*/
-.species-gender-none {
-  width: 100%;
-  background: var(--text-secondary);
-  opacity: 0.45;
-}
-
-/* One step below caption: a gloss on a bar that already shows the proportion. */
-.species-gender-legend {
-  font-size: calc(18 * var(--dp-t, 1px));
-  line-height: 1.25;
+.species-gender-sep {
   color: var(--text-secondary);
+}
+
+.species-gender .gender-sign[data-sign='male'] {
+  color: var(--color-gender-male);
+}
+
+.species-gender .gender-sign[data-sign='female'] {
+  color: var(--color-gender-female);
 }
 
 /* ---- Info tab: base stats */
@@ -5302,16 +5293,6 @@
 }
 
 /* ---- Info tab: type effectiveness, grouped by multiplier */
-
-.type-matchup-caption {
-  margin: 0 0 0.6rem;
-  font-size: var(--font-size-caption);
-  color: var(--text-secondary);
-}
-
-.type-matchup-defender {
-  color: var(--text-primary);
-}
 
 /*
   SIX ROWS AT MOST, one per multiplier tier, each listing the types in it -- see

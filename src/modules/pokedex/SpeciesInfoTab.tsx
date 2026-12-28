@@ -1,5 +1,6 @@
 import { Fragment, useMemo } from 'react'
 import { StatList, StatRow } from '../../components/ds/DataRows'
+import { GenderSign } from '../../components/GenderSign'
 import {
   ABILITIES_INTRODUCED_IN_GENERATION,
   EFFORT_VALUES_INTRODUCED_IN_GENERATION,
@@ -27,8 +28,8 @@ import {
 } from './speciesFacts'
 
 /**
- * The Info tab: abilities, base stats, profile, then the facts that list leaves
- * out, locations and the type chart. The evolution chart has its own tab.
+ * The Info tab: abilities, base stats, profile, locations and the type chart. The
+ * evolution chart has its own tab.
  *
  * EVERY ERA-SENSITIVE FIELD GOES THROUGH A RESOLVER, not through the raw record --
  * types, abilities and now base stats. The stats resolver is new
@@ -55,35 +56,15 @@ import {
  */
 
 /**
- * The gender split as a two-segment bar.
- *
- * --accent FOR FEMALE, THE PAGE'S INK FOR MALE, requested directly. It replaces
- * two tone steps of the same grey, which needed the percentages beside it to say
- * which segment was which.
- *
- * NOT A FIFTH USE OF --accent: its sanctioned list is active tab/nav state,
- * BINARY INDICATORS, error emphasis and base-stat magnitude, and a gender split
- * is the second of those -- the same use that already covers caught/not-caught.
- * Noted because the count is a rule in CLAUDE.md.
- *
- * --text-primary rather than a literal white, because "white for male" is what
- * --text-primary is in the dark theme this page was designed in, and a literal
- * #fff would vanish into the light theme's white track.
- *
- * GENDERLESS IS A FULL GREY BAR, not the bare word. The row used to be a
- * different shape for the 19 genderless species than for the other 474, which
- * broke the metadata columns' shared rows for exactly those species. The grey is
- * the one the female segment used to be, so nothing new enters the palette.
+ * The gender split in words, e.g. "87.5% ♂ · 12.5% ♀" (owner, 2026-12-28: text
+ * only, the signs in blue and red). A one-gender species names that gender alone.
  */
-function GenderRatioBar({ genderRate }: { genderRate: number | null }) {
+function GenderRatio({ genderRate }: { genderRate: number | null }) {
   const ratio = genderRatio(genderRate)
   if (!ratio) {
     return (
-      <span className="species-gender" data-testid="gender-ratio" data-genderless="true">
-        <span className="species-gender-track" aria-hidden>
-          <span className="species-gender-none" />
-        </span>
-        <span className="species-gender-legend">Genderless</span>
+      <span data-testid="gender-ratio" data-genderless="true">
+        Genderless
       </span>
     )
   }
@@ -94,14 +75,17 @@ function GenderRatioBar({ genderRate }: { genderRate: number | null }) {
       data-male={ratio.male}
       data-female={ratio.female}
     >
-      <span className="species-gender-track" aria-hidden>
-        <span className="species-gender-male" style={{ width: `${ratio.male}%` }} />
-        <span className="species-gender-female" style={{ width: `${ratio.female}%` }} />
-      </span>
-      <span className="species-gender-legend">
-        <span className="num">{ratio.male}%</span> male ·{' '}
-        <span className="num">{ratio.female}%</span> female
-      </span>
+      {ratio.male > 0 && (
+        <>
+          <span className="num">{ratio.male}%</span> <GenderSign sign="♂" />
+        </>
+      )}
+      {ratio.male > 0 && ratio.female > 0 && <span className="species-gender-sep"> · </span>}
+      {ratio.female > 0 && (
+        <>
+          <span className="num">{ratio.female}%</span> <GenderSign sign="♀" />
+        </>
+      )}
     </span>
   )
 }
@@ -281,7 +265,7 @@ export function SpeciesInfoTab({
           />
           <StatRow
             label="Gender ratio"
-            value={<GenderRatioBar genderRate={species.gender_rate} />}
+            value={<GenderRatio genderRate={species.gender_rate} />}
           />
           <StatRow
             label="EV yield"
@@ -399,13 +383,6 @@ export function SpeciesInfoTab({
               )
             }
           />
-        </StatList>
-      </section>
-
-      {/* The three facts the Profile list leaves out, kept rather than dropped. */}
-      <section className="species-info-block species-profile" data-testid="species-more">
-        <h3 className="species-info-heading">More</h3>
-        <StatList>
           <StatRow
             label="Held items"
             value={

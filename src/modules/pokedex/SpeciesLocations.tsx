@@ -98,6 +98,12 @@ function groupEncounters(rows: EncounterRow[], gameOrder: Map<string, number>): 
   return [...map.values()]
 }
 
+/* Time of day, swarm, radio and the like. How far the story has to be is left out
+   (owner, 2026-12-28). */
+function shownConditions(g: GroupedEncounter): string[] {
+  return g.conditions.filter((c) => !c.startsWith('story-progress-'))
+}
+
 const ENCOUNTER_COLUMNS: Column<GroupedEncounter>[] = [
   {
     key: 'location',
@@ -108,8 +114,8 @@ const ENCOUNTER_COLUMNS: Column<GroupedEncounter>[] = [
         {g.areaName && g.areaName !== g.locationName && (
           <span className="species-meta-aside">{g.areaName}</span>
         )}
-        {g.conditions.length > 0 && (
-          <span className="species-meta-aside">{g.conditions.map(titleCase).join(', ')}</span>
+        {shownConditions(g).length > 0 && (
+          <span className="species-meta-aside">{shownConditions(g).map(titleCase).join(', ')}</span>
         )}
       </span>
     ),
@@ -272,13 +278,8 @@ export function SpeciesLocations({ species, variety }: { species: Species; varie
     )
   }, [encounters.state, variety.pokemon_id, gameOrder])
 
-  /* How many of the fourteen this species actually turns up in -- the honest
-     headline for a game-agnostic table, and cheaper to read than counting badges. */
+  /* How many games this species turns up in, for data-games. */
   const gamesFound = useMemo(() => new Set(grouped.map((g) => g.version)).size, [grouped])
-  const totalGames = useMemo(
-    () => listVersionGroups().reduce((n, g) => n + g.versions.filter((v) => v != null).length, 0),
-    [],
-  )
 
   return (
     <section
@@ -298,19 +299,6 @@ export function SpeciesLocations({ species, variety }: { species: Species; varie
           <span className="species-info-count num">{grouped.length}</span>
         )}
       </h3>
-
-      {/* Says the table is EVERY game rather than the selected one -- the one
-          place on this page where the app-wide selector does not apply, so it
-          has to say so out loud. */}
-      <p className="species-info-caption" data-testid="locations-scope">
-        Every game
-        {encounters.state.status === 'ready' && (
-          <span className="species-meta-aside">
-            found in <span className="num">{gamesFound}</span> of{' '}
-            <span className="num">{totalGames}</span>
-          </span>
-        )}
-      </p>
 
       {/* idle, i.e. off-screen and not fetched yet -- distinct from loading, and
           said out loud so the block is not a silent empty space. */}

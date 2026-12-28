@@ -823,7 +823,7 @@ try {
   // -------------------------------------------------------------- ITEM 6
   hr('ITEM 6 (DOM) — sticky hero, one page scroller, nothing overflows')
   /*
-    A 1200px FRAME, CENTRED: 60px side padding, a 520px hero, a 20px gap and a 540px
+    A 1200px FRAME, CENTRED: 60px side padding, a 520px hero, a 16px gap and a 544px
     right column. Under 1080px, where the right column could not hold its tab row, the
     two stack.
   */
@@ -852,7 +852,7 @@ try {
     layout.position === 'sticky' && layout.overflowY === 'visible',
     `${layout.position} ${layout.overflowY}`,
   )
-  check('20px separate the columns', Math.abs(layout.gap - 20) <= 1, `${layout.gap}px`)
+  check('16px separate the columns', Math.abs(layout.gap - 16) <= 1, `${layout.gap}px`)
   check(
     'the columns are a centred 1080px, i.e. a 1200px frame with 60px padding',
     Math.abs(layout.cols - 1080) <= 1 && Math.abs(layout.edgeLeft - layout.edgeRight) <= 1,
@@ -870,7 +870,7 @@ try {
   const wideLayout = await measureLayout()
   check(
     'a wider window changes neither column',
-    Math.abs(wideLayout.pinned - 520) <= 1 && Math.abs(wideLayout.right - 540) <= 1,
+    Math.abs(wideLayout.pinned - 520) <= 1 && Math.abs(wideLayout.right - 544) <= 1,
     `hero ${wideLayout.pinned} right ${wideLayout.right}`,
   )
   await page.setViewportSize({ width: 1024, height: 800 })
