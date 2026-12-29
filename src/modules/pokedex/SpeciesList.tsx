@@ -2,7 +2,6 @@ import { useMemo } from 'react'
 import { DataTable } from '../../components/DataTable'
 import { SpeciesCardGrid } from '../../components/SpeciesCardGrid'
 import { TypeBadge } from '../../components/TypeBadge'
-import { pokedexFooter } from '../../components/speciesCardFooters'
 import { useDexRows } from '../dex/query/dexQueryContext'
 import { useVersionGroup } from '../version-group/context'
 import { speciesColumns } from './speciesColumns'
@@ -84,9 +83,8 @@ export function SpeciesList({ selectedId, onSelect, layout = 'rail' }: Props) {
           the "species-rows" test id, so the grid is still the same thing every
           suite already inspects.
 
-          The FOOTER is this grid's own: abilities, and under them the base-stat
-          total and Speed. The other grids that render this card keep the
-          abilities line alone -- see speciesCardFooters.tsx.
+          What is this grid's own (artwork size, name before number, the 80px gap)
+          is scoped to .species-list-grid in pokedex.css.
         */}
         <SpeciesCardGrid
           entries={rows.map(({ species }) => ({ species }))}
@@ -94,7 +92,6 @@ export function SpeciesList({ selectedId, onSelect, layout = 'rail' }: Props) {
           selectedId={selectedId}
           onSelect={onSelect}
           testId="species-rows"
-          footer={pokedexFooter}
           emptyNote="No species match those filters."
         />
       </div>

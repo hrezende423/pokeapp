@@ -49,7 +49,7 @@ export type PageId =
   | NuzlockePageId
   | StubPageId
 
-export interface NavEntry {
+export interface NavPageEntry {
   /** The page this entry opens. */
   id: PageId
   label: string
@@ -60,6 +60,17 @@ export interface NavEntry {
    */
   children?: readonly NavEntry[]
 }
+
+/** A heading over its own entries: not a page itself, clicking it opens `opens`. */
+export interface NavHeadingEntry {
+  /** Stable slug, never a PageId. Drives the test ids. */
+  id: string
+  label: string
+  opens: PageId
+  children: readonly NavEntry[]
+}
+
+export type NavEntry = NavPageEntry | NavHeadingEntry
 
 export interface NavTab {
   /** Stable slug. Drives the trigger and dropdown test ids. */
@@ -119,30 +130,39 @@ export const NAV_TABS: readonly NavTab[] = [
     ],
   },
   {
-    id: 'battle-frontier',
-    label: 'Battle Frontier',
-    /* Clicking the word opens Facilities. Emerald (Gen 3) only: under any other
-       generation every screen shows one notice (no selector of its own). */
+    id: 'challenges',
+    label: 'Challenges',
+    /* Battle Frontier and Nuzlocke, one tab each until the owner joined them
+       (2026-12-29). Clicking the word opens the first screen in the list. */
     destination: 'frontier-facilities',
     entries: [
-      { id: 'frontier-facilities', label: 'Facilities' },
-      { id: 'frontier-brains', label: 'Brains' },
-      { id: 'frontier-tracker', label: 'Challenge Tracker' },
-      { id: 'frontier-sets', label: 'Sets & Trainers' },
-      { id: 'frontier-speed', label: 'Trainer Hill & Tower' },
-    ],
-  },
-  {
-    id: 'nuzlocke',
-    label: 'Nuzlocke',
-    /* Clicking the word opens the run's home. A playthrough's game is its own scope
-       (the fifth sanctioned exception to the global selector, root CLAUDE.md). */
-    destination: 'nuzlocke-run',
-    entries: [
-      { id: 'nuzlocke-run', label: 'Run' },
-      { id: 'nuzlocke-areas', label: 'Areas' },
-      { id: 'nuzlocke-species', label: 'Species' },
-      { id: 'nuzlocke-repel', label: 'Repel' },
+      {
+        /* Emerald (Gen 3) and the games in its own game row: under any other
+           generation every screen shows one notice (no selector of its own). */
+        id: 'battle-frontier',
+        label: 'Battle Frontier',
+        opens: 'frontier-facilities',
+        children: [
+          { id: 'frontier-facilities', label: 'Facilities' },
+          { id: 'frontier-brains', label: 'Brains' },
+          { id: 'frontier-tracker', label: 'Challenge Tracker' },
+          { id: 'frontier-sets', label: 'Sets & Trainers' },
+          { id: 'frontier-speed', label: 'Trainer Hill & Tower' },
+        ],
+      },
+      {
+        /* A playthrough's game is its own scope (the fifth sanctioned exception to
+           the global selector, root CLAUDE.md). */
+        id: 'nuzlocke',
+        label: 'Nuzlocke',
+        opens: 'nuzlocke-run',
+        children: [
+          { id: 'nuzlocke-run', label: 'Run' },
+          { id: 'nuzlocke-areas', label: 'Areas' },
+          { id: 'nuzlocke-species', label: 'Species' },
+          { id: 'nuzlocke-repel', label: 'Repel' },
+        ],
+      },
     ],
   },
   {
@@ -223,6 +243,9 @@ export function findPage(id: PageId): ResolvedPage {
   return { id: first.id, label: first.label, Component: first.Component }
 }
 
+/** The page a click on this entry opens. */
+export const entryTarget = (entry: NavEntry): PageId => ('opens' in entry ? entry.opens : entry.id)
+
 /** True when this entry, or anything nested under it, is the open page. */
 export function entryContains(entry: NavEntry, activeId: PageId): boolean {
   if (entry.id === activeId) return true
@@ -240,7 +263,7 @@ export function allEntryIds(): readonly PageId[] {
   const out: PageId[] = []
   const walk = (entries: readonly NavEntry[]) => {
     for (const e of entries) {
-      out.push(e.id)
+      out.push(entryTarget(e))
       if (e.children) walk(e.children)
     }
   }

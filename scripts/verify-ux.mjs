@@ -349,7 +349,7 @@ try {
     THE DETAIL VIEW IS THE REBUILT TABBED PAGE. The old rail-plus-cards view and
     the ?detail flag are gone, so a species opens on the Info tab and the rest is
     one tab click away. The four-axis artwork control moved to the Sprites tab; the
-    evolution chart is on Info. Where a claim spans both -- "the tree follows the
+    evolution chart has its own tab. Where a claim spans both -- "the tree follows the
     colour toggle" -- the helpers below are what make that two-tab trip explicit
     instead of hidden in a selector.
   */
@@ -821,77 +821,65 @@ try {
   await page.screenshot({ path: `${SHOTS}/ux-item5-all.png` })
 
   // -------------------------------------------------------------- ITEM 6
-  hr('ITEM 6 (DOM) — pinned left track, scrolling right column, nothing overflows')
+  hr('ITEM 6 (DOM) — sticky hero, one page scroller, nothing overflows')
   /*
-    THE COLUMN SPLIT IS A RATIO NOW, NOT A FIXED TRACK.
-
-    It was 420px -- .ds-hero's own max-width, so the track was exactly the card it
-    held. The page no longer holds that card: it is a proportional reproduction of
-    the Figma frame, whose two columns are container-sprite at 737 raw units and
-    container-info at 1115 of an 1860-wide frame. So the claim is the RATIO, 39.6%
-    against 59.9%, which holds at every width instead of at one.
-
-    The other half of the change: the frame stops growing. The page is capped
-    (1400px, and by height so the 1031-unit pinned column always fits), because
-    stretching the same layout across a 2560px monitor is what made it read "too
-    wide relative to height". "The pinned track does not flex-grow" therefore
-    becomes "neither column grows past the cap", which is a stronger statement --
-    the old one let the right column grow without limit.
+    A 1200px FRAME, CENTRED: 60px side padding, a 520px hero, a 16px gap and a 544px
+    right column. Under 1080px, where the right column could not hold its tab row, the
+    two stack.
   */
-  const layout = await page.evaluate(() => {
-    const page_ = document.querySelector('.species-page')
-    const pinned = document.querySelector('[data-testid="species-page-pinned"]')
-    const scroll = document.querySelector('[data-testid="species-page-scroll"]')
-    return {
-      gridColumns: getComputedStyle(document.querySelector('.species-page-cols'))
-        .gridTemplateColumns,
-      pageWidth: Math.round(page_.getBoundingClientRect().width),
-      pinnedWidth: Math.round(pinned.getBoundingClientRect().width),
-      scrollWidth: Math.round(scroll.getBoundingClientRect().width),
-      pinnedOverflow: getComputedStyle(pinned).overflow,
-    }
-  })
-  const pinnedShare = layout.pinnedWidth / layout.pageWidth
-  log(`  grid-template-columns: ${layout.gridColumns}`)
-  log(
-    `  page=${layout.pageWidth}px  pinned=${layout.pinnedWidth}px (${(pinnedShare * 100).toFixed(1)}%)  scrolling=${layout.scrollWidth}px`,
-  )
+  const measureLayout = () =>
+    page.evaluate(() => {
+      const box = (sel) => document.querySelector(sel).getBoundingClientRect()
+      const pinned = document.querySelector('[data-testid="species-page-pinned"]')
+      const cols = box('.species-page-cols')
+      const right = box('.species-page-right')
+      return {
+        edgeLeft: cols.left,
+        edgeRight: window.innerWidth - cols.right,
+        cols: cols.width,
+        pinned: pinned.getBoundingClientRect().width,
+        gap: right.left - pinned.getBoundingClientRect().right,
+        right: right.width,
+        position: getComputedStyle(pinned).position,
+        overflowY: getComputedStyle(pinned).overflowY,
+      }
+    })
+  const layout = await measureLayout()
+  log(`  at 1500px: ${JSON.stringify(layout)}`)
+  check('the hero track is 520px', Math.abs(layout.pinned - 520) <= 1, `${layout.pinned}px`)
   check(
-    'the pinned track is the frame’s 737 of 1860 (39.6%)',
-    Math.abs(pinnedShare - 737 / 1860) < 0.015,
-    `(${(pinnedShare * 100).toFixed(1)}%)`,
+    'it is sticky and has no scroller of its own',
+    layout.position === 'sticky' && layout.overflowY === 'visible',
+    `${layout.position} ${layout.overflowY}`,
   )
-  check('and cannot scroll itself', layout.pinnedOverflow === 'hidden', layout.pinnedOverflow)
+  check('16px separate the columns', Math.abs(layout.gap - 16) <= 1, `${layout.gap}px`)
+  check(
+    'the columns are a centred 1080px, i.e. a 1200px frame with 60px padding',
+    Math.abs(layout.cols - 1080) <= 1 && Math.abs(layout.edgeLeft - layout.edgeRight) <= 1,
+    `${layout.cols}px, ${layout.edgeLeft} / ${layout.edgeRight}`,
+  )
   check(
     'the right column takes the rest',
-    layout.scrollWidth > layout.pageWidth * 0.5 && layout.scrollWidth < layout.pageWidth,
-    `(${layout.scrollWidth} of ${layout.pageWidth})`,
+    Math.abs(layout.right - (layout.cols - layout.pinned - layout.gap)) <= 1,
+    `(${layout.right} of ${layout.cols})`,
   )
 
-  // Neither column may grow past the cap when the window does.
+  // The frame stops at 1200px; on a narrow window the columns stack.
   await page.setViewportSize({ width: 1900, height: 1000 })
   await page.waitForTimeout(200)
-  const wideLayout = await page.evaluate(() => ({
-    pageWidth: Math.round(document.querySelector('.species-page').getBoundingClientRect().width),
-    pinnedWidth: Math.round(
-      document.querySelector('[data-testid="species-page-pinned"]').getBoundingClientRect().width,
-    ),
-    scrollWidth: Math.round(
-      document.querySelector('[data-testid="species-page-scroll"]').getBoundingClientRect().width,
-    ),
-  }))
-  log(
-    `  at 1900px viewport: page=${wideLayout.pageWidth}px pinned=${wideLayout.pinnedWidth}px scrolling=${wideLayout.scrollWidth}px`,
-  )
+  const wideLayout = await measureLayout()
   check(
-    'the frame stops growing rather than stretching to the window',
-    wideLayout.pageWidth <= 1400 && wideLayout.pageWidth < 1900,
-    `(${wideLayout.pageWidth}px of a 1900px window)`,
+    'a wider window changes neither column',
+    Math.abs(wideLayout.pinned - 520) <= 1 && Math.abs(wideLayout.right - 544) <= 1,
+    `hero ${wideLayout.pinned} right ${wideLayout.right}`,
   )
+  await page.setViewportSize({ width: 1024, height: 800 })
+  await page.waitForTimeout(200)
+  const narrowLayout = await measureLayout()
   check(
-    'and the split is still the frame’s ratio at the cap',
-    Math.abs(wideLayout.pinnedWidth / wideLayout.pageWidth - 737 / 1860) < 0.015,
-    `(${((wideLayout.pinnedWidth / wideLayout.pageWidth) * 100).toFixed(1)}%)`,
+    'a 1024px window stacks them, the hero still 520px',
+    Math.abs(narrowLayout.pinned - 520) <= 1 && Math.abs(narrowLayout.right - narrowLayout.cols) <= 1,
+    `hero ${narrowLayout.pinned} right ${narrowLayout.right}`,
   )
   await page.setViewportSize({ width: 1500, height: 1000 })
   await page.waitForTimeout(200)
@@ -916,7 +904,7 @@ try {
   )
   log(`  scrollable elements: ${scrollables.join(' | ') || 'none'}`)
   check(
-    'the right column is the only scrolling region',
+    'the page is one scrolling region',
     scrollables.length === 1 && scrollables[0].includes('species-page-scroll'),
     `(${scrollables.length})`,
   )
@@ -931,28 +919,13 @@ try {
   )
   const scrolledBy = await page.$eval('[data-testid="species-page-scroll"]', (el) => el.scrollTop)
   log(
-    `  scrolled the right column by ${scrolledBy}px; pinned top ${pinnedTopBefore} -> ${pinnedTopAfter}`,
+    `  scrolled the page by ${scrolledBy}px; pinned top ${pinnedTopBefore} -> ${pinnedTopAfter}`,
   )
-  check('the pinned track does not move with it', pinnedTopBefore === pinnedTopAfter)
-  check('and the right column really moved', scrolledBy > 100, `(${scrolledBy}px)`)
+  check('the sticky hero does not move with it', pinnedTopBefore === pinnedTopAfter)
+  check('and the page really moved', scrolledBy > 100, `(${scrolledBy}px)`)
   await page.$eval('[data-testid="species-page-scroll"]', (el) => el.scrollTo({ top: 0 }))
 
-  /*
-    THE SUB-NAV IS PAGE CHROME, NOT PANEL CONTENT -- which is a reversal of the
-    earlier claim, and the point of it.
-
-    It used to sit INSIDE the scroll region and scroll away with the panel, on the
-    reasoning that belonging to the content is what stops it reading as a second
-    app nav. The frame disagrees: Tabs (139:644) is a sibling of the banner in
-    container-info at y=182, above the content that starts at y=223, and the
-    requirement is that the banner above it stays fixed and visible across all four
-    tabs. A sub-nav that scrolled away from a banner that does not would have been
-    two different behaviours in one column.
-
-    So it is outside the scroller now, directly under the banner. Page-local is
-    still what it reads as -- position and scale, not colour, are what separate it
-    from the app bar.
-  */
+  /* The header and the tabs scroll away with the right column; the hero is what stays. */
   const subnav = await page.evaluate(() => {
     const nav = document.querySelector('[data-testid="species-page-subnav"]')
     const scroll = document.querySelector('[data-testid="species-page-scroll"]')
@@ -961,19 +934,19 @@ try {
     return {
       insideScroller: scroll.contains(nav),
       belowBanner: nr.top >= banner.getBoundingClientRect().bottom - 2,
-      aboveScroller: nr.bottom <= scroll.getBoundingClientRect().top + 2,
+      abovePanel: nr.bottom <= document.querySelector('.species-page-panel').getBoundingClientRect().top + 2,
       tabs: [...nav.querySelectorAll('.ds-tab')].map((e) => e.textContent.trim()),
-      activeUnderline: getComputedStyle(nav.querySelector('.ds-tab[aria-selected="true"]'))
-        .borderBottomWidth,
+      activeUnderline: getComputedStyle(nav.querySelector('.ds-tab[aria-selected="true"]'), '::after')
+        .height,
     }
   })
   log(`  sub-nav tabs: ${subnav.tabs.join(' | ')}  activeUnderline=${subnav.activeUnderline}`)
-  check('the sub-nav is chrome, outside the scrolling region', subnav.insideScroller === false)
+  check('the tabs scroll with the page', subnav.insideScroller === true)
   check('directly under the banner', subnav.belowBanner)
-  check('and above the panel it switches', subnav.aboveScroller)
+  check('and above the panel they switch', subnav.abovePanel)
   check(
-    'and carries the four page tabs',
-    subnav.tabs.join(',') === 'Info,Learnset,Description,Sprites',
+    'and there are five of them',
+    subnav.tabs.join(',') === 'Info,Evolution,Learnset,Description,Sprites',
     subnav.tabs.join(','),
   )
   check('the active tab has the 2px accent underline', subnav.activeUnderline === '2px')
@@ -1006,7 +979,7 @@ try {
   await page.screenshot({ path: `${SHOTS}/ux-item6-layout.png`, fullPage: true })
 
   // -------------------------------------------------------------- ITEM 7
-  hr('ITEM 7 (DOM) — the rebuilt evolution chart: artwork, wedges, item sprites')
+  hr('ITEM 7 (DOM) — the rebuilt evolution chart: artwork, lines, item sprites')
   /*
     REBUILT, NOT RESTYLED, so this block is re-derived rather than renamed.
 
@@ -1017,8 +990,8 @@ try {
     arrow whose data-icon had to equal TRIGGER_ICON_NAMES[kind].
 
     WHAT IT IS: absolutely-positioned artwork inside one aspect-ratio box, joined by
-    tapered chevron wedges, with the mechanic's real item sprite and the painted
-    condition icons sitting on or under each wedge. No cards, no names, no dex
+    one straight line per step, with the mechanic's real item sprite and the painted
+    condition icons sitting on the line at its midpoint. No cards, no names, no dex
     numbers, no glyphs, no captions except the level. Layout comes from evoLayout.ts
     rather than from flex, so a flex-direction assertion has nothing to read.
 
@@ -1052,6 +1025,7 @@ try {
   await withControls(() => page.fill('[data-testid="species-search"]', 'eevee'))
   await page.waitForSelector('[data-testid="species-row-133"]', { timeout: 15000 })
   await openSpecies(133)
+  await openTab('Evolution')
   await settleEvolutionThumbs()
 
   const eeveeTree = await page.evaluate(() => {
@@ -1089,16 +1063,13 @@ try {
       nodes,
       triggers,
       branches: root.getAttribute('data-root-branches'),
-      arrows: root.querySelectorAll('[data-testid^="evo-arrow-"]').length,
-      wedges: root.querySelectorAll('.evo-arrow-wedge').length,
-      chevrons: root.querySelectorAll('.evo-arrow-chevron').length,
+      links: root.querySelectorAll('[data-testid^="evo-link-"]').length,
+      lines: root.querySelectorAll('.evo-line').length,
       aspect: getComputedStyle(root).aspectRatio,
     }
   })
-  log(`  root branches: ${eeveeTree.branches}, arrows=${eeveeTree.arrows}`)
-  log(
-    `  wedges=${eeveeTree.wedges} chevrons=${eeveeTree.chevrons} aspect-ratio=${eeveeTree.aspect}`,
-  )
+  log(`  root branches: ${eeveeTree.branches}, links=${eeveeTree.links}`)
+  log(`  lines=${eeveeTree.lines} aspect-ratio=${eeveeTree.aspect}`)
   eeveeTree.nodes.forEach((n) =>
     log(
       `    #${String(n.id).padStart(3, '0')} left=${String(n.left).padStart(5)} top=${String(n.top).padStart(5)} img=${n.imgLoaded ? 'loaded' : 'MISSING'} visible=[${n.visibleText.join('|')}]`,
@@ -1137,11 +1108,12 @@ try {
     eeveeTree.nodes.every((n) => /#\d{3}\s+\S/.test(n.hiddenText)),
     eeveeTree.nodes.map((n) => n.hiddenText).join(' | '),
   )
+  const kidCount = eeveeTree.nodes.length - 1
   check('Eevee shows all its branches', Number(eeveeTree.branches) >= 7, eeveeTree.branches)
   check(
-    'one wedge and three chevrons per arrow',
-    eeveeTree.wedges === eeveeTree.arrows && eeveeTree.chevrons === eeveeTree.arrows * 3,
-    `${eeveeTree.wedges} wedges, ${eeveeTree.chevrons} chevrons, ${eeveeTree.arrows} arrows`,
+    'one link per branch, each a line in two pieces either side of its label',
+    eeveeTree.links === kidCount && eeveeTree.lines === eeveeTree.links * 2,
+    `${eeveeTree.links} links, ${eeveeTree.lines} lines, ${kidCount} branches`,
   )
   /*
     RADIAL FOR SEVEN BRANCHES, per layout-evo-eevee -- so no two children share a
@@ -1169,7 +1141,7 @@ try {
     eeveeTree.aspect,
   )
 
-  log('  arrow conditions:')
+  log('  conditions:')
   eeveeTree.triggers.forEach((t) =>
     log(`    kind=${(t.kind ?? '?').padEnd(11)} icons=[${t.icons.join(' + ')}] "${t.caption}"`),
   )
@@ -1239,6 +1211,7 @@ try {
     await withControls(() => page.fill('[data-testid="species-search"]', stop.name.toLowerCase()))
     await page.waitForSelector(`[data-testid="species-row-${stop.id}"]`, { timeout: 15000 })
     await openSpecies(stop.id)
+    await openTab('Evolution')
     const found = await page.$$eval('[data-testid="evolution-tree"] .evo-trigger', (els) =>
       els.map((e) => [
         e.getAttribute('data-kind'),
@@ -1308,6 +1281,7 @@ try {
   await withControls(() => page.fill('[data-testid="species-search"]', 'eevee'))
   await page.waitForSelector('[data-testid="species-row-133"]', { timeout: 15000 })
   await openSpecies(133)
+  await openTab('Evolution')
   await settleEvolutionThumbs()
   const chartArt = await page.$$eval('[data-testid="evolution-tree"] .evo-art', (els) =>
     els.map((e) => ({ src: e.getAttribute('src'), loaded: e.naturalWidth > 0 })),

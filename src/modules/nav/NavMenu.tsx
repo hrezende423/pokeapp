@@ -1,5 +1,5 @@
 import { NavGroup } from './NavGroup'
-import { NAV_TABS, entryContains, tabIsActive, type NavEntry, type PageId } from './navConfig'
+import { NAV_TABS, entryContains, entryTarget, tabIsActive, type NavEntry, type PageId } from './navConfig'
 
 /**
  * The top-level nav, rendered entirely from NAV_TABS.
@@ -35,7 +35,7 @@ function NavEntryItem({
           }
           data-testid={`nav-${entry.id}`}
           aria-current={active ? 'page' : undefined}
-          onClick={() => onSelect(entry.id)}
+          onClick={() => onSelect(entryTarget(entry))}
         >
           {entry.label}
         </button>
@@ -54,7 +54,7 @@ function NavEntryItem({
       className={active ? 'nav-item nav-item-active' : 'nav-item'}
       data-testid={`nav-${entry.id}`}
       aria-current={active ? 'page' : undefined}
-      onClick={() => onSelect(entry.id)}
+      onClick={() => onSelect(entryTarget(entry))}
     >
       {entry.label}
     </button>

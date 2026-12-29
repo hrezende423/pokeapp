@@ -46,8 +46,8 @@ const same = (label, app, mock) => check(label, norm(app) === norm(mock) && norm
 
 // ------------------------------------------------------------------ helpers in the page
 
-const TRIGGER = '[data-testid="nav-tab-battle-frontier"]'
-const DROPDOWN = '[data-testid="nav-dropdown-battle-frontier"]'
+const TRIGGER = '[data-testid="nav-tab-challenges"]'
+const DROPDOWN = '[data-testid="nav-dropdown-challenges"]'
 const ENTRY = (id) => `${DROPDOWN} [data-testid="nav-${id}"]`
 
 async function openEntry(page, id) {
@@ -153,9 +153,9 @@ try {
   }
 
   // ================================================================ 1. NAV
-  hr('1. THE TAB: between Team Building and Tools, opens Facilities, five entries')
+  hr('1. THE CHALLENGES TAB: between Team Building and Tools, opens Facilities, two groups')
   const triggers = await page.$$eval('.nav-trigger', (els) => els.map((e) => e.textContent.trim()))
-  check('the tabs read Poképedia / Team Building / Battle Frontier / Tools', JSON.stringify(triggers) === JSON.stringify(['Poképedia', 'Team Building', 'Battle Frontier', 'Tools']), triggers.join(','))
+  check('the tabs read Poképedia / Team Building / Challenges / Tools', JSON.stringify(triggers) === JSON.stringify(['Poképedia', 'Team Building', 'Challenges', 'Tools']), triggers.join(','))
   await page.click(TRIGGER)
   await page.waitForSelector('[data-testid="frontier-facilities"]', { timeout: 60000 })
   check('clicking the tab word opens Facilities', (await page.$('[data-testid="frontier-facilities"]')) != null)
@@ -164,7 +164,7 @@ try {
   const entries = await page.$$eval(`${DROPDOWN} .nav-item`, (els) =>
     els.map((e) => ({ label: e.textContent.trim(), current: e.getAttribute('aria-current'), weight: getComputedStyle(e).fontWeight, color: getComputedStyle(e).color })),
   )
-  check('the dropdown lists Facilities, Brains, Challenge Tracker, Sets & Trainers, Trainer Hill & Tower', JSON.stringify(entries.map((e) => e.label)) === JSON.stringify(['Facilities', 'Brains', 'Challenge Tracker', 'Sets & Trainers', 'Trainer Hill & Tower']), entries.map((e) => e.label).join(','))
+  check('the dropdown lists the Battle Frontier screens under their heading, then the Nuzlocke ones', JSON.stringify(entries.map((e) => e.label)) === JSON.stringify(['Battle Frontier', 'Facilities', 'Brains', 'Challenge Tracker', 'Sets & Trainers', 'Trainer Hill & Tower', 'Nuzlocke', 'Run', 'Areas', 'Species', 'Repel']), entries.map((e) => e.label).join(','))
   const cur = entries.find((e) => e.current === 'page')
   const others = entries.filter((e) => e.current !== 'page')
   check('the current entry (Facilities) is marked by weight', cur?.label === 'Facilities' && Number(cur.weight) >= 600 && others.every((e) => Number(e.weight) < 600), JSON.stringify(cur))
@@ -172,6 +172,14 @@ try {
   const navAccent = await accentUses(page)
   check('with the dropdown open on Facilities: accent within 2 uses', navAccent.length <= 2, navAccent.join(' | '))
   await page.screenshot({ path: shot('nav'), clip: { x: 0, y: 0, width: 1440, height: 320 } })
+  for (const [heading, first, screen] of [['nuzlocke', 'nuzlocke-run', '[data-layout="nuzlocke"]'], ['battle-frontier', 'frontier-facilities', '[data-testid="frontier-facilities"]']]) {
+    await openEntry(page, heading)
+    await page.waitForSelector(screen, { timeout: 60000 })
+    const at = await page.$eval(ENTRY(first), (el) => el.getAttribute('aria-current'))
+    check(`the ${heading} heading opens its first screen`, at === 'page', `${first}: ${at}`)
+    check('... and Challenges is the tab marked as open', (await page.$eval(TRIGGER, (el) => el.getAttribute('aria-current'))) === 'page')
+  }
+  await page.hover(TRIGGER)
   await page.click(ENTRY('frontier-tracker'))
   await page.mouse.move(1300, 900)
   // Graduated on feature/frontier-tracker: its own screen (verify:frontier-tracker).

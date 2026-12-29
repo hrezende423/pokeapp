@@ -838,13 +838,14 @@ try {
     shape: '[data-testid="shape"]',
     'body colour': '[data-testid="body-colour"]',
     'type matchup chart': '[data-testid="type-matchup-chart"]',
-    'evolution tree': '[data-testid="evolution-tree"]',
     'egg groups': '[data-testid="egg-groups"]',
   }
   for (const [label, selector] of Object.entries(sections)) {
     const el = await page.$(selector)
     check(`${label} rendered`, el != null)
   }
+  await openTab('Evolution')
+  check('evolution tree rendered', (await page.$('[data-testid="evolution-tree"]')) != null)
   const branches = await page.getAttribute('[data-testid="evolution-tree"]', 'data-root-branches')
   // The tree is now a visual layout, so trigger clauses live on .evo-trigger
   // rather than the old .evo-methods list.
@@ -859,8 +860,8 @@ try {
     methods.every((m) => m.length > 0),
   )
   /*
-    ENCOUNTERS ARE ON THE INFO TAB NOW, under the stat and evolution charts and
-    above type effectiveness -- they were on the Description tab, under sixteen
+    ENCOUNTERS ARE ON THE INFO TAB NOW, under the profile and above type
+    effectiveness -- they were on the Description tab, under sixteen
     paragraphs of flavour text.
 
     And they load on SCROLL, not on tab open: Info is the default tab, so an eager
@@ -870,6 +871,7 @@ try {
     always asserted: either a table or an explicit "not in the wild" line, never
     neither.
   */
+  await openTab('Info')
   await page.waitForSelector('[data-testid="species-locations"]', { timeout: 30000 })
   await page.$eval('[data-testid="species-locations"]', (el) =>
     el.scrollIntoView({ block: 'center' }),
@@ -923,6 +925,7 @@ try {
       timeout: 30000,
     })
     await openSpecies(id)
+    await openTab('Evolution')
     await page.evaluate(() => {
       for (const i of document.querySelectorAll('.evo-painted-icon')) {
         i.loading = 'eager'

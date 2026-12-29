@@ -1,8 +1,8 @@
 /**
  * Shared Playwright helpers for the top-level nav.
  *
- * The nav is three tabs, each opening a dropdown: Poképedia (the six dex
- * modules), Team Building and Tools. A dex is therefore never a top-level
+ * The nav is four tabs, each opening a dropdown: Poképedia (the dex modules),
+ * Team Building, Challenges (Battle Frontier and Nuzlocke) and Tools. A dex is therefore never a top-level
  * button -- reaching one means opening its tab first, and its item is
  * `display: none` until then, so a direct click cannot work.
  *
@@ -15,7 +15,7 @@
 export const TAB = {
   pokepedia: '[data-testid="nav-tab-pokepedia"]',
   teamBuilding: '[data-testid="nav-tab-team-building"]',
-  battleFrontier: '[data-testid="nav-tab-battle-frontier"]',
+  challenges: '[data-testid="nav-tab-challenges"]',
   tools: '[data-testid="nav-tab-tools"]',
 }
 

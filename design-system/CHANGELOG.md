@@ -1,4 +1,7 @@
 # Changelog
+## 2.2.1 — 2026-12-29 (non-breaking)
+- App bar: Battle Frontier and Nuzlocke are one tab, Challenges, with a heading over each group in its dropdown (nav.md). Four tabs again, so the phone's tab bar is back on its one row
+- Pokédex grid (owner's Chrome edits, `pokedex/pokedex.css`, scoped to `.species-list-grid`): columns 80px apart and centred, 120px artwork, the katakana 20px and the text block 25px lower, the name before the dex number, a 12px ability line, no BST / Speed line (species-grid-card.md). The other pages that share the card are unchanged
 ## 2.2.0 — 2026-12-19 (non-breaking)
 - Less text (owner, 2026-12-19): new `InfoTip` (info-tip.md), an ⓘ that holds an explanation off the screen. Team Matchup (every tab), the Damage Calculator, the calculators, every tool page and the Tools index, and the Battle Frontier screens moved their method notes, legends, rules and caveats behind one; long labels lost their parentheses. The Poképedia and the frozen Team Building screens are unchanged
 - `MoveSlotTile` gains `hideLabel` (move-slot-tile.md); the damage calculator's four tiles drop their "Move N" captions

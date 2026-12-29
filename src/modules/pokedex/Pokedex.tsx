@@ -89,7 +89,9 @@ export function Pokedex() {
               : 'pokedex-body pokedex-body-grid'
           }
         >
-          <div className="pokedex-title-row">
+          {/* Visually hidden in the grid view (owner, 2026-12-22): the nav tab
+              names the page; screen readers keep the heading and its count. */}
+          <div className={view === 'list' ? 'pokedex-title-row' : 'pokedex-title-row visually-hidden'}>
             <DexTitle dexId="pokedex" count={pokedexCount} />
           </div>
           {/*

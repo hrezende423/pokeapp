@@ -165,15 +165,6 @@ export function SpeciesSpritesTab({ species, variety }: { species: Species; vari
       data-cards={totalCards}
       data-bw-tiles={bwTiles.length}
     >
-      <p className="species-info-caption" data-testid="sprites-total">
-        <span className="num">{totalCards}</span> images:{' '}
-        <span className="num">{artwork.length}</span> official artwork,{' '}
-        <span className="num">{animated.length}</span> animated artwork,{' '}
-        <span className="num">{bwTiles.length}</span> Black/White animated,{' '}
-        <span className="num">{tiles.length}</span> in-game across{' '}
-        <span className="num">{gameGroups.length}</span> games.
-      </p>
-
       {artwork.length > 0 && (
         <section className="species-info-block" data-testid="sprites-artwork">
           <h3 className="species-info-heading">

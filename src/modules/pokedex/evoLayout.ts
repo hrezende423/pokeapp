@@ -1,52 +1,16 @@
 /**
  * Geometry for the evolution chart, in raw units where one artwork box is 100.
  *
- * EVERY CONSTANT IS READ OUT OF THE FIGMA LAYOUT FRAMES, not chosen. The file
- * carries nine hand-composed reference layouts beside the DetailPage itself
- * (layout-evo-single-stage 139:1170, -2-stage 139:1173, -3-stage 139:1179,
- * -2-branch 139:1181, -3-branch 139:1183, -2-stage-ghost 139:1187,
- * -2-branch-long 139:1193, -y-branch 139:1209, -eevee 139:1233). They draw the
- * artwork at 199 raw, so a raw value divided by 1.99 is a unit here:
+ * Each step is a straight line between two artworks with its condition label sitting
+ * ON it, at the midpoint; the line stops on both sides of the label (owner,
+ * 2026-12-28). So the label's size decides the spacing: the chart measures every
+ * label (EvolutionTree.tsx) and this file finds the tightest spacing at which each
+ * visible piece of line is at least LINE_MIN long and no label, line or artwork
+ * touches another.
  *
- *   poke-artwork          199        -> A            100
- *   horizontal art gap    192        -> HGAP_LINEAR   96
- *   branch x offset        83        -> HGAP_BRANCH    42
- *   sibling centre pitch  262 (-A)   -> VGAP           32
- *   text-xp-value       90 x 38      -> LABEL_SIZE     17
- *
- * The icon sizes come from layout-evo-eevee (139:1233) instead, which draws the
- * artwork at 205 and is the only frame with every icon register in it:
- *
- *   image-rare-candy / -evo-stone / -moss-rock / -ice-rock / -sun / -moon
- *                    81..98 raw of 205  = 0.40..0.48 A  -> ICON       45
- *   icon-add ("+")   45..46  raw of 205 = 0.22 A        -> PLUS       22
- *
- * The DetailPage's own evo chart (57:796) draws all of these much smaller (26 raw
- * against a 103 artwork, 0.25 A) because it is a cramped 550 x 516 box holding
- * eight nodes. The dedicated layout frames are the presentation spec, so they win.
- *
- * THE ARROW LENGTH FOLLOWS THE SPAN, at the reference's own ratio. arrow-evo-chain
- * is 280 x 61.5 in the linear frames, on a centre-to-centre span of 391 raw -- so
- * it is span minus 111 raw, which is 0.55 A, and it overlaps 0.22 A into each
- * artwork. The eevee frame stretches the same instance to ~570 x 90 on a 2.3 A
- * radial span, confirming the arrow is drawn to the gap rather than at one fixed
- * length.
- *
- * Thickness is derived rather than given: length / 4.55, which is 280 / 61.5. That
- * is the one thing a constant would break -- the SVG viewBox is 280 x 61.5, so any
- * other ratio stretches the chevrons.
- *
- * The diagonal instances are the same arrow rotated: their bounding boxes are
- * 273.237 x 193.261, and 280cos30 + 61.5sin30 = 273.24 with
- * 280sin30 + 61.5cos30 = 193.26.
- *
- * RADIAL IS FIGMA'S TOO, for Eevee. layout-evo-eevee puts Eevee's box centre at
- * (564.5, 548.5) with its seven children at radii of 2.13 to 2.45 A (mean 2.31) on
- * angles of -140.6, -90.3, -34.5, 16.6, 62.4, 117.7 and 163.3 degrees -- an even
- * 360/7 = 51.4 apart with one child straight up. That is exactly
- * `-90 + k * 360 / n`, so the radial case is a formula rather than a transcription.
- * (The DetailPage's cramped chart agrees on the angles and reads 1.92 A on the
- * radius; the dedicated frame's 2.30 is the one used.)
+ * Arrangement: a single step runs left to right, two or three branches fan to the
+ * right, and four or more sit on a circle around the parent, the first straight up
+ * and the rest evenly spaced (Eevee).
  */
 
 import type { EvolutionNode } from '../../data'
@@ -54,66 +18,42 @@ import type { EvolutionNode } from '../../data'
 /** One artwork box. Every other constant is expressed against it. */
 export const A = 100
 
-export const HGAP_LINEAR = 96
-export const HGAP_BRANCH = 42
-/*
-  0.40 A rather than the frames' 0.317: the reference places each branch's label by
-  hand to miss its neighbours, and a renderer that cannot do that has to buy the
-  clearance with the gap instead.
-*/
-export const VGAP = 40
-/*
-  A three-way fan needs more, because its MIDDLE branch is horizontal: its arrow
-  runs level with the parent, so the condition group beside that arrow lands in the
-  same band as the parent's artwork and the siblings above and below it. 0.80 A is
-  what clears all three. Two-way fans are unaffected -- both their arrows are
-  diagonal, so the groups are already off the parent's row.
-
-  Both of these are deliberate deviations from the frames, and the only ones in
-  this file.
-*/
-export const VGAP_WIDE = 80
-export const VGAP_WIDE_FROM = 3
-
-/** Span minus this is the drawn arrow length. 111 raw of a 199 artwork. */
-export const ARROW_INSET = 55
-/** Never shorter than this, so a tight fan still draws a readable wedge. */
-export const ARROW_MIN = 90
-/** 280 / 61.5, the arrow artwork's own ratio. Thickness is length / this. */
-export const ARROW_RATIO = 280 / 61.5
-
-/*
-  The icon registers, mid-range of the frames rather than either extreme: the
-  branch frames draw image-rare-candy at 0.372 A and their secondary icons at
-  0.327 A, while layout-evo-eevee draws everything at 0.40..0.48 A. 0.40 / 0.36
-  sits between them, which is what a renderer serving both layouts needs -- eevee's
-  own sizes made "Lv.37" and the King's Rock overrun Slowbro on the branch charts.
-*/
 export const ITEM_ICON = 40
 export const COND_ICON = 36
-export const PLUS = 22
-export const LABEL_SIZE = 15
 
-/** Radial radius, and the branch count at which a fan becomes a circle. */
-export const RADIAL_R = 230
+/** The shortest visible piece of line, on either side of a label. */
+export const LINE_MIN = 24
+/** Space between a line and the artwork, and between a line and its label. */
+const ART_PAD = 6
+const LABEL_PAD = 8
+/** Space kept between a label and anything that is not its own line. */
+const CLEAR = 8
+
+/** Where the search for the spacing starts, and how it steps. */
+const HGAP_MIN = 60
+const VGAP_MIN = 30
+const RADIAL_R_MIN = 230
+const STEP = 4
+const STEPS = 150
+const VSTEPS = 30
+
+/** The branch count at which a fan becomes a circle. */
 export const RADIAL_FROM = 4
 
-/**
- * How far the condition group sits off the arrow's centreline on a fan or linear
- * step. 0.34 A, from image-evo-stone's 169 raw centre against the arrow's 99.75.
- */
-export const COND_OFFSET = 34
+export interface LabelSize {
+  w: number
+  h: number
+}
 
-/**
- * Where along a RADIAL ray the condition group sits, as a fraction of the span.
- *
- * Not the midpoint: layout-evo-eevee puts Umbreon's three icons at radii of
- * 1.33, 1.73 and 1.92 A on a 2.30 A ray, so the group is centred around 0.63 of
- * the way out. The midpoint is also where neighbouring rays are still close
- * together -- at 0.5 the seven groups collided with each other, which is a real
- * reason as well as the reference's.
- */
-export const RADIAL_COND_AT = 0.62
+/** Used until a label has been measured: a Rare Candy and "Lv.16". */
+export const DEFAULT_LABEL: LabelSize = { w: 100, h: 40 }
+
+interface Segment {
+  x1: number
+  y1: number
+  x2: number
+  y2: number
+}
 
 export interface PlacedNode {
   node: EvolutionNode
@@ -122,262 +62,257 @@ export interface PlacedNode {
   y: number
 }
 
-export interface PlacedArrow {
+export interface PlacedLink {
   parent: EvolutionNode
   child: EvolutionNode
-  /** Arrow midpoint -- the centre of the rotated len x thick box. */
-  mx: number
-  my: number
-  /** Degrees clockwise from pointing right. */
-  angle: number
-  /** Drawn size, derived from the span. See ARROW_INSET / ARROW_RATIO. */
-  len: number
-  thick: number
-  /** Where the condition group is centred. */
+  /** The two visible pieces of the line: parent to label, label to child. */
+  lines: [Segment, Segment]
+  /** Centre of the label, which is the line's midpoint, and its size. */
   cx: number
   cy: number
+  label: LabelSize
 }
 
 export interface EvoLayout {
   width: number
   height: number
   nodes: PlacedNode[]
-  arrows: PlacedArrow[]
+  links: PlacedLink[]
 }
 
-interface Sub {
-  width: number
-  height: number
+interface Sub extends EvoLayout {
   /** Centre of this subtree's ROOT box, so a parent can aim at it. */
   rootCx: number
   rootCy: number
-  nodes: PlacedNode[]
-  arrows: PlacedArrow[]
+}
+
+interface Rect {
+  x0: number
+  y0: number
+  x1: number
+  y1: number
+}
+
+type SizeOf = (child: EvolutionNode) => LabelSize
+
+const artRect = (n: PlacedNode): Rect => ({ x0: n.x, y0: n.y, x1: n.x + A, y1: n.y + A })
+
+const labelRect = (l: PlacedLink): Rect => ({
+  x0: l.cx - l.label.w / 2,
+  y0: l.cy - l.label.h / 2,
+  x1: l.cx + l.label.w / 2,
+  y1: l.cy + l.label.h / 2,
+})
+
+const rectsTouch = (a: Rect, b: Rect, pad: number) =>
+  a.x0 < b.x1 + pad && b.x0 < a.x1 + pad && a.y0 < b.y1 + pad && b.y0 < a.y1 + pad
+
+/** Does the segment enter the rect? Clips it against each side in turn. */
+function lineTouches(s: Segment, r: Rect, pad: number): boolean {
+  const dx = s.x2 - s.x1
+  const dy = s.y2 - s.y1
+  let from = 0
+  let to = 1
+  for (const [delta, room] of [
+    [-dx, s.x1 - (r.x0 - pad)],
+    [dx, r.x1 + pad - s.x1],
+    [-dy, s.y1 - (r.y0 - pad)],
+    [dy, r.y1 + pad - s.y1],
+  ]) {
+    if (delta === 0) {
+      if (room < 0) return false
+    } else if (delta < 0) from = Math.max(from, room / delta)
+    else to = Math.min(to, room / delta)
+  }
+  return from < to
+}
+
+function shiftSegment(s: Segment, dx: number, dy: number): Segment {
+  return { x1: s.x1 + dx, y1: s.y1 + dy, x2: s.x2 + dx, y2: s.y2 + dy }
 }
 
 function shift(sub: Sub, dx: number, dy: number): Sub {
   return {
-    width: sub.width,
-    height: sub.height,
+    ...sub,
     rootCx: sub.rootCx + dx,
     rootCy: sub.rootCy + dy,
     nodes: sub.nodes.map((n) => ({ ...n, x: n.x + dx, y: n.y + dy })),
-    arrows: sub.arrows.map((a) => ({
-      ...a,
-      mx: a.mx + dx,
-      my: a.my + dy,
-      cx: a.cx + dx,
-      cy: a.cy + dy,
+    links: sub.links.map((l) => ({
+      ...l,
+      cx: l.cx + dx,
+      cy: l.cy + dy,
+      lines: [shiftSegment(l.lines[0], dx, dy), shiftSegment(l.lines[1], dx, dy)],
     })),
   }
 }
 
-/**
- * The arrow between two box centres.
- *
- * `radial` moves the condition group onto the arrow itself rather than off to one
- * side: the Eevee frame puts each stone directly on its ray, whereas a linear or
- * fan step puts the rare candy below the arrow (or above it, on an upward
- * branch -- which is the rule the reference follows and why the sign of dy
- * decides).
- */
+/** The line between two box centres, and how long each visible piece of it is. */
 function connect(
   parent: EvolutionNode,
   child: EvolutionNode,
+  label: LabelSize,
   px: number,
   py: number,
-  cx2: number,
-  cy2: number,
-  mode: 'linear' | 'fan' | 'radial',
-): PlacedArrow {
-  const dx = cx2 - px
-  const dy = cy2 - py
-  const mx = px + dx / 2
-  const my = py + dy / 2
-  const angle = (Math.atan2(dy, dx) * 180) / Math.PI
-  const span = Math.hypot(dx, dy) || 1
-  const len = Math.max(ARROW_MIN, span - ARROW_INSET)
-
-  if (mode === 'radial') {
-    return {
+  qx: number,
+  qy: number,
+): { link: PlacedLink; visible: number } {
+  const span = Math.hypot(qx - px, qy - py) || 1
+  const ux = (qx - px) / span
+  const uy = (qy - py) / span
+  /** How far along the line a centred w x h box reaches. */
+  const reach = (w: number, h: number) =>
+    Math.min(ux ? w / 2 / Math.abs(ux) : Infinity, uy ? h / 2 / Math.abs(uy) : Infinity)
+  const start = reach(A, A) + ART_PAD
+  // Nothing drawn (an item with no sprite in the bundle): no gap in the line.
+  const gap = label.w > 0 ? reach(label.w, label.h) + LABEL_PAD : 0
+  const stop = span / 2 - gap
+  const piece = (from: number, to: number): Segment => ({
+    x1: px + ux * from,
+    y1: py + uy * from,
+    x2: px + ux * to,
+    y2: py + uy * to,
+  })
+  return {
+    link: {
       parent,
       child,
-      mx,
-      my,
-      angle,
-      len,
-      thick: len / ARROW_RATIO,
-      cx: px + dx * RADIAL_COND_AT,
-      cy: py + dy * RADIAL_COND_AT,
-    }
-  }
-
-  /*
-    OFF THE ARROW'S OWN PERPENDICULAR, not straight down.
-
-    A linear step is horizontal, so the two are the same thing and this reduces to
-    the frames' "rare candy 0.30 A below the centreline". On a fan they are not: a
-    branch climbing at 50 degrees with its group pushed straight down puts that
-    group across the arrow it belongs to and into the artwork below. Perpendicular
-    keeps "beside this arrow" true whatever angle the arrow is at.
-
-    The sign points AWAY from the fan's centre line -- up for a branch going up,
-    down for one going down -- which is the side the frames use.
-  */
-  const away = dy < -10 ? -1 : 1
-  const nx = (-dy / span) * away
-  const ny = (dx / span) * away
-  /*
-    The MIDDLE branch of a fan is horizontal and its group would sit at the span
-    midpoint, which on a tight fan is still over the parent artwork. Pushed to 0.68
-    of the way out instead -- the diagonal branches do not need it, because the
-    perpendicular offset has already taken them clear of the parent row.
-  */
-  const at = mode === 'fan' && Math.abs(dy) <= 10 ? 0.68 : 0.5
-  return {
-    parent,
-    child,
-    mx,
-    my,
-    angle,
-    len,
-    thick: len / ARROW_RATIO,
-    cx: px + dx * at + nx * COND_OFFSET,
-    cy: py + dy * at + ny * COND_OFFSET,
+      label,
+      cx: (px + qx) / 2,
+      cy: (py + qy) / 2,
+      lines: [piece(start, stop), piece(span - stop, span - start)],
+    },
+    visible: stop - start,
   }
 }
 
-function layoutSub(node: EvolutionNode): Sub {
-  const children = node.evolves_to
+/** Join a parent box to its placed subtrees; `ok` when nothing is short or touching. */
+function assemble(node: EvolutionNode, x: number, y: number, subs: Sub[], sizeOf: SizeOf) {
+  const parent: PlacedNode = { node, x, y }
+  const rootCx = x + A / 2
+  const rootCy = y + A / 2
+  const own = subs.map((sub, i) =>
+    connect(
+      node,
+      node.evolves_to[i],
+      sizeOf(node.evolves_to[i]),
+      rootCx,
+      rootCy,
+      sub.rootCx,
+      sub.rootCy,
+    ),
+  )
+  const nodes = [parent, ...subs.flatMap((s) => s.nodes)]
+  const links = [...subs.flatMap((s) => s.links), ...own.map((o) => o.link)]
+  const arts = nodes.map(artRect)
 
-  if (children.length === 0) {
+  const ok =
+    own.every((o) => o.visible >= LINE_MIN) &&
+    // The artworks of two branches, for a circle: a fan stacks them clear already.
+    arts.every((a, i) => arts.every((b, k) => k <= i || !rectsTouch(a, b, 0))) &&
+    links.every((l, i) => {
+      const box = labelRect(l)
+      return (
+        arts.every((a) => !rectsTouch(box, a, CLEAR) && l.lines.every((s) => !lineTouches(s, a, 0))) &&
+        links.every(
+          (m, k) =>
+            k === i ||
+            (!rectsTouch(box, labelRect(m), CLEAR) &&
+              m.lines.every((s) => !lineTouches(s, box, CLEAR))),
+        )
+      )
+    })
+
+  // A label can be taller than the artworks beside it, so it counts in the bounds.
+  const rects = [...arts, ...links.map(labelRect)]
+  const x0 = Math.min(...rects.map((r) => r.x0))
+  const y0 = Math.min(...rects.map((r) => r.y0))
+  const sub: Sub = {
+    width: Math.max(...rects.map((r) => r.x1)) - x0,
+    height: Math.max(...rects.map((r) => r.y1)) - y0,
+    rootCx,
+    rootCy,
+    nodes,
+    links,
+  }
+  return { ok, sub: shift(sub, -x0, -y0) }
+}
+
+/** Children stacked to the right, the parent centred between the first and last. */
+function placeFan(node: EvolutionNode, subs: Sub[], hgap: number, vgap: number, sizeOf: SizeOf) {
+  let y = 0
+  const placed = subs.map((sub) => {
+    // Level with the child's own artwork: a tall label must not push it sideways.
+    const at = shift(sub, A + hgap - (sub.rootCx - A / 2), y)
+    y += sub.height + vgap
+    return at
+  })
+  const mid = (placed[0].rootCy + placed[placed.length - 1].rootCy) / 2
+  return assemble(node, 0, mid - A / 2, placed, sizeOf)
+}
+
+function layoutFan(node: EvolutionNode, subs: Sub[], sizeOf: SizeOf): Sub {
+  let best: { sub: Sub; cost: number } | null = null
+  // One child has nothing to space out vertically.
+  const rows = subs.length === 1 ? 1 : VSTEPS
+  for (let v = 0; v < rows; v++) {
+    for (let h = 0; h < STEPS; h++) {
+      const hgap = HGAP_MIN + h * STEP
+      const { ok, sub } = placeFan(node, subs, hgap, VGAP_MIN + v * STEP, sizeOf)
+      if (!ok) continue
+      // Width sets the scale the chart is drawn at, so it costs more than height.
+      const cost = sub.width + sub.height / 4
+      if (!best || cost < best.cost) best = { sub, cost }
+      break
+    }
+  }
+  return best?.sub ?? placeFan(node, subs, HGAP_MIN + STEPS * STEP, VGAP_MIN, sizeOf).sub
+}
+
+/**
+ * Children on a circle at `-90 + k * 360 / n`. They are laid out as subtrees rather
+ * than assumed to be leaves, or a branch that evolves again would be drawn wrong.
+ */
+function layoutRadial(node: EvolutionNode, subs: Sub[], sizeOf: SizeOf): Sub {
+  const place = (radius: number) =>
+    assemble(
+      node,
+      -A / 2,
+      -A / 2,
+      subs.map((sub, i) => {
+        const rad = ((-90 + (i * 360) / subs.length) * Math.PI) / 180
+        return shift(
+          sub,
+          Math.cos(rad) * radius - sub.rootCx,
+          Math.sin(rad) * radius - sub.rootCy,
+        )
+      }),
+      sizeOf,
+    )
+  for (let i = 0; i < STEPS; i++) {
+    const { ok, sub } = place(RADIAL_R_MIN + i * STEP)
+    if (ok) return sub
+  }
+  return place(RADIAL_R_MIN + STEPS * STEP).sub
+}
+
+function layoutSub(node: EvolutionNode, sizeOf: SizeOf): Sub {
+  const subs = node.evolves_to.map((child) => layoutSub(child, sizeOf))
+  if (subs.length === 0) {
     return {
       width: A,
       height: A,
       rootCx: A / 2,
       rootCy: A / 2,
       nodes: [{ node, x: 0, y: 0 }],
-      arrows: [],
+      links: [],
     }
   }
-
-  if (children.length >= RADIAL_FROM) return layoutRadial(node)
-
-  const subs = children.map(layoutSub)
-  const hgap = children.length === 1 ? HGAP_LINEAR : HGAP_BRANCH
-  const vgap = children.length >= VGAP_WIDE_FROM ? VGAP_WIDE : VGAP
-  const childX = A + hgap
-
-  // Stack the children, then centre the parent between the first and last child's
-  // ROOT centres -- not on the whole stack, which would drift the parent downward
-  // whenever one branch grew a deeper tail than its sibling.
-  let y = 0
-  const placed: { sub: Sub; top: number }[] = []
-  for (const sub of subs) {
-    placed.push({ sub: shift(sub, childX, y), top: y })
-    y += sub.height + vgap
-  }
-  const first = placed[0].sub
-  const last = placed[placed.length - 1].sub
-  const parentY = (first.rootCy + last.rootCy) / 2 - A / 2
-
-  // A parent aimed above the top of the stack has to push everything down rather
-  // than be clipped at a negative y.
-  const dy = parentY < 0 ? -parentY : 0
-  const shifted = placed.map((p) => ({ sub: shift(p.sub, 0, dy), top: p.top + dy }))
-  const py = parentY + dy
-
-  const nodes: PlacedNode[] = [{ node, x: 0, y: py }]
-  const arrows: PlacedArrow[] = []
-  for (const p of shifted) {
-    nodes.push(...p.sub.nodes)
-    arrows.push(...p.sub.arrows)
-  }
-  for (let i = 0; i < shifted.length; i++) {
-    arrows.push(
-      connect(
-        node,
-        children[i],
-        A / 2,
-        py + A / 2,
-        shifted[i].sub.rootCx,
-        shifted[i].sub.rootCy,
-        children.length === 1 ? 'linear' : 'fan',
-      ),
-    )
-  }
-
-  return {
-    width: childX + Math.max(...shifted.map((p) => p.sub.width)),
-    height: Math.max(py + A, ...shifted.map((p) => p.top + p.sub.height)),
-    rootCx: A / 2,
-    rootCy: py + A / 2,
-    nodes,
-    arrows,
-  }
+  return subs.length >= RADIAL_FROM
+    ? layoutRadial(node, subs, sizeOf)
+    : layoutFan(node, subs, sizeOf)
 }
 
-/**
- * Eevee: the parent in the middle, children on a circle at `-90 + k * 360 / n`.
- *
- * Children are laid out as subtrees rather than assumed to be leaves, even though
- * every radial chain in Gen 1-4 scope has leaf children -- the alternative is a
- * silent wrong answer if that ever stops being true.
- */
-function layoutRadial(node: EvolutionNode): Sub {
-  const children = node.evolves_to
-  const subs = children.map(layoutSub)
-  const step = 360 / children.length
-
-  // Parent box centre at the origin; solve every position there, then translate.
-  const placed = subs.map((sub, i) => {
-    const rad = ((-90 + i * step) * Math.PI) / 180
-    const tx = Math.cos(rad) * RADIAL_R - sub.rootCx
-    const ty = Math.sin(rad) * RADIAL_R - sub.rootCy
-    return shift(sub, tx, ty)
-  })
-
-  const parent: PlacedNode = { node, x: -A / 2, y: -A / 2 }
-  const boxes = [
-    { x0: parent.x, y0: parent.y, x1: parent.x + A, y1: parent.y + A },
-    ...placed.map((p) => ({
-      x0: p.rootCx - p.width / 2,
-      y0: p.rootCy - p.height / 2,
-      x1: p.rootCx - p.width / 2 + p.width,
-      y1: p.rootCy - p.height / 2 + p.height,
-    })),
-  ]
-  // The condition icons sit on the rays, well inside the artwork bounds, so the
-  // artwork boxes alone define the extent.
-  const minX = Math.min(...boxes.map((b) => b.x0))
-  const minY = Math.min(...boxes.map((b) => b.y0))
-  const maxX = Math.max(...boxes.map((b) => b.x1))
-  const maxY = Math.max(...boxes.map((b) => b.y1))
-
-  const dx = -minX
-  const dy = -minY
-  const shifted = placed.map((p) => shift(p, dx, dy))
-  const nodes: PlacedNode[] = [{ node, x: parent.x + dx, y: parent.y + dy }]
-  const arrows: PlacedArrow[] = []
-  for (const p of shifted) {
-    nodes.push(...p.nodes)
-    arrows.push(...p.arrows)
-  }
-  for (let i = 0; i < shifted.length; i++) {
-    arrows.push(connect(node, children[i], dx, dy, shifted[i].rootCx, shifted[i].rootCy, 'radial'))
-  }
-
-  return {
-    width: maxX - minX,
-    height: maxY - minY,
-    rootCx: dx,
-    rootCy: dy,
-    nodes,
-    arrows,
-  }
-}
-
-export function layoutEvolution(chain: EvolutionNode): EvoLayout {
-  const sub = layoutSub(chain)
-  return { width: sub.width, height: sub.height, nodes: sub.nodes, arrows: sub.arrows }
+export function layoutEvolution(chain: EvolutionNode, sizeOf: SizeOf): EvoLayout {
+  const { width, height, nodes, links } = layoutSub(chain, sizeOf)
+  return { width, height, nodes, links }
 }

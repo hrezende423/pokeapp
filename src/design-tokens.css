@@ -320,6 +320,10 @@
      Sans) and --font-family-mono (Martian Mono, then JetBrains Mono) in
      design-system/dist/tokens.css. The @font-face rules above are the bundled
      files those stacks resolve to. */
+  /* INTER (owner, 2026-12-22), the text face of the Pokédex grid page and the
+     shared nav and footer only, for now: those scopes set --font-body to it.
+     Every other screen stays on Plex. */
+  --font-text: Inter, system-ui, sans-serif;
   --font-body: var(--font-family-sans);
   /* JetBrains Mono is self-hosted too — see the @font-face rules at the top of
      this file. It leads the stack rather than trailing 'SF Mono', so the bundled

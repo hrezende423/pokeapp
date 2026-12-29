@@ -418,7 +418,8 @@ try {
     const wordWidth = probe.getBoundingClientRect().width
     probe.remove()
     return {
-      themeRightInset: Math.round(barBox.right - theme.right),
+      // Against the bar's CONTENT edge: its items sit in the page container (2026-12-22).
+      themeRightInset: Math.round(barBox.right - parseFloat(getComputedStyle(document.querySelector('.app-bar')).paddingRight) - theme.right),
       segWidth: Math.round(seg.getBoundingClientRect().width),
       wordWidth: Math.round(wordWidth),
       padding: getComputedStyle(seg).paddingLeft,
@@ -483,75 +484,52 @@ try {
   await park()
 
   // ==================================================================
-  hr('3 — POKEDEX GRID: the new card row, and the Sort menu')
-  const bulbaCard = await page.textContent('[data-testid="species-card-stats-1"]')
-  const bulbaStats = resolveStats(defaultVariety(speciesById[1]), 4)
-  log(`  Bulbasaur card row: "${bulbaCard.trim()}"`)
-  check(
-    'each card carries a BST / Speed row under its abilities',
-    bulbaCard
-      .replace(/\s*·\s*/, ' · ')
-      .replace(/\s+/g, ' ')
-      .trim() === `BST ${bulbaStats.bst} · Spe ${bulbaStats.stats.speed}`,
-    bulbaCard.trim(),
-  )
+  hr('3 — POKEDEX GRID: the card, and the Sort menu')
   const cardBox = await page.evaluate(() => {
-    const card = document.querySelector('[data-testid="species-row-1"]').getBoundingClientRect()
-    const stats = document
-      .querySelector('[data-testid="species-card-stats-1"]')
-      .getBoundingClientRect()
-    const ability = document
-      .querySelector('[data-testid="species-card-ability-1"]')
-      .getBoundingClientRect()
+    const el = document.querySelector('[data-testid="species-row-1"]')
+    const card = el.getBoundingClientRect()
     const grid = getComputedStyle(document.querySelector('.pokedex-grid'))
+    const range = document.createRange()
+    range.selectNodeContents(el.querySelector('[data-testid="species-card-ability-1"]'))
     return {
+      stats: document.querySelectorAll('[data-testid="species-rows"] .species-card-stats').length,
       width: Math.round(card.width),
       height: Math.round(card.height),
-      statsBelowAbility: stats.top >= ability.bottom - 1,
-      clipped: stats.bottom > card.bottom,
+      /* The last line's box (its descent, not its letters) may dip into the 9px row gap. */
+      overBottom: range.getBoundingClientRect().bottom - card.bottom,
       columns: grid.gridTemplateColumns,
       rowGap: grid.rowGap,
-      columnGap: grid.columnGap,
-      /* The white between one line's baseline and the next line's cap height,
-         for the card's four text lines -- evenly spaced since 2026-10-10. */
-      lineGaps: (() => {
-        const el = document.querySelector('[data-testid="species-row-1"]')
-        const cv = document.createElement('canvas').getContext('2d')
-        const at = (sel) => {
-          const t = el.querySelector(sel)
-          const cs = getComputedStyle(t)
-          cv.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`
-          const probe = document.createElement('span')
-          probe.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline'
-          t.appendChild(probe)
-          const base = probe.getBoundingClientRect().bottom
-          probe.remove()
-          return { base, cap: base - cv.measureText('H').actualBoundingBoxAscent }
-        }
-        const l = ['.species-name', '.species-card-types [data-ds="type-label"]', '.species-card-ability', '.species-card-stats'].map(at)
-        return [1, 2, 3].map((i) => +(l[i].cap - l[i - 1].base).toFixed(2))
-      })(),
+      /* Off the boxes: the declared value is a clamp(). */
+      columnGap: document.querySelector('[data-testid="species-row-2"]').getBoundingClientRect().left - card.right,
     }
   })
   log(`  card geometry: ${JSON.stringify(cardBox)}`)
+  check('no card carries a BST / Speed row (owner, 2026-12-29)', cardBox.stats === 0, `(${cardBox.stats})`)
   check(
-    'it is UNDER the ability line and inside the card (214px since the looser leading of 2026-09-27)',
-    cardBox.statsBelowAbility && cardBox.clipped === false && cardBox.height === 214,
+    'the card is still 212 x 214 and holds its last line',
+    cardBox.width === 212 && cardBox.height === 214 && cardBox.overBottom < 3,
     JSON.stringify(cardBox),
   )
   check(
-    'the four card lines are evenly spaced (within 1px: line boxes round per pixel ratio)',
-    Math.max(...cardBox.lineGaps) - Math.min(...cardBox.lineGaps) <= 1,
-    cardBox.lineGaps.join(' / '),
-  )
-  check(
-    'and the grid it sits in -- three 212px columns, 9px gaps both ways (row gap evened 2026-10-10)',
-    cardBox.width === 212 &&
-      cardBox.columns === '212px 212px 212px' &&
-      cardBox.columnGap === '9px' &&
+    'and the grid it sits in -- three 212px columns 80px apart, rows 9px apart',
+    cardBox.columns === '212px 212px 212px' &&
+      Math.abs(cardBox.columnGap - 80) < 0.5 &&
       cardBox.rowGap === '9px',
     `${cardBox.columns} / ${cardBox.columnGap} / ${cardBox.rowGap}`,
   )
+  /* The gap gives way before the cards do: nothing overflows on a narrow window. */
+  const wide = page.viewportSize()
+  for (const width of [1000, 800, 730, 600]) {
+    await page.setViewportSize({ width, height: wide.height })
+    await page.waitForTimeout(150)
+    const over = await page.evaluate(() => {
+      const cards = [...document.querySelectorAll('.species-card')].slice(0, 6).map((c) => c.getBoundingClientRect())
+      return Math.max(...cards.map((c) => c.right)) - innerWidth
+    })
+    check(`at ${width}px wide no card leaves the window`, over <= 0, `${over.toFixed(1)}px past the edge`)
+  }
+  await page.setViewportSize(wide)
+  await page.waitForTimeout(150)
 
   await openSort()
   const gridFields = await page.$$eval('[data-testid="dex-sort-fields"] button', (els) =>
@@ -559,7 +537,7 @@ try {
   )
   log(`  grid sort fields: ${gridFields.join(' · ')}`)
   check(
-    'the Sort menu offers what a card actually prints, Speed included',
+    'the Sort menu keeps its four keys, base stat total and Speed included',
     JSON.stringify(gridFields) === JSON.stringify(['Dex #', 'Name', 'Base stat total', 'Speed']),
     gridFields.join(','),
   )

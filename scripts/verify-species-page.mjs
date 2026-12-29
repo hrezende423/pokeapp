@@ -200,7 +200,7 @@ try {
   )
   log(`  scrollable elements: ${scrollables.join(' | ') || 'none'}`)
   check(
-    'the right column is the only scrolling region',
+    'the page is one scrolling region',
     scrollables.length === 1 && scrollables[0].includes('species-page-scroll'),
     `(${scrollables.length})`,
   )
@@ -218,10 +218,6 @@ try {
   const toEnd = () =>
     page.$eval('[data-testid="species-page-scroll"]', (el) => el.scrollTo({ top: el.scrollHeight }))
   await toEnd()
-  await page.waitForTimeout(150)
-  const pinnedAfter = await page.$eval('[data-testid="species-page-pinned"]', (el) =>
-    Math.round(el.getBoundingClientRect().top),
-  )
   await page.waitForFunction(
     () => document.querySelector('[data-testid="locations-loading"]') == null,
     { timeout: 60000 },
@@ -229,10 +225,15 @@ try {
   await toEnd()
   await page.waitForTimeout(150)
   const scrolled = await page.$eval('[data-testid="species-page-scroll"]', (el) => el.scrollTop)
+  /* At the settled end: anything below the two columns would push a sticky hero up here. */
+  const pinnedAfter = await page.$eval('[data-testid="species-page-pinned"]', (el) =>
+    Math.round(el.getBoundingClientRect().top),
+  )
   log(`  right column scrollTop ${scrolled}; pinned top ${pinnedBefore} -> ${pinnedAfter}`)
   check(
-    'the pinned column does not move when the right column scrolls',
+    'the sticky hero does not move, even at the very end of the scroll',
     pinnedBefore === pinnedAfter,
+    `${pinnedBefore} -> ${pinnedAfter}`,
   )
   /* Against the column's OWN maximum rather than a round number: the Info tab is
      as long as it is, and 500 was a guess that happened to exceed it. */
@@ -251,8 +252,8 @@ try {
     els.map((e) => e.textContent.trim()),
   )
   check(
-    'four page-local tabs, in order',
-    tabs.join(',') === 'Info,Learnset,Description,Sprites',
+    'five page-local tabs, in order',
+    tabs.join(',') === 'Info,Evolution,Learnset,Description,Sprites',
     tabs.join(','),
   )
 
@@ -271,18 +272,38 @@ try {
   )
   check('six stat rows', Object.keys(gen4Line).length === 6, `(${Object.keys(gen4Line).length})`)
 
-  const accent = await page.$eval(
-    '[data-testid="species-base-stats"] .species-stat-fill',
-    (el) => ({
-      fill: getComputedStyle(el).backgroundColor,
-      token: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),
-    }),
+  const bars = await page.evaluate(() => {
+    const probe = document.createElement('span')
+    document.body.appendChild(probe)
+    const resolve = (v) => {
+      probe.style.color = v
+      return getComputedStyle(probe).color
+    }
+    const track = document.querySelector('.species-stat-track')
+    const out = {
+      fill: getComputedStyle(track.querySelector('.species-stat-fill')).backgroundColor,
+      track: getComputedStyle(track).backgroundColor,
+      fillToken: resolve('#3a3a3a'),
+      trackToken: resolve('#e8e8e8'),
+      widths: [...document.querySelectorAll('.species-stat-bars li')].map((li) => ({
+        value: Number(li.dataset.value),
+        width: parseFloat(li.querySelector('.species-stat-fill').style.width),
+      })),
+    }
+    probe.remove()
+    return out
+  })
+  log(`  stat bars ${JSON.stringify(bars)}`)
+  check(
+    'the stat bars are #3a3a3a on #e8e8e8 in light',
+    bars.fill === bars.fillToken && bars.track === bars.trackToken,
+    `${bars.fill} on ${bars.track}`,
   )
-  log(`  stat bar fill ${accent.fill}, --accent ${accent.token}`)
-  const accentRgb = accent.token.startsWith('#')
-    ? `rgb(${[1, 3, 5].map((i) => parseInt(accent.token.slice(i, i + 2), 16)).join(', ')})`
-    : accent.token
-  check('the stat bar fill IS --accent (its fourth sanctioned use)', accent.fill === accentRgb)
+  check(
+    'and each is its value out of 200, capped at a full bar',
+    bars.widths.every((b) => Math.abs(b.width - Math.min(100, b.value / 2)) < 0.01),
+    bars.widths.map((b) => `${b.value}:${b.width}%`).join(' '),
+  )
 
   const gen4Facts = await page.evaluate(() => {
     const t = (id) => document.querySelector(`[data-testid="${id}"]`)?.textContent?.trim() ?? null
@@ -337,7 +358,7 @@ try {
     gen4Facts.eggGroups.join(', '),
   )
   check(
-    'gender ratio bar carries the split',
+    'the gender ratio carries the split',
     gen4Facts.gender.male === '87.5' && gen4Facts.gender.female === '12.5',
     `${gen4Facts.gender.male}/${gen4Facts.gender.female}`,
   )
@@ -358,7 +379,7 @@ try {
     gen4Facts.types.join('/') === 'grass/poison',
     gen4Facts.types.join('/'),
   )
-  check('the evolution chart is reused inside the Info tab', gen4Facts.evolutionInsideInfo)
+  check('the evolution chart is not on the Info tab', !gen4Facts.evolutionInsideInfo)
 
   const heldPikachu = async () => {
     await backToGrid()
@@ -875,9 +896,9 @@ try {
   )
   check('saying so instead of showing an empty block', offScreen.idle)
 
-  /* Back to the suite's own viewport, where the section is visible on open --
-     and where the opposite has to hold: no idle message on something in view. */
-  await page.setViewportSize({ width: 1600, height: 950 })
+  /* A window tall enough to show the section on open, where the opposite has to
+     hold: no idle message on something in view. */
+  await page.setViewportSize({ width: 1600, height: 1700 })
   await backToGrid()
   await openSpecies(1)
   await openTab('Info')
@@ -895,13 +916,14 @@ try {
       idle: document.querySelector('[data-testid="locations-idle"]') != null,
     }
   })
-  log(`  at the suite's 950px viewport: ${JSON.stringify(onScreen)}`)
+  log(`  at a 1700px viewport: ${JSON.stringify(onScreen)}`)
   check(
     'on screen, it loads without being scrolled to',
     onScreen.topBelowFold < 0 && onScreen.loaded === 'true',
     JSON.stringify(onScreen),
   )
   check('and never shows the idle message while visible', !onScreen.idle)
+  await page.setViewportSize({ width: 1600, height: 950 })
 
   await revealLocations()
   const locate = () =>
@@ -928,7 +950,7 @@ try {
             ].map((b) => b.dataset.game ?? ''),
           ),
         ],
-        atWide: idx('.species-info-wide'),
+        atProfile: idx('[data-testid="species-profile"]'),
         atLocations: idx('[data-testid="species-locations"]'),
         atMatchups: idx('[data-testid="species-type-matchups"]'),
         /* Plain text here too, so the table and the prose tab name a game the
@@ -950,9 +972,9 @@ try {
   log(`  locations: ${JSON.stringify(loc)}`)
   check('the locations section is on the Info tab', loc.present)
   check(
-    'between the two charts and the type table',
-    loc.atWide < loc.atLocations && loc.atLocations < loc.atMatchups,
-    `wide ${loc.atWide} locations ${loc.atLocations} matchups ${loc.atMatchups}`,
+    'between the profile and the type table',
+    loc.atProfile >= 0 && loc.atProfile < loc.atLocations && loc.atLocations < loc.atMatchups,
+    `profile ${loc.atProfile} locations ${loc.atLocations} matchups ${loc.atMatchups}`,
   )
   check('locations either listed or explicitly empty', loc.rows > 0 || loc.empty)
   check(
@@ -960,10 +982,10 @@ try {
     loc.scope === 'all-games',
     loc.scope ?? '',
   )
-  check('and says so', /every game/i.test(loc.scopeNote ?? ''), loc.scopeNote)
+  check('with no scope line above the table', loc.scopeNote === null, loc.scopeNote ?? '')
   /* Every game means every game LOADED, so a partial answer must not pass as a
      complete one -- the caption that would say so must be absent. */
-  check('with no partition missing from the answer', !loc.partial, loc.scopeNote)
+  check('with no partition missing from the answer', !loc.partial)
 
   await backToGrid()
   await openSpecies(16) // Pidgey — common wild encounter in every Gen 1-4 game
@@ -1379,20 +1401,8 @@ try {
   hr('I — the pinned column against the Figma frame (FIX 1)')
 
   /*
-    THE FRAME IS THE EXPECTATION, not the screenshot.
-
-    container-sprite (57:837) is 737 x 1031 raw units and every child sits at a
-    known percentage of it, so each one is checkable as a ratio -- which is what
-    makes this a suite entry rather than an eye. Positions are read as fractions of
-    the hero's own box so the assertions hold at any rendered size.
-
-      node            x     y     w    h      -> fraction of 737 x 1031
-      shadow-number   0     29    701  344       0.000 / 0.028 / 0.951 / 0.334
-      poke-artwork    95    213   500  500       0.129 / 0.207 / 0.678 / 0.485
-      Region          17    604   78   313       0.023 / 0.586
-      Name-kata       85    717   557  146       0.115 / 0.696
-      Name-main       85    879   284  78        0.115 / 0.853
-      Name-roma       369   882   305  78        0.501 / 0.855
+    THE HERO IS 520 x 720, and every child sits at the prototype's own position
+    ("structure A", owner 2026-12-28). Read as px of that box, off the DOM.
   */
   /*
     Section G ended on the Breedingdex, so there is no species page to go back
@@ -1431,16 +1441,17 @@ try {
       if (!el) return null
       const r = el.getBoundingClientRect()
       return {
-        x: (r.left - box.left) / box.width,
-        y: (r.top - box.top) / box.height,
-        w: r.width / box.width,
-        h: r.height / box.height,
-        right: (r.right - box.left) / box.width,
-        bottom: (r.bottom - box.top) / box.height,
+        x: r.left - box.left,
+        y: r.top - box.top,
+        w: r.width,
+        h: r.height,
+        right: r.right - box.left,
+        bottom: r.bottom - box.top,
       }
     }
     return {
-      aspect: box.width / box.height,
+      width: box.width,
+      height: box.height,
       ghost: at('species-hero-ghost'),
       art: at('species-hero-art'),
       region: at('species-hero-region'),
@@ -1459,134 +1470,75 @@ try {
         .map((e) => e.getAttribute('data-testid') || e.className || e.tagName),
     }
   })
-  const near = (got, want, tol = 0.02) => Math.abs(got - want) <= tol
-  log(`  hero aspect ${hero.aspect.toFixed(3)} (frame 737/1031 = 0.715)`)
+  const near = (got, want, tol = 0.6) => Math.abs(got - want) <= tol
+  log(`  hero ${hero.width} x ${hero.height}`)
   log(`  ghost  ${JSON.stringify(hero.ghost)}`)
   log(`  art    ${JSON.stringify(hero.art)}`)
   log(`  names  main ${JSON.stringify(hero.name)}  roma ${JSON.stringify(hero.roma)}`)
   log(`  stray text nodes: ${hero.strayText.join(', ')}`)
 
-  check(
-    'the column has the frame’s aspect ratio',
-    near(hero.aspect, 737 / 1031, 0.01),
-    hero.aspect.toFixed(3),
-  )
+  check('the hero is 520 x 720', near(hero.width, 520) && near(hero.height, 720), `${hero.width} x ${hero.height}`)
 
-  /*
-    PUNCH-LIST ITEM 1. Not "the watermark is smaller" -- "the watermark is inside
-    the card". The frame puts shadow-number at x=0 y=29 in a 737-wide column, so it
-    is left-aligned and fully contained, where the design-system hero card's
-    watermark genuinely does bleed off the top-right and the previous build used
-    that treatment here.
-  */
+  /* A sticky box taller than its scroller moves at the end of the scroll, so in a
+     short window the hero has to shrink to fit. */
+  const roomy = page.viewportSize()
+  await page.setViewportSize({ width: 1221, height: 593 })
+  const short = await page.evaluate(async () => {
+    const scroller = document.querySelector('[data-testid="species-page-scroll"]')
+    const box = () => document.querySelector('[data-testid="species-hero"]').getBoundingClientRect()
+    const before = box()
+    scroller.scrollTop = scroller.scrollHeight
+    await new Promise((r) => setTimeout(r, 300))
+    scroller.scrollTop = scroller.scrollHeight
+    await new Promise((r) => setTimeout(r, 100))
+    const out = {
+      moved: box().top - before.top,
+      scrolled: scroller.scrollTop,
+      height: before.height,
+      room: scroller.clientHeight,
+      ratio: before.width / before.height,
+    }
+    scroller.scrollTop = 0
+    return out
+  })
+  log(`  short window: ${JSON.stringify(short)}`)
+  check(
+    'in a short window the hero fits and never scrolls',
+    short.scrolled > 0 && Math.abs(short.moved) < 0.5 && short.height <= short.room + 0.5,
+    `moved ${short.moved}, ${short.height} in ${short.room}`,
+  )
+  check('and keeps its proportions', near(short.ratio, 520 / 720, 0.005), short.ratio.toFixed(3))
+  await page.setViewportSize(roomy)
   check(
     'the ghost number is fully inside the column',
-    hero.ghost.x >= -0.005 && hero.ghost.right <= 1.005 && hero.ghost.bottom <= 1,
-    `x ${hero.ghost.x.toFixed(3)} right ${hero.ghost.right.toFixed(3)} bottom ${hero.ghost.bottom.toFixed(3)}`,
+    hero.ghost.x >= 0 && hero.ghost.right <= hero.width && hero.ghost.bottom <= hero.height,
+    `x ${hero.ghost.x} right ${hero.ghost.right} bottom ${hero.ghost.bottom}`,
   )
-  /*
-    THE HEIGHT IS THE FRAME'S TIMES THE TYPE SCALE. The frame's box is 344 of
-    1031 (0.334); --dp-s is 0.78, so the drawn block is 0.260. The POSITION is
-    unscaled -- it is a percentage of the column, not a type size -- which is why
-    only one of the three terms carries the factor. Reading --dp-s out of the DOM
-    rather than hard-coding 0.78 means retuning the scale does not silently
-    invalidate this assertion.
-  */
-  const typeScale = Number(
-    await page.$eval('.species-page-inner', (el) =>
-      getComputedStyle(el).getPropertyValue('--dp-s').trim(),
-    ),
-  )
-  log(`  type scale --dp-s = ${typeScale}`)
-  check('the type scale is a real number below 1', typeScale > 0.4 && typeScale < 1, `${typeScale}`)
+  check('and starts at 36, 70', near(hero.ghost.x, 36) && near(hero.ghost.y, 70), `${hero.ghost.x}, ${hero.ghost.y}`)
   check(
-    'and at the frame’s position, and the frame’s size times the type scale',
-    near(hero.ghost.x, 0) &&
-      near(hero.ghost.y, 29 / 1031) &&
-      near(hero.ghost.h, (344 / 1031) * typeScale, 0.04),
-    `y ${hero.ghost.y.toFixed(3)} h ${hero.ghost.h.toFixed(3)} vs ${((344 / 1031) * typeScale).toFixed(3)}`,
+    'the artwork is 354 x 354 at 135, 183',
+    near(hero.art.x, 135) && near(hero.art.y, 183) && near(hero.art.w, 354) && near(hero.art.h, 354),
+    `${hero.art.w} x ${hero.art.h} at ${hero.art.x}, ${hero.art.y}`,
   )
-
-  /*
-    PUNCH-LIST ITEM 2, as a number: the artwork's TOP, not a judgement about "dead
-    band". The frame starts it 20.7% down a column it fills 48.5% of.
-  */
   check(
-    'the artwork sits where the frame puts it, and is 500 of 737 wide',
-    near(hero.art.y, 213 / 1031) && near(hero.art.w, 500 / 737) && near(hero.art.h, 500 / 1031),
-    `y ${hero.art.y.toFixed(3)} w ${hero.art.w.toFixed(3)} h ${hero.art.h.toFixed(3)}`,
+    'the katakana starts at 36, 551',
+    near(hero.kana.x, 36) && near(hero.kana.y, 551),
+    `${hero.kana.x}, ${hero.kana.y}`,
   )
-
-  /*
-    PUNCH-LIST ITEM 3, and the ordering the prose spec got wrong: the katakana is
-    ABOVE the Latin names, and the two Latin names share ONE ROW rather than
-    stacking. Name-roma's box starts at x=369, exactly where Name-main's ends.
-  */
   check(
     'katakana above the name row',
-    hero.kana.bottom <= hero.name.y + 0.01,
-    `kana bottom ${hero.kana.bottom.toFixed(3)} vs name top ${hero.name.y.toFixed(3)}`,
+    hero.kana.bottom <= hero.name.y,
+    `kana bottom ${hero.kana.bottom} vs name top ${hero.name.y}`,
   )
   check(
-    'main name and romanisation on one row, roma to the right',
-    Math.abs(hero.name.y - hero.roma.y) < 0.03 && hero.roma.x > hero.name.x,
-    `main y ${hero.name.y.toFixed(3)} roma y ${hero.roma.y.toFixed(3)}`,
-  )
-  /*
-    THE VERTICAL POSITIONS ARE STILL THE FRAME'S; the horizontal one is NOT any
-    more, and that is the one change here. The frame insets all three name lines
-    to x=85, and they are now centred on the ARTWORK instead -- the column reads
-    as three rows and the two text rows align to the sprite's axis, by request.
-
-    So this asserts the frame's y for both rows and leaves x to the ink-centre
-    check in section N, which measures where the glyphs actually landed rather
-    than where a box was placed. What is asserted here is only that neither row
-    sits at the old left inset any more -- a regression to 85/737 would otherwise
-    pass silently, since the boxes overlap.
-  */
-  /*
-    THE KATAKANA KEEPS THE FRAME'S y AND THE NAME ROW NO LONGER DOES, which is the
-    tightening: the frame's 162 raw units between the two rows were spaced for
-    katakana at 111 raw, and at 51.1 the same gap read as a hole. So the name row
-    came up to 76% and the katakana stayed put, directly under the artwork.
-
-    The gap is asserted as a RELATION -- less than half the katakana's own line
-    box -- rather than as a percentage, so it stays meaningful if the type scale
-    moves again.
-  */
-  check(
-    'the katakana keeps the frame’s vertical position',
-    near(hero.kana.y, 717 / 1031, 0.03),
-    `kana y ${hero.kana.y.toFixed(3)}`,
+    'main name and romanisation on one row at 661, roma 50px to the right',
+    near(hero.name.y, 661, 1) && near(hero.name.y, hero.roma.y, 1) && near(hero.roma.x - hero.name.right, 50),
+    `main y ${hero.name.y} roma y ${hero.roma.y} gap ${hero.roma.x - hero.name.right}`,
   )
   check(
-    'and the name row came up to close the gap',
-    near(hero.name.y, 0.76, 0.02) && hero.name.y < 879 / 1031 - 0.05,
-    `name y ${hero.name.y.toFixed(3)} vs the frame’s ${(879 / 1031).toFixed(3)}`,
-  )
-  check(
-    'leaving less than half a katakana line between them',
-    hero.name.y - hero.kana.bottom > 0 && hero.name.y - hero.kana.bottom < hero.kana.h / 2,
-    `gap ${(hero.name.y - hero.kana.bottom).toFixed(4)} vs half a line ${(hero.kana.h / 2).toFixed(4)}`,
-  )
-  check(
-    'and are centred on the sprite rather than at the frame’s left inset',
-    Math.abs(hero.kana.x + hero.kana.w / 2 - (hero.art.x + hero.art.w / 2)) < 0.01 &&
-      hero.kana.x > 85 / 737 + 0.005,
-    `kana centre ${(hero.kana.x + hero.kana.w / 2).toFixed(3)} vs art centre ${(hero.art.x + hero.art.w / 2).toFixed(3)}`,
-  )
-  /* Shrink-to-fit, not the artwork's box: the row is centred on the artwork's
-     AXIS and sized to its own text, so a 30px pair is not clipped by a 67.843%
-     box. A row still at that fixed width would report exactly 0.67843 here. */
-  check(
-    'and each row is sized to its own text, not to the artwork’s box',
-    hero.kana.w < 0.6 && hero.kana.w > 0.1,
-    `kana width ${hero.kana.w.toFixed(3)} of the column`,
-  )
-  check(
-    'the rotated region label is at the frame’s left edge',
-    near(hero.region.x, 17 / 737, 0.03),
-    hero.region.x.toFixed(3),
+    'the rotated region label starts at 0, 250',
+    near(hero.region.x, 0) && near(hero.region.y, 250),
+    `${hero.region.x}, ${hero.region.y}`,
   )
   check('the genus is NOT in the pinned column', hero.genusInHero === false)
   /* Exactly five text-bearing leaves: ghost, region, kana, name, roma. A sixth
@@ -1623,15 +1575,14 @@ try {
   hr('J — the banner is page chrome, not tab content (FIX 2)')
 
   /*
-    THE ACTUAL REQUIREMENT: the banner must remain fixed and visible across all
-    four tabs, never disappearing or re-rendering when switching. "Present on every
+    THE ACTUAL REQUIREMENT: the banner must stay in place across all five tabs, never disappearing or re-rendering when switching. "Present on every
     tab" is the weak version of that and would pass for four separate copies, so
     this asserts the STRONGER thing -- the same DOM node survives, at the same
     position, with the same text.
 
     Identity is checked by stamping the node and looking for the stamp again: React
     would drop a data attribute set outside its control only by replacing the
-    element, so the stamp surviving four tab switches IS "it was never re-mounted".
+    element, so the stamp surviving five tab switches IS "it was never re-mounted".
   */
   await backToGrid()
   await openSpecies(197)
@@ -1662,7 +1613,8 @@ try {
            then the panel. */
         navBelowBanner: nr.top >= br.bottom - 2,
         panelBelowNav: pr.top >= nr.bottom - 2,
-        navRightAligned: Math.abs(nr.right - br.right) < 40,
+        tabsRightAligned:
+          Math.abs([...nav.querySelectorAll('.ds-tab')].at(-1).getBoundingClientRect().right - br.right) < 2,
       }
     })
 
@@ -1670,21 +1622,18 @@ try {
   log(`  ${JSON.stringify(before)}`)
   /* textContent concatenates without separators, so the expectation is the run
      rather than a spaced sentence -- and anchoring it is what makes this an order
-     check as well as a presence check: name, genus, type. The dex number was
-     dropped from the banner (see SpeciesBanner.tsx) -- it is redundant with the
-     hero's ghost numeral and the number that orders the list, so this page no
-     longer prints it as a readout at all. */
+     check as well as a presence check: number, name, genus, type. */
   check(
-    'the banner carries name, genus and types, in that order',
-    /^UmbreonMoonlight Pok.mondark$/.test(before.text),
+    'the banner carries number, name, genus and types, in that order',
+    /^#0197 ?UmbreonMoonlight Pok.mondark$/.test(before.text),
     before.text,
   )
   check('the type row is in the banner', before.types.join('/') === 'dark', before.types.join('/'))
   check('the sub-nav sits BELOW the banner', before.navBelowBanner)
-  check('and is right-aligned in the column', before.navRightAligned)
+  check('and its tabs end at the column’s right edge', before.tabsRightAligned)
   check('the panel sits below the sub-nav', before.panelBelowNav)
 
-  for (const tab of ['Learnset', 'Description', 'Sprites', 'Info']) {
+  for (const tab of ['Evolution', 'Learnset', 'Description', 'Sprites', 'Info']) {
     await openTab(tab)
     const after = await bannerState()
     const same =
@@ -1705,13 +1654,14 @@ try {
 
   /*
     THE REFERENCE'S VISUAL LANGUAGE, as the things that can be asserted: no
-    bordered cards, no dex numbers or names drawn, chevron wedges rather than a
-    glyph-plus-caption, and real item sprites for the mechanic. What CANNOT be
+    bordered cards, no dex numbers or names drawn, one line per step with its condition on it,
+    and real item sprites for the mechanic. What CANNOT be
     asserted -- whether it LOOKS like the frames -- is what the screenshots are for.
   */
   const evoShape = async (id, label) => {
     await backToGrid()
     await openSpecies(id)
+    await openTab('Evolution')
     await page.waitForSelector('[data-testid="evolution-tree"]', { timeout: 30000 })
     const shape = await page.evaluate(() => {
       const tree = document.querySelector('[data-testid="evolution-tree"]')
@@ -1719,9 +1669,8 @@ try {
       const styles = nodes.map((n) => getComputedStyle(n))
       return {
         nodes: nodes.length,
-        arrows: tree.querySelectorAll('[data-testid^="evo-arrow-"]').length,
-        wedges: tree.querySelectorAll('.evo-arrow-wedge').length,
-        chevrons: tree.querySelectorAll('.evo-arrow-chevron').length,
+        links: tree.querySelectorAll('[data-testid^="evo-link-"]').length,
+        lines: tree.querySelectorAll('.evo-line').length,
         icons: [...tree.querySelectorAll('[data-evo-icon]')].map((e) =>
           e.getAttribute('data-evo-icon'),
         ),
@@ -1745,8 +1694,8 @@ try {
   }
 
   const bulba = await evoShape(1, 'Bulbasaur (3-stage linear)')
-  check('three stages, two arrows', bulba.nodes === 3 && bulba.arrows === 2)
-  check('one wedge and three chevrons per arrow', bulba.wedges === 2 && bulba.chevrons === 6)
+  check('three stages, two links', bulba.nodes === 3 && bulba.links === 2)
+  check('each link is one line in two pieces, either side of its label', bulba.lines === 4)
   check('no bordered cards around the artwork', bulba.borders === 0 && bulba.fills === 0)
   check('no dex number or name drawn beside a stage', bulba.visibleLabels === 0)
   check('no Tabler trigger glyphs anywhere in the chart', bulba.tablerGlyphs === 0)
@@ -1766,7 +1715,7 @@ try {
   )
 
   const eevee = await evoShape(133, 'Eevee (radial)')
-  check('Eevee draws all its branches', eevee.nodes === 8 && eevee.arrows === 7)
+  check('Eevee draws all its branches', eevee.nodes === 8 && eevee.links === 7)
   /* Radial, per layout-evo-eevee: seven children on a circle, so no two share a
      row and no two share a column. A vertical fan would put all seven at the same
      x. */
@@ -1795,17 +1744,18 @@ try {
   log(`  radial: ${JSON.stringify(radial)}`)
   check('the seven branches are on a circle, not in a column', radial.distinctX >= 5)
   check('all at one radius', radial.spread < 1.15, radial.spread.toFixed(3))
-  /* layout-evo-eevee measures 2.31 artworks; the formula uses 2.30. */
+  /* layout-evo-eevee measures 2.31 artworks. That is the floor: the circle grows
+     past it only as far as the labels on the lines need. */
   check(
-    'at the frame’s radius of ~2.3 artworks',
-    Math.abs(radial.radiusInArtworks - 2.3) < 0.25,
+    'at the frame’s radius of 2.3 artworks, or a little more to fit the labels',
+    radial.radiusInArtworks > 2.25 && radial.radiusInArtworks < 3.2,
     radial.radiusInArtworks.toFixed(2),
   )
   check('spread on both sides of the parent', radial.above >= 2 && radial.below >= 2)
 
   const wurmple = await evoShape(265, 'Wurmple (random fork)')
   check(
-    'the random fork still draws the dice, now inline on the arrow',
+    'the random fork still draws the dice, now inline on the line',
     wurmple.icons.filter((i) => i === 'random-split').length === 2,
     wurmple.icons.join(','),
   )
@@ -1946,6 +1896,7 @@ try {
   */
   const caps = await page.evaluate(() =>
     [...document.querySelectorAll('.species-page *')]
+      .filter((el) => !el.closest('.species-info-heading, .species-banner-type'))
       .filter((el) => getComputedStyle(el).textTransform === 'uppercase')
       .map((el) => `${el.tagName.toLowerCase()}.${el.className?.toString().split(' ')[0]}`),
   )
@@ -1953,13 +1904,12 @@ try {
     `  elements still text-transform:uppercase — ${caps.length}${caps.length ? ': ' + [...new Set(caps)].join(', ') : ''}`,
   )
   check(
-    'nothing on the page is upper-cased any more',
+    'nothing is upper-cased but the section headings and the header’s types',
     caps.length === 0,
     caps.slice(0, 6).join(', '),
   )
 
-  /* And the labels that were uppercase are title-cased rather than merely
-     un-transformed, which is what "just the initial of each one" asked for. */
+  /* Those two are caps by request; the profile labels print as written ("Gender ratio"). */
   const cased = await page.evaluate(() => {
     const at = (sel) => {
       const el = document.querySelector(sel)
@@ -1970,128 +1920,132 @@ try {
     return {
       statLabel: at('.ds-stat-label'),
       heading: at('.species-info-heading'),
-      type: at('.species-banner-types .ds-type'),
-      tableHeader: at('.data-table-sort'),
+      type: at('.species-banner-type'),
     }
   })
   log(`  case: ${JSON.stringify(cased)}`)
   check(
-    'the shared stat label, the section heading and the type label all capitalize',
-    ['statLabel', 'heading', 'type'].every((k) => cased[k]?.transform === 'capitalize'),
+    'the heading and the type are caps, the profile label is as written',
+    cased.heading?.transform === 'uppercase' &&
+      cased.type?.transform === 'uppercase' &&
+      cased.statLabel?.transform === 'none',
     Object.entries(cased)
       .map(([k, v]) => `${k}=${v?.transform}`)
       .join(' '),
   )
 
-  // ------------------------------------------------------ the two metadata columns
-  /*
-    "EACH INFO SECTION MUST HAVE THE SAME HEIGHT ON BOTH COLUMNS", as the row tops.
-    Both lists have seven rows and are read as pairs, so the claim is that the nth
-    row starts at the same y in both -- which is what subgrid buys and what two
-    independent lists could not, because the Gender ratio row is two lines tall and
-    pushed everything under it down on one side only.
-  */
-  const rowAlign = await page.evaluate(() => {
-    const lists = [...document.querySelectorAll('.species-info-cols > .ds-stat-list')]
-    const tops = lists.map((l) =>
-      [...l.querySelectorAll('.ds-stat-row')].map((r) => Math.round(r.getBoundingClientRect().top)),
-    )
-    return {
-      columns: lists.length,
-      rows: tops.map((t) => t.length),
-      left: tops[0] ?? [],
-      right: tops[1] ?? [],
-      subgrid: lists.map((l) => getComputedStyle(l).gridTemplateRows.slice(0, 20)),
-    }
-  })
-  log(`  row tops left  ${rowAlign.left.join(',')}`)
-  log(`  row tops right ${rowAlign.right.join(',')}`)
+  // ------------------------------------------------------ the profile grid
+  /* One list in two columns, read left to right, so each pair shares a grid row. */
+  const profile = await page.evaluate(() =>
+    [...document.querySelectorAll('[data-testid="species-profile"] .ds-stat-row')].map((r) => ({
+      label: r.querySelector('.ds-stat-label').textContent.trim(),
+      top: Math.round(r.getBoundingClientRect().top),
+      height: Math.round(r.getBoundingClientRect().height),
+    })),
+  )
+  log(`  profile: ${JSON.stringify(profile)}`)
   check(
-    'the two metadata columns hold the same number of rows',
-    rowAlign.columns === 2 && rowAlign.rows[0] === rowAlign.rows[1] && rowAlign.rows[0] === 7,
-    JSON.stringify(rowAlign.rows),
+    'the profile lists its thirteen facts in order',
+    profile.map((r) => r.label).join(', ') ===
+      'Height, Weight, Gender ratio, EV yield, Egg group, Hatch time, Growth rate, Catch rate, Base friendship, XP yield, Held items, Shape, Body colour',
+    profile.map((r) => r.label).join(', '),
   )
   check(
-    'and the nth row starts at the same height in both',
-    rowAlign.left.every((t, i) => Math.abs(t - rowAlign.right[i]) <= 1),
-    rowAlign.left.map((t, i) => t - rowAlign.right[i]).join(','),
+    'and both rows of every pair start and end together',
+    profile.every(
+      (r, i) => i % 2 === 0 || (r.top === profile[i - 1].top && r.height === profile[i - 1].height),
+    ),
   )
 
-  // ---------------------------------------------------------- the gender bar
+  // ---------------------------------------------------------- the gender ratio
   /*
-    --accent FOR FEMALE, THE PAGE'S INK FOR MALE, and a full grey bar for a
-    genderless species. The resolved rgb() strings are compared against the tokens
-    read from the document rather than hard-coded, so a palette change moves both
-    sides of the assertion together.
+    TEXT ONLY, the signs in blue and red (owner, 2026-12-28). The colours are compared
+    against the tokens read from the page, so a palette change moves both sides.
   */
-  const genderColors = await page.evaluate(() => {
-    const root = getComputedStyle(document.documentElement)
-    const probe = document.createElement('span')
-    document.body.appendChild(probe)
-    const resolve = (v) => {
-      probe.style.color = v
-      return getComputedStyle(probe).color
-    }
-    const male = document.querySelector('.species-gender-male')
-    const female = document.querySelector('.species-gender-female')
-    const out = {
-      accent: resolve(root.getPropertyValue('--accent').trim()),
-      ink: resolve(root.getPropertyValue('--text-primary').trim()),
-      maleBg: male ? getComputedStyle(male).backgroundColor : null,
-      femaleBg: female ? getComputedStyle(female).backgroundColor : null,
-      maleWidth: male ? male.style.width : null,
-      femaleWidth: female ? female.style.width : null,
-    }
-    probe.remove()
-    return out
-  })
-  log(`  gender: ${JSON.stringify(genderColors)}`)
+  const genderText = () =>
+    page.evaluate(() => {
+      const wrap = document.querySelector('[data-testid="gender-ratio"]')
+      const probe = document.createElement('span')
+      document.querySelector('.species-page-inner').appendChild(probe)
+      const resolve = (v) => {
+        probe.style.color = `var(${v})`
+        return getComputedStyle(probe).color
+      }
+      const sign = (which) => {
+        const el = wrap.querySelector(`[data-sign="${which}"]`)
+        return el ? getComputedStyle(el).color : null
+      }
+      const num = wrap.querySelector('.num')
+      const out = {
+        text: wrap.textContent.replace(/\s+/g, ' ').trim(),
+        flagged: wrap.getAttribute('data-genderless'),
+        graphics: wrap.querySelectorAll('[style*="width"]').length,
+        male: sign('male'),
+        female: sign('female'),
+        blue: resolve('--color-gender-male'),
+        red: resolve('--color-gender-female'),
+        numFont: num ? getComputedStyle(num).fontFamily : null,
+      }
+      probe.remove()
+      return out
+    })
+  const gender = await genderText()
+  log(`  gender: ${JSON.stringify(gender)}`)
+  check('the gender ratio is text', gender.text === '87.5% ♂ · 12.5% ♀', gender.text)
+  check('with no bar', gender.graphics === 0, `${gender.graphics}`)
   check(
-    'the female share is --accent',
-    genderColors.femaleBg === genderColors.accent,
-    `${genderColors.femaleBg} vs ${genderColors.accent}`,
+    'a blue ♂ and a red ♀',
+    gender.male === gender.blue && gender.female === gender.red && gender.blue !== gender.red,
+    `${gender.male} / ${gender.female}`,
   )
+  check('the profile numbers are Martian Mono', /^"?Martian Mono/.test(gender.numFont ?? ''), gender.numFont ?? '')
+
+  // ------------------------------------------------- encounter conditions are a *
+  await backToGrid()
+  await openSpecies(163) // Hoothoot: night only in most games
+  await page.waitForSelector('[data-testid="species-info"]', { timeout: 30000 })
+  await revealLocations()
+  const mark = page.locator('[data-testid="encounter-note-trigger"]').first()
+  await mark.scrollIntoViewIfNeeded()
+  const readNote = () =>
+    page.evaluate(() => {
+      const trigger = document.querySelector('[data-testid="encounter-note-trigger"]')
+      const panel = document.getElementById(trigger.getAttribute('aria-describedby'))
+      return {
+        mark: getComputedStyle(trigger, '::before').content,
+        icon: getComputedStyle(trigger.querySelector('svg')).display,
+        shown: panel.getBoundingClientRect().height > 0,
+        text: panel.textContent,
+        cell: trigger.closest('td').textContent,
+        story: [...document.querySelectorAll('[data-testid="encounter-note-panel"]')].some((p) =>
+          /Story Progress/.test(p.textContent),
+        ),
+      }
+    })
+  await page.mouse.move(5, 5)
+  const noteShut = await readNote()
+  await mark.hover()
+  await page.waitForTimeout(100)
+  const noteOpen = await readNote()
+  log(`  conditions: ${JSON.stringify(noteOpen)}`)
   check(
-    'the male share is the page’s ink, i.e. white on the dark theme',
-    genderColors.maleBg === genderColors.ink,
-    `${genderColors.maleBg} vs ${genderColors.ink}`,
+    'an encounter with conditions carries a *, not the text',
+    noteShut.mark === '"*"' && noteShut.icon === 'none' && !noteShut.shown && !/Time/.test(noteShut.cell),
+    `${noteShut.mark} "${noteShut.cell}"`,
   )
-  check(
-    'and the two widths are the real split',
-    genderColors.maleWidth === '87.5%' && genderColors.femaleWidth === '12.5%',
-    `${genderColors.maleWidth} / ${genderColors.femaleWidth}`,
-  )
+  check('hovering it shows them', noteOpen.shown && /Time Night/.test(noteOpen.text), noteOpen.text)
+  check('story progress is in none of them', !noteOpen.story)
+  await page.mouse.move(5, 5)
 
   await backToGrid()
   await openSpecies(81) // Magnemite — genderless
   await page.waitForSelector('[data-testid="species-info"]', { timeout: 30000 })
-  const genderless = await page.evaluate(() => {
-    const wrap = document.querySelector('[data-testid="gender-ratio"]')
-    const bar = document.querySelector('.species-gender-none')
-    const track = document.querySelector('.species-gender-track')
-    return {
-      flagged: wrap?.getAttribute('data-genderless'),
-      hasBar: bar != null,
-      fullWidth:
-        bar && track ? bar.getBoundingClientRect().width / track.getBoundingClientRect().width : 0,
-      color: bar ? getComputedStyle(bar).backgroundColor : null,
-      opacity: bar ? getComputedStyle(bar).opacity : null,
-      legend: document.querySelector('.species-gender-legend')?.textContent?.trim() ?? null,
-    }
-  })
-  log(`  genderless: ${JSON.stringify(genderless)}`)
-  check('a genderless species gets a full bar, not an absent one', genderless.hasBar)
+  const genderless = await genderText()
   check(
-    'and it spans the whole track',
-    genderless.fullWidth > 0.99,
-    genderless.fullWidth.toFixed(3),
+    'a genderless species says so in words',
+    genderless.flagged === 'true' && genderless.text === 'Genderless',
+    genderless.text,
   )
-  check(
-    'in the grey the female segment used to be',
-    genderless.opacity === '0.45',
-    genderless.opacity ?? '',
-  )
-  check('still saying so in words', genderless.legend === 'Genderless', genderless.legend ?? '')
 
   // ------------------------------------------------- the hero names never clip
   /*
@@ -2140,91 +2094,152 @@ try {
     )
   }
 
-  // ----------------------------------------------------- the arrow’s geometry
+  // -------------------------------------------------- the connector’s geometry
   /*
-    "AN ISOSCELES TRAPEZOID ROTATED 90 DEGREES, AND RECTANGULAR CHEVRONS WHOSE
-    EDGES FOLLOW THE TRAPEZOID LEG LINES" -- which is three separate, checkable
-    facts, and the reason this is worth asserting rather than eyeballing is that
-    the old chevrons were stroked polylines with round caps and passed every
-    count-based check in section K.
+    ONE STRAIGHT LINE PER STEP, WITH THE CONDITION SITTING ON IT. Measured in chart
+    units (an artwork is 100), from what is painted rather than from evoLayout's own
+    numbers, on one chain of each shape: two stages, three stages, two branches,
+    three branches, a random fork, and the radial.
 
-      isosceles     the two legs have equal length and mirror each other about the
-                    centreline, and the parallel sides are the vertical ones.
-      rectangular   a filled polygon with no stroke, so the corners are mitred.
-      edges follow  the gradient of the cut across a chevron's arm end equals the
-                    gradient of the leg it meets.
+    The label box is upright at every angle, so "the line stops at the label" is a
+    line-against-rectangle test and not a comparison of two lengths.
   */
-  await backToGrid()
-  await openSpecies(1)
-  await page.waitForSelector('[data-testid="evo-arrow-2"]', { timeout: 30000 })
-  const arrow = await page.evaluate(() => {
-    const svg = document.querySelector('[data-testid="evo-arrow-2"]')
-    const pts = (el) =>
-      (el.getAttribute('points') || '')
-        .trim()
-        .split(/\s+/)
-        .map((pair) => pair.split(',').map(Number))
-    const wedge = svg.querySelector('.evo-arrow-wedge')
-    const chevs = [...svg.querySelectorAll('.evo-arrow-chevron')]
-    const cs = chevs[0] ? getComputedStyle(chevs[0]) : null
-    return {
-      viewBox: svg.getAttribute('viewBox'),
-      wedge: pts(wedge),
-      chevrons: chevs.map(pts),
-      tags: chevs.map((c) => c.tagName.toLowerCase()),
-      fill: cs?.fill,
-      stroke: cs?.stroke,
-    }
-  })
-  const [w0, w1, w2, w3] = arrow.wedge
-  const legTop = (w1[1] - w0[1]) / (w1[0] - w0[0])
-  const legBottom = (w2[1] - w3[1]) / (w2[0] - w3[0])
-  const centre = Number(arrow.viewBox.split(' ')[3]) / 2
-  log(`  wedge ${JSON.stringify(arrow.wedge)}  legs ${legTop.toFixed(4)} / ${legBottom.toFixed(4)}`)
-  check(
-    'the wedge’s parallel sides are the two vertical ones',
-    w0[0] === w3[0] && w1[0] === w2[0],
-    `${w0[0]}/${w3[0]} and ${w1[0]}/${w2[0]}`,
-  )
-  check(
-    'and its legs are equal and mirrored about the centreline — isosceles',
-    Math.abs(legTop + legBottom) < 0.0005 &&
-      Math.abs((w0[1] + w3[1]) / 2 - centre) < 0.01 &&
-      Math.abs((w1[1] + w2[1]) / 2 - centre) < 0.01,
-    `legs ${legTop.toFixed(4)}/${legBottom.toFixed(4)}, centre ${centre}`,
-  )
-  check(
-    'the chevrons are filled polygons, not stroked polylines',
-    arrow.tags.length === 3 &&
-      arrow.tags.every((t) => t === 'polygon') &&
-      arrow.stroke === 'none' &&
-      arrow.fill !== 'none',
-    `${arrow.tags.join(',')} fill=${arrow.fill} stroke=${arrow.stroke}`,
-  )
-  /* Six points each: outer arm end, tip, outer arm end, inner arm end, inner tip,
-     inner arm end -- so points 0 and 5 are the cut across the upper arm. */
-  const cuts = arrow.chevrons.map((c) => (c[5][1] - c[0][1]) / (c[5][0] - c[0][0]))
-  log(
-    `  chevron upper-arm cuts: ${cuts.map((g) => g.toFixed(4)).join(', ')}  leg ${legTop.toFixed(4)}`,
-  )
-  check(
-    'each has six points, i.e. two arms of real thickness',
-    arrow.chevrons.every((c) => c.length === 6),
-    arrow.chevrons.map((c) => c.length).join(','),
-  )
-  check(
-    'and every arm end is cut along the trapezoid’s own leg line',
-    cuts.every((g) => Math.abs(g - legTop) < 0.002),
-    cuts.map((g) => (g - legTop).toFixed(5)).join(', '),
-  )
-  /* They grow toward the head, because the band does: a chevron is as tall as the
-     wedge is wherever it sits, which is what "follows the legs" looks like. */
-  const heights = arrow.chevrons.map((c) => Math.abs(c[2][1] - c[0][1]))
-  check(
-    'so the three of them widen toward the child',
-    heights[0] < heights[1] && heights[1] < heights[2],
-    heights.map((h) => h.toFixed(1)).join(' < '),
-  )
+  for (const [id, shape] of [
+    [109, 'two stages'],
+    [1, 'three stages'],
+    [79, 'two branches'],
+    [236, 'three branches'],
+    [265, 'Wurmple'],
+    [133, 'Eevee'],
+  ]) {
+    await backToGrid()
+    await openSpecies(id)
+    await openTab('Evolution')
+    /* The label, not the link: a horizontal line's <g> is 0px tall, which Playwright
+       calls hidden. */
+    await page.waitForSelector('[data-testid^="evo-cond-"]', { timeout: 30000 })
+    await page.waitForFunction(
+      () => [...document.querySelectorAll('.evo-tree img')].every((i) => i.complete),
+      undefined,
+      { timeout: 30000 },
+    )
+    const m = await page.evaluate(async () => {
+      await document.fonts.ready
+      const tree = document.querySelector('[data-testid="evolution-tree"]')
+      const box = tree.getBoundingClientRect()
+      const u = Number(tree.style.getPropertyValue('--evo-w')) / box.width
+      const rect = (e) => {
+        const r = e.getBoundingClientRect()
+        return {
+          x0: (r.left - box.left) * u,
+          y0: (r.top - box.top) * u,
+          x1: (r.right - box.left) * u,
+          y1: (r.bottom - box.top) * u,
+        }
+      }
+      const arts = [...tree.querySelectorAll('.evo-art-btn')].map(rect)
+      const links = [...tree.querySelectorAll('[data-testid^="evo-link-"]')].map((g) => {
+        const child = g.getAttribute('data-testid').replace('evo-link-', '')
+        return {
+          child,
+          label: rect(tree.querySelector(`[data-testid="evo-cond-${child}"]`)),
+          lines: [...g.querySelectorAll('.evo-line')].map((l) =>
+            ['x1', 'y1', 'x2', 'y2'].map((k) => Number(l.getAttribute(k))),
+          ),
+        }
+      })
+      const hits = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1
+      const crosses = ([x1, y1, x2, y2], r) => {
+        for (let i = 0; i <= 100; i++) {
+          const x = x1 + ((x2 - x1) * i) / 100
+          const y = y1 + ((y2 - y1) * i) / 100
+          if (x > r.x0 && x < r.x1 && y > r.y0 && y < r.y1) return true
+        }
+        return false
+      }
+      const overlaps = []
+      const labels = links.map((l) => l.label)
+      const lines = links.flatMap((l) => l.lines)
+      labels.forEach((a, i) => {
+        if (arts.some((r) => hits(a, r))) overlaps.push('label/art')
+        if (labels.some((b, k) => k > i && hits(a, b))) overlaps.push('label/label')
+        if (lines.some((l) => crosses(l, a))) overlaps.push('line/label')
+      })
+      if (arts.some((r) => lines.some((l) => crosses(l, r)))) overlaps.push('line/art')
+
+      /* Both themes, from the attribute the app itself sets. */
+      const html = document.documentElement
+      const was = html.getAttribute('data-theme')
+      const probe = document.createElement('i')
+      probe.style.color = 'var(--color-border-strong)'
+      tree.append(probe)
+      const strokes = ['light', 'dark'].map((theme) => {
+        html.setAttribute('data-theme', theme)
+        const cs = getComputedStyle(tree.querySelector('.evo-line'))
+        return { theme, got: cs.stroke, want: getComputedStyle(probe).color, width: cs.strokeWidth }
+      })
+      if (was == null) html.removeAttribute('data-theme')
+      else html.setAttribute('data-theme', was)
+      probe.remove()
+
+      return {
+        links: links.length,
+        pieces: links.map((l) => l.lines.length),
+        shortest: Math.min(...lines.map((l) => Math.hypot(l[2] - l[0], l[3] - l[1]))),
+        /* How far each label's centre is from the middle of its whole line. */
+        offCentre: Math.max(
+          ...links.map(({ label, lines: [a, b] }) =>
+            Math.hypot(
+              (label.x0 + label.x1) / 2 - (a[0] + b[2]) / 2,
+              (label.y0 + label.y1) / 2 - (a[1] + b[3]) / 2,
+            ),
+          ),
+        ),
+        /* The two pieces are one straight line: no bend at the label. */
+        bend: Math.max(
+          ...links.map(({ lines: [a, b] }) => {
+            const t = Math.atan2(a[3] - a[1], a[2] - a[0]) - Math.atan2(b[3] - b[1], b[2] - b[0])
+            return Math.abs(Math.sin(t))
+          }),
+        ),
+        overlaps: [...new Set(overlaps)],
+        extras: tree.querySelectorAll(
+          '.evo-lines :is(polygon, polyline, path, marker, linearGradient), .evo-line[marker-end]',
+        ).length,
+        turned: [...tree.querySelectorAll('.evo-cond, .evo-cond *')].filter((e) => {
+          const t = getComputedStyle(e)
+          return (t.rotate !== 'none' && t.rotate !== '0deg') || /matrix\([^,]+, (?!0,)/.test(t.transform)
+        }).length,
+        strokes,
+      }
+    })
+    log(`  ${shape} (#${id}): ${JSON.stringify(m)}`)
+    check(
+      `${shape}: every link is one straight line, broken only at its label`,
+      m.links > 0 && m.pieces.every((n) => n === 2) && m.bend < 0.001,
+      `pieces ${m.pieces.join(',')} bend ${m.bend.toFixed(4)}`,
+    )
+    check(
+      `${shape}: the label is on the line’s midpoint, upright`,
+      m.offCentre < 1 && m.turned === 0,
+      `${m.offCentre.toFixed(2)} units off, ${m.turned} turned`,
+    )
+    check(
+      `${shape}: no label, line or artwork overlaps another`,
+      m.overlaps.length === 0,
+      m.overlaps.join(', '),
+    )
+    check(
+      `${shape}: each visible piece of line is at least 24 units`,
+      m.shortest > 23.9,
+      m.shortest.toFixed(1),
+    )
+    check(
+      `${shape}: 1px in --color-border-strong in both themes, no head, no fill`,
+      m.extras === 0 && m.strokes.every((t) => t.width === '1px' && t.got === t.want),
+      m.strokes.map((t) => `${t.theme} ${t.width} ${t.got} / ${t.want}`).join('; '),
+    )
+  }
 
   // -------------------------------------------------- no dimmed evolution stages
   /*
@@ -2256,15 +2271,8 @@ try {
 
   // ------------------------------------------------------- the left column
   /*
-    ONE GREY FOR THE WHOLE COLUMN. Every text element in it -- watermark, region
-    label, katakana, both names -- is #999999 at 0.8, which is what turns the
-    column from a second headline into the quiet half of the page. The banner
-    still carries the name in --text-primary, so this also asserts that the
-    species is stated at full strength exactly once.
-
-    The watermark is checked in PIXELS, not units: 200px was the size asked for,
-    and it is written as 341 raw so that it still scales -- so the thing worth
-    asserting is that the two agree at the frame's cap width.
+    THE PROTOTYPE'S TYPE: two pale ghosts (the number and the katakana), the name at
+    full strength and the romanisation, region and links in the secondary grey.
   */
   const column = await page.evaluate(() => {
     const read = (sel) => {
@@ -2285,7 +2293,6 @@ try {
       }
     }
     const hero = document.querySelector('[data-testid="species-hero"]').getBoundingClientRect()
-    const ghost = document.querySelector('.species-hero-ghost').getBoundingClientRect()
     /*
       THE INK, NOT THE BOX. The two text rows are absolutely positioned ON the
       artwork's box, so comparing their element rects to the artwork's would be
@@ -2309,145 +2316,62 @@ try {
       const b = range.getBoundingClientRect()
       return (a.left + b.right) / 2
     }
-    const art = document.querySelector('.species-hero-art').getBoundingClientRect()
     return {
       pageWidth: Math.round(document.querySelector('.species-page').getBoundingClientRect().width),
       heroLeft: Math.round(hero.left),
-      ghostBottom: Math.round(ghost.bottom),
+      heroWidth: hero.width,
       ghost: read('.species-hero-ghost'),
       region: read('.species-hero-region'),
       kana: read('.species-hero-kana'),
       name: read('.species-hero-name'),
       roma: read('.species-hero-roma'),
       bannerName: read('.species-banner-name'),
-      artCentre: (art.left + art.right) / 2,
-      kanaCentre: inkCentre('.species-hero-kana'),
       namesCentre: inkCentre(null, '.species-hero-name', '.species-hero-roma'),
     }
   })
   log(`  column: ${JSON.stringify(column, null, 1).replace(/\n/g, '\n  ')}`)
 
-  const quiet = ['ghost', 'region', 'kana', 'name', 'roma']
-  check(
-    'every text element in the pinned column is the same grey',
-    quiet.every((k) => column[k].color === 'rgb(153, 153, 153)'),
-    quiet.map((k) => `${k}=${column[k].color}`).join(' '),
-  )
-  /* The watermark's is its own per-mode ghost opacity times 0.8, so it is the one
-     that is not a flat 0.8 -- see the note in pokedex.css. */
-  check(
-    'the four text lines are 20% transparent',
-    ['region', 'kana', 'name', 'roma'].every((k) => column[k].opacity === '0.8'),
-    ['region', 'kana', 'name', 'roma'].map((k) => `${k}=${column[k].opacity}`).join(' '),
-  )
-  check(
-    'and the watermark is 20% more transparent than its own ghost token',
-    Number(column.ghost.opacity) > 0 && Number(column.ghost.opacity) < 0.09,
-    column.ghost.opacity,
-  )
+  const wantType = {
+    ghost: { color: 'rgb(235, 235, 235)', fontSize: 200, weight: '700', family: 'Inter Species', tracking: 8 },
+    region: { color: 'rgb(107, 107, 107)', fontSize: 12, weight: '400', family: 'Inter Species', tracking: 1.92 },
+    kana: { color: 'rgb(228, 228, 228)', fontSize: 72, weight: '700', family: 'Hiragino Sans', tracking: 4.32 },
+    name: { color: 'rgb(20, 20, 20)', fontSize: 32, weight: '600', family: 'Inter Species', tracking: 4.48 },
+    roma: { color: 'rgb(107, 107, 107)', fontSize: 32, weight: '300', family: 'Inter Species', tracking: 4.2 },
+  }
+  for (const [key, want] of Object.entries(wantType)) {
+    const got = column[key]
+    check(
+      `${key}: ${want.fontSize}px / ${want.weight} ${want.family}, tracked ${want.tracking}px`,
+      got.color === want.color &&
+        got.opacity === '1' &&
+        got.fontSize === want.fontSize &&
+        got.weight === want.weight &&
+        got.family === want.family &&
+        Math.abs(parseFloat(got.tracking) - want.tracking) < 0.01,
+      `${got.fontSize}px ${got.weight} ${got.family} ${got.tracking} ${got.color} @ ${got.opacity}`,
+    )
+  }
   check(
     'the banner still names the species at full strength',
     column.bannerName.color !== 'rgb(153, 153, 153)' && column.bannerName.opacity === '1',
     `${column.bannerName.color} @ ${column.bannerName.opacity}`,
   )
 
-  /* The sprite is the row the other two align TO, so its own box is asserted
-     against the frame's percentages -- 12.89% left, 67.843% wide of a 737-unit
-     column. "Align the names to the sprite" is only true if the sprite stayed. */
-  const artBox = await page.evaluate(() => {
-    const hero = document.querySelector('.species-hero').getBoundingClientRect()
-    const art = document.querySelector('.species-hero-art').getBoundingClientRect()
-    return {
-      left: (art.left - hero.left) / hero.width,
-      width: art.width / hero.width,
-    }
-  })
+  check('the hero is 520px wide', Math.abs(column.heroWidth - 520) <= 1, `${column.heroWidth}px`)
+  /* writing-mode turns the label; the half turn on top makes it read upward. */
   check(
-    'the sprite itself did not move',
-    Math.abs(artBox.left - 0.1289) < 0.002 && Math.abs(artBox.width - 0.67843) < 0.002,
-    `left ${(artBox.left * 100).toFixed(3)}% width ${(artBox.width * 100).toFixed(3)}%`,
-  )
-
-  check(
-    'the watermark is 200px at the frame’s cap width',
-    column.pageWidth === 1400 && Math.abs(column.ghost.fontSize - 200) <= 1,
-    `${column.ghost.fontSize}px at a ${column.pageWidth}px page`,
-  )
-  check(
-    'with 20% letter spacing, bold, in the body face',
-    column.ghost.tracking === `${(column.ghost.fontSize * 0.2).toFixed(3)}px` ||
-      Math.abs(parseFloat(column.ghost.tracking) - column.ghost.fontSize * 0.2) < 0.5,
-    `${column.ghost.tracking} on ${column.ghost.fontSize}px`,
-  )
-  check(
-    'and it is left-aligned at the column’s own edge',
-    column.ghost.left === column.heroLeft,
-    `${column.ghost.left} vs ${column.heroLeft}`,
-  )
-
-  /*
-    THE REGION LABEL IS ROTATED AGAIN, back to the frame's -90deg spine along the
-    left edge. rotate(-90deg) computes to matrix(0, -1, 1, 0, 0, 0), so the matrix
-    is asserted rather than the declaration: it is the resolved value, and it also
-    proves the direction (anti-clockwise, b = -1) rather than only that some
-    rotation is applied.
-  */
-  check(
-    'the region label is rotated 90° anti-clockwise',
-    /^matrix\(0,\s*-1,\s*1,\s*0/.test(column.region.transform),
+    'the region label reads upward',
+    /^matrix\(-1,\s*0,\s*0,\s*-1/.test(column.region.transform),
     column.region.transform,
   )
-  check(
-    'it runs up the column’s left edge',
-    column.region.left < column.heroLeft + column.pageWidth * 0.03,
-    `${column.region.left} vs hero left ${column.heroLeft}`,
-  )
-  /*
-    AND IT HANGS FROM THE WATERMARK, which is where it was asked to move. Both
-    bounds matter: `top` only means the top of the visual line because of the
-    translateX(-100%) in the transform, so if that were dropped the label would
-    flip to running upward OUT of the column and this would catch it -- the
-    element's top would land a whole string-length above the watermark's bottom.
-  */
-  check(
-    'and hangs from just under the watermark',
-    column.region.top >= column.ghostBottom - 4 && column.region.top <= column.ghostBottom + 24,
-    `region top ${column.region.top} vs watermark bottom ${column.ghostBottom}`,
-  )
-  check('at 20px', Math.abs(column.region.fontSize - 20) <= 0.5, `${column.region.fontSize}px`)
-  check('and in Plex Sans Light', column.region.weight === '300', column.region.weight)
 
   /*
-    THE THREE NAMES ARE ONE TREATMENT: 30px and 0.2em of tracking on all of them,
-    where they used to be a 65 / 39 / 30 hierarchy. Weight and slope carry what
-    size used to -- bold, upright, light italic -- so those are asserted
-    alongside, since "all three at 30px" would also pass if they had all become
-    the same face.
+    ITALIC, AND THE FACE IS MEASURED. `font-style: italic` in a computed style is what
+    the CSS asked for, not what the font did: it once read "italic" over upright
+    glyphs, because the bundle had no italic face. A real italic has its own advance
+    widths, where a fallback to the Roman would measure identically.
   */
-  const named = ['kana', 'name', 'roma']
-  check(
-    'the katakana, the name and the romanisation are all 30px',
-    named.every((k) => Math.abs(column[k].fontSize - 30) <= 0.5),
-    named.map((k) => `${k}=${column[k].fontSize}`).join(' '),
-  )
-  check(
-    'each with 20% letter spacing',
-    named.every((k) => Math.abs(parseFloat(column[k].tracking) - column[k].fontSize * 0.2) < 0.5),
-    named.map((k) => `${k}=${column[k].tracking}`).join(' '),
-  )
-  /*
-    LIGHT ITALIC, AND THE SECOND HALF NEEDED A SECOND CHECK. `font-style: italic`
-    in a computed style is what the CSS asked for, not what the font did: it read
-    "italic" here while "Fushigidane" drew perfectly upright, because the bundle
-    had no italic face and Chrome did not synthesise a slant either. So the face
-    is now measured -- a real italic has its own advance widths, where a fallback
-    to the Roman or a synthesised oblique would measure identically.
-  */
-  check(
-    'the romanisation is light italic',
-    column.roma.weight === '300' && column.roma.style === 'italic',
-    `${column.roma.weight} ${column.roma.style}`,
-  )
+  check('the romanisation is italic', column.roma.style === 'italic', column.roma.style)
   const italicFace = await page.evaluate(async () => {
     await document.fonts.ready
     const c = document.createElement('canvas').getContext('2d')
@@ -2463,109 +2387,61 @@ try {
       upright: advance(spec, roma.textContent.trim()),
       italic: advance(`italic ${spec}`, roma.textContent.trim()),
       registered: [...document.fonts]
-        .filter((f) => f.family.includes('IBM Plex Sans'))
+        .filter((f) => f.family.includes('Inter Species'))
         .map((f) => `${f.style}/${f.status}`),
     }
   })
   log(
     `  "${italicFace.text}" at the roma spec: upright ${italicFace.upright.toFixed(2)} vs italic ${italicFace.italic.toFixed(2)}`,
   )
-  log(`  Plex faces: ${italicFace.registered.join(' ')}`)
+  log(`  Inter faces: ${italicFace.registered.join(' ')}`)
   check(
     'and it is a real italic FACE, not an upright fallback',
     Math.abs(italicFace.upright - italicFace.italic) > 0.5,
     `${italicFace.upright.toFixed(2)} vs ${italicFace.italic.toFixed(2)}`,
   )
   check(
-    'and the main name is bold',
-    column.name.weight === '700' && column.name.family === 'IBM Plex Sans',
-    `${column.name.weight} ${column.name.family}`,
+    'the name row is centred in the hero',
+    Math.abs(column.namesCentre - (column.heroLeft + 260)) <= 3,
+    `${column.namesCentre.toFixed(1)} vs ${column.heroLeft + 260}`,
   )
 
-  /*
-    CENTRED ON THE SPRITE, which is the requirement in its own words: the column
-    is three rows -- artwork, katakana, Latin names -- and the two text rows centre
-    on the artwork WITHOUT the artwork moving. So this is two claims, and the
-    second one is the one that could regress silently.
-
-    Measured from the ink (see inkCentre above) against the artwork's own box
-    centre, which comes out exact -- 0.75px of tolerance is for sub-pixel layout
-    rounding, not for slack.
-  */
-  log(
-    `  centres: art ${column.artCentre.toFixed(1)} kana ${column.kanaCentre.toFixed(1)} names ${column.namesCentre.toFixed(1)}`,
-  )
-  check(
-    'the katakana row is centred on the sprite',
-    Math.abs(column.kanaCentre - column.artCentre) <= 0.75,
-    `${column.kanaCentre.toFixed(1)} vs ${column.artCentre.toFixed(1)}`,
-  )
-  check(
-    'and so is the name + romanisation row',
-    Math.abs(column.namesCentre - column.artCentre) <= 0.75,
-    `${column.namesCentre.toFixed(1)} vs ${column.artCentre.toFixed(1)}`,
-  )
-
-  // ------------------------------------------------- the Info tab is shorter
-  /*
-    THE RHYTHM FOLLOWS THE TYPE. --dp-s took the type down 22% and the spacing did
-    not come with it, so every row kept the padding of a larger face. The spacing
-    tokens are redefined in the page's own units now, which is checked as a
-    RELATION rather than as a pixel value: a row's padding has to be a multiple of
-    the same unit its type is, or the two have drifted apart again.
-  */
-  const rhythm2 = await page.evaluate(() => {
-    const page_ = document.querySelector('.species-page').getBoundingClientRect()
-    const inner = getComputedStyle(document.querySelector('.species-page-inner'))
-    /*
-      COMPUTED, NOT READ. getPropertyValue('--dp-u') hands back the literal
-      `calc(100cqw / 1860)` -- custom properties are substituted, not resolved --
-      so the unit has to be derived from the width the same way the CSS does.
-    */
-    const unit = (page_.width / 1860) * Number(inner.getPropertyValue('--dp-s'))
-    const row = document.querySelector('.species-page .ds-stat-row')
-    const label = document.querySelector('.species-page .ds-stat-label')
+  // ------------------------------------------------- the Info tab's fixed sizes
+  const sizes = await page.evaluate(() => {
+    const cs = (sel) => getComputedStyle(document.querySelector(sel))
+    const h = (sel) => document.querySelector(sel).getBoundingClientRect().height
     return {
-      unit,
-      labelSize: parseFloat(getComputedStyle(label).fontSize),
-      statRowPad: parseFloat(getComputedStyle(row).paddingTop),
-      statBarPad: parseFloat(
-        getComputedStyle(document.querySelector('.species-stat-bars li')).paddingTop,
-      ),
-      tierPad: parseFloat(
-        getComputedStyle(document.querySelector('.type-matchup-tier')).paddingTop,
-      ),
-      gap: parseFloat(getComputedStyle(document.querySelector('.species-info')).rowGap),
+      name: cs('.species-banner-name').fontSize,
+      genus: cs('.species-banner-genus').fontSize,
+      tab: cs('.species-page-subnav .ds-tab').fontSize,
+      type: cs('.species-banner-type').fontSize,
+      ability: cs('.species-abilities').fontSize,
+      heading: cs('.species-info-heading').fontSize,
+      statRow: h('.species-stat-bars li'),
+      totalRow: h('.species-stat-total'),
+      bar: h('.species-stat-track'),
+      rowPad: cs('.species-profile .ds-stat-row').paddingTop,
+      label: cs('.species-profile .ds-stat-label').fontSize,
+      value: cs('.species-profile .ds-stat-value').fontSize,
     }
   })
-  log(`  rhythm: ${JSON.stringify(rhythm2)}`)
-  check(
-    'the row padding is 10 of the page’s own units, not 8 absolute px',
-    Math.abs(rhythm2.statRowPad - rhythm2.unit * 10) < 0.5 && rhythm2.statRowPad < 8,
-    `${rhythm2.statRowPad.toFixed(2)}px vs ${(rhythm2.unit * 10).toFixed(2)} expected`,
-  )
-  check(
-    'and the stat bars and type tiers share it',
-    Math.abs(rhythm2.statBarPad - rhythm2.statRowPad) < 0.5 &&
-      Math.abs(rhythm2.tierPad - rhythm2.statRowPad) < 0.5,
-    `${rhythm2.statBarPad} / ${rhythm2.tierPad}`,
-  )
-  /*
-    THE RELATION IS THE POINT, not the pixel value. What was wrong was absolute
-    padding against a face that --dp-s had shrunk 22%, so the padding-to-type
-    ratio is the thing that has to hold: 10 raw units of padding against a 26-unit
-    label is 0.385, at any width and at any type scale.
-  */
-  check(
-    'so the padding is a fixed fraction of the type, not an absolute px value',
-    Math.abs(rhythm2.statRowPad / rhythm2.labelSize - 10 / 26) < 0.03,
-    `${(rhythm2.statRowPad / rhythm2.labelSize).toFixed(3)} vs ${(10 / 26).toFixed(3)}`,
-  )
-  check(
-    'and the gap between sections came down with it',
-    Math.abs(rhythm2.gap - rhythm2.unit * 26) < 0.6 && rhythm2.gap < 20,
-    `${rhythm2.gap.toFixed(2)}px`,
-  )
+  const wantSizes = {
+    name: '40px',
+    genus: '20px',
+    tab: '16px',
+    type: '16px',
+    ability: '17px',
+    heading: '12px',
+    statRow: 30,
+    totalRow: 40,
+    bar: 8,
+    rowPad: '12px',
+    label: '13px',
+    value: '15px',
+  }
+  for (const [key, want] of Object.entries(wantSizes)) {
+    check(`right column size: ${key} is ${want}`, sizes[key] === want, `${sizes[key]}`)
+  }
 
   // ------------------------------------- every info row is centred in its track
   /*
@@ -2573,20 +2449,14 @@ try {
     "center vertically (not horizontally)", so the label staying hard left and the
     value staying hard right is as much the requirement as the centring is.
 
-    WHY IT SHOWS UP AT ALL: the two metadata columns share their row tracks via
-    subgrid, so a track is as tall as the taller of its two cells -- and the
+    WHY IT SHOWS UP AT ALL: the two profile columns share their grid rows, so a
+    track is as tall as the taller of its two cells -- and the
     shorter cell used to hang from the top of it. That is only visible on the
     ROWS THAT DIFFER, so a whole-block average would hide it; every pair is
     checked, and the log names the tallest one.
-
-    THE GENDER BAR IS ONE OBJECT, requested explicitly: the bar and the "88% male
-    · 12% female" legend centre together, not each on its own. It is a flex column
-    in the CSS, so the check is that the WRAPPER's centre is the row's centre --
-    if the two pieces were being placed independently, the wrapper's own box would
-    not be what sits in the middle.
   */
   const centred = await page.evaluate(() => {
-    const rows = [...document.querySelectorAll('.species-info-cols .ds-stat-row')]
+    const rows = [...document.querySelectorAll('.species-profile .ds-stat-row')]
     const mid = (el) => {
       const r = el.getBoundingClientRect()
       return (r.top + r.bottom) / 2
@@ -2612,20 +2482,18 @@ try {
         valueRight: Math.round(r.right - value.getBoundingClientRect().right),
       }
     })
-    const gender = document.querySelector('.species-gender')
-    const genderRow = gender?.closest('.ds-stat-row')
     return {
       rows: measured,
-      rowGap: parseFloat(getComputedStyle(document.querySelector('.species-info-cols')).rowGap),
+      /* `normal` is a grid's zero gap. */
+      rowGap:
+        parseFloat(getComputedStyle(document.querySelector('.species-profile .ds-stat-list')).rowGap) ||
+        0,
       columnGap: parseFloat(
-        getComputedStyle(document.querySelector('.species-info-cols')).columnGap,
+        getComputedStyle(document.querySelector('.species-profile .ds-stat-list')).columnGap,
       ),
       alignItems: getComputedStyle(rows[0]).alignItems,
       valueAlignContent: getComputedStyle(rows[0].querySelector('.ds-stat-value')).alignContent,
       tierAlignItems: getComputedStyle(document.querySelector('.type-matchup-tier')).alignItems,
-      genderOff: gender && genderRow ? mid(gender) - mid(genderRow) : null,
-      genderHeight: gender ? Math.round(gender.getBoundingClientRect().height) : null,
-      genderRowHeight: genderRow ? Math.round(genderRow.getBoundingClientRect().height) : null,
     }
   })
   const tallest = [...centred.rows].sort((a, b) => b.height - a.height)[0]
@@ -2657,13 +2525,6 @@ try {
     centred.valueAlignContent === 'center',
     centred.valueAlignContent,
   )
-  /* The row that made this visible: the gender bar is two lines tall and every
-     other row in the pair is one, so it is the case with real slack to sit in. */
-  check(
-    'the gender bar and its % legend centre as one unit',
-    centred.genderOff != null && Math.abs(centred.genderOff) <= 0.75,
-    `${centred.genderOff?.toFixed(2)}px, ${centred.genderHeight}px inside a ${centred.genderRowHeight}px row`,
-  )
   check(
     'and nothing moved horizontally: labels left, values right',
     centred.rows.every((r) => r.labelLeft === 0 && r.valueRight === 0),
@@ -2692,7 +2553,8 @@ try {
     a row gap ever comes back, this fails by half of it.
   */
   const bands = centred.rows
-    .map((r, i) => ({ ...r, prev: centred.rows[i - 1] }))
+    /* Two rows back: the list reads left to right, so that is the row above. */
+    .map((r, i) => ({ ...r, prev: centred.rows[i - 2] }))
     .filter((r) => r.prev && Math.abs(r.top - r.prev.bottom) < 40 && r.top > r.prev.top)
     .map((r) => ({
       label: r.label,
@@ -2720,129 +2582,38 @@ try {
   )
   /* The column gap is unrelated to the hairlines and has to survive the fix. */
   check(
-    'while the two columns keep their gap',
-    centred.columnGap > 8,
+    'while the two columns keep their 40px gap',
+    centred.columnGap === 40,
     `column-gap ${centred.columnGap.toFixed(2)}px`,
   )
 
-  // ------------------------------------------------ the wedge’s gradient
-  /*
-    "TRANSPARENT TO OPAQUE WHERE THE CHEVRON POINTS." Three separate facts: the
-    wedge is filled with a gradient rather than a flat colour, the gradient runs
-    along the arrow rather than across it, and it runs the right way round.
-
-    The last one is the one worth asserting: a gradient reversed tail-for-head
-    would still be "a gradient" and would look like the arrow fading INTO its own
-    source.
-  */
-  const gradient = await page.evaluate(() => {
-    const svg = document.querySelector('[data-testid="evo-arrow-2"]')
-    const wedge = svg.querySelector('.evo-arrow-wedge')
-    const fill = wedge.getAttribute('fill') ?? getComputedStyle(wedge).fill
-    const id = /url\(#?["']?([^)"']+)/.exec(fill)?.[1]
-    const grad = id ? svg.querySelector(`#${id}`) : null
-    const stops = grad
-      ? [...grad.querySelectorAll('stop')].map((st) => ({
-          offset: st.getAttribute('offset'),
-          opacity: st.getAttribute('stop-opacity'),
-          color: st.getAttribute('stop-color'),
-        }))
-      : []
-    return {
-      fill,
-      id,
-      x1: grad?.getAttribute('x1'),
-      x2: grad?.getAttribute('x2'),
-      y1: grad?.getAttribute('y1'),
-      y2: grad?.getAttribute('y2'),
-      stops,
-      wedgeOpacity: getComputedStyle(wedge).opacity,
-      /* One gradient per arrow: a shared id across seven arrows on a radial chart
-         is seven references to whichever one mounted first. */
-      ids: [...document.querySelectorAll('.evo-arrow linearGradient')].map((g) => g.id),
-    }
-  })
-  log(`  gradient: ${JSON.stringify(gradient)}`)
-  check(
-    'the wedge is filled with a gradient, not a flat colour',
-    /^url\(/.test(gradient.fill) && gradient.stops.length === 2,
-    gradient.fill,
-  )
-  check(
-    'it runs along the arrow, not across it',
-    gradient.x1 === '0' && gradient.x2 === '1' && gradient.y1 === gradient.y2,
-    `x ${gradient.x1}->${gradient.x2}, y ${gradient.y1}->${gradient.y2}`,
-  )
-  check(
-    'from transparent at the tail to opaque at the head the chevrons point to',
-    gradient.stops[0]?.opacity === '0' && gradient.stops[1]?.opacity === '1',
-    gradient.stops.map((st) => `${st.offset}:${st.opacity}`).join(' '),
-  )
-  check(
-    'and every arrow owns its own gradient id',
-    new Set(gradient.ids).size === gradient.ids.length && gradient.ids.length > 0,
-    gradient.ids.join(','),
-  )
-
-  // ------------------------------------------- the expandable evolution chart
-  /*
-    The heading IS the control, and expanding REPLACES the rest of the tab rather
-    than pushing it down -- which is also why the locations section must be gone
-    while it is open: a mounted-but-unreachable section would still be fetching
-    its 2.8 MB partition behind a chart nobody can scroll past.
-  */
-  const expand = async () => {
-    await page.click('[data-testid="species-evolution-toggle"]')
-    await page.waitForTimeout(250)
-    return page.evaluate(() => ({
-      expanded: document.querySelector('[data-testid="species-info"]')?.dataset.evoExpanded,
-      blocks: document.querySelectorAll('[data-testid="species-info"] > *').length,
-      tree: document.querySelector('[data-testid="evolution-tree"]') != null,
-      stats: document.querySelector('[data-testid="species-base-stats"]') != null,
-      locations: document.querySelector('[data-testid="species-locations"]') != null,
-      matchups: document.querySelector('[data-testid="species-type-matchups"]') != null,
-      treeWidth: Math.round(
-        document.querySelector('[data-testid="evolution-tree"]')?.getBoundingClientRect().width ??
-          0,
-      ),
-      ariaExpanded: document
-        .querySelector('[data-testid="species-evolution-toggle"]')
-        ?.getAttribute('aria-expanded'),
-    }))
-  }
-  const collapsedState = await page.evaluate(() => ({
-    treeWidth: Math.round(
-      document.querySelector('[data-testid="evolution-tree"]').getBoundingClientRect().width,
-    ),
-    isButton: document
-      .querySelector('[data-testid="species-evolution-toggle"]')
-      ?.tagName.toLowerCase(),
+  // ------------------------------------------------- the Evolution tab
+  await openTab('Evolution')
+  await page.waitForSelector('[data-testid="evo-cond-2"]', { timeout: 30000 })
+  const evoTab = await page.evaluate(() => ({
+    blocks: document.querySelectorAll('.species-page-panel > *').length,
+    info: document.querySelector('[data-testid="species-info"]') != null,
+    treeWidth: document.querySelector('[data-testid="evolution-tree"]').getBoundingClientRect().width,
+    panelWidth: document.querySelector('.species-page-panel').getBoundingClientRect().width,
   }))
   check(
-    'the Evolution heading is a real control',
-    collapsedState.isButton === 'button',
-    collapsedState.isButton ?? 'missing',
-  )
-  const opened = await expand()
-  log(`  expanded: ${JSON.stringify(opened)}`)
-  check('expanding hands the tab to the chart', opened.expanded === 'true' && opened.tree)
-  check(
-    'and takes the other blocks away rather than pushing them down',
-    !opened.stats && !opened.locations && !opened.matchups && opened.blocks === 1,
-    `${opened.blocks} block(s)`,
+    'the chart has the Evolution tab to itself',
+    evoTab.blocks === 1 && !evoTab.info,
+    `${evoTab.blocks} block(s)`,
   )
   check(
-    'the chart is genuinely wider for it',
-    opened.treeWidth > collapsedState.treeWidth * 1.4,
-    `${collapsedState.treeWidth} -> ${opened.treeWidth}`,
+    'and most of the column’s width',
+    evoTab.treeWidth > evoTab.panelWidth * 0.75 && evoTab.treeWidth <= evoTab.panelWidth,
+    `${Math.round(evoTab.treeWidth)} of ${Math.round(evoTab.panelWidth)}`,
   )
-  check('and it says so to a screen reader', opened.ariaExpanded === 'true')
-  const closed = await expand()
+  await page.click('[data-testid="evo-node-2"]')
+  await page.waitForSelector('[data-testid="species-page"][data-species-id="2"]', { timeout: 30000 })
   check(
-    'clicking it again puts the tab back',
-    closed.expanded === 'false' && closed.stats && closed.matchups && closed.blocks > 1,
-    `${closed.blocks} block(s)`,
+    'opening a stage from the chart stays on the Evolution tab',
+    (await page.$('[data-testid="species-page-panel-evolution"]')) != null,
   )
+  await backToGrid()
+  await openSpecies(1)
 
   // --------------------------------------------------- the Lv / TM-HM columns
   await openTab('Learnset')
