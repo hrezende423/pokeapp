@@ -139,10 +139,13 @@ function useScrollRestore(el: HTMLElement | null, memoryKey: string | undefined)
     const target = readScrollOffset(memoryKey)
     let settled = target <= 0
     let programmatic = false
-    const deadline = Date.now() + RESTORE_WINDOW_MS
+    // Opens at the first attempt, not here: on a slow device drawing the list took
+    // longer than the whole window, so it closed before anything had been tried.
+    let deadline: number | null = null
 
     const attempt = () => {
       if (settled) return
+      deadline ??= Date.now() + RESTORE_WINDOW_MS
       if (Date.now() > deadline) {
         settled = true
         return

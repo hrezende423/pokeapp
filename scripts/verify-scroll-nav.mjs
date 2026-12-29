@@ -259,6 +259,32 @@ try {
     `left at ${parked}, came back to ${restored}`,
   )
 
+  /*
+    AND ON A SLOW DEVICE. The restore gives up after 1.5s, and that clock used to
+    start before the list was drawn: when drawing took longer, it ran out before the
+    first attempt and the reader was put at the top. The page is held for 1.8s the
+    moment the grid is back in the document, which is that device made repeatable.
+  */
+  await page.click(`[data-testid="${visibleCard}"]`)
+  await page.waitForSelector('[data-testid="species-page"]')
+  await page.evaluate((sel) => {
+    new MutationObserver((_, observer) => {
+      if (!document.querySelector(sel)) return
+      observer.disconnect()
+      const until = performance.now() + 1800
+      while (performance.now() < until);
+    }).observe(document.body, { childList: true, subtree: true })
+  }, GRID)
+  await page.click('[data-testid="species-page-back"]')
+  await page.waitForSelector(GRID)
+  await page.waitForTimeout(400)
+  const slow = await offsetOf(GRID)
+  check(
+    'and the same when drawing the list outlasts the 1.5s restore window',
+    Math.abs(slow - parked) <= 2,
+    `left at ${parked}, came back to ${slow}`,
+  )
+
   // ---- a changed filter is a different list, so it opens at the top
   await page.click('[data-testid="controls-toggle"]')
   await page.fill('[data-testid="species-search"]', 'char')

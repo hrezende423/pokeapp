@@ -54,6 +54,8 @@ lot, including a real touch context.
   zero over the real offset. The log read `WRITE 900` then `WRITE 0`, in that
   order, every single time. The scroll handler is sufficient alone — the only
   way to change `scrollTop` without a scroll event is not to change it.
+- **The 1.5s restore window opens at the first ATTEMPT, not at mount.** On a slow
+  device drawing the Pokédex grid outlasts it, and the reader landed at the top.
 - **Not persisted**, by request: a reload starts at the top of everything.
   sessionStorage would need a clamp and a staleness rule for a restored offset
   pointing past the end of a list whose data changed since.
