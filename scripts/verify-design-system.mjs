@@ -2060,13 +2060,15 @@ try {
     THE CARD'S REFERENCE IS 212 x 214 (owner, 2026-11-06), not Figma's 497:467: the
     owner's looser leading made it taller, and that is now the design. Only the
     measures the extra height moved read from here; the rest stay Figma's ratios.
+    Re-measured for the owner's 2026-12-29 card: 120px artwork, the text 25px lower.
   */
   const CARD_214 = {
     card: { w: 212, h: 214 },
     ghostH: 84.5,
-    line: { y: 136, h: 17.5 },
-    types: { y: 156.2 },
-    ability: { y: 178.6 },
+    art: { w: 120 },
+    line: { y: 161, h: 17.5 },
+    types: { y: 182.2 },
+    ability: { y: 200.8 },
   }
   // Tolerances: 1.5% of the card box for positions derived from a 2.23x scale
   // read off glyph advances, and 2px absolute for gaps.
@@ -2149,15 +2151,13 @@ try {
         return r.getBoundingClientRect().left
       }
       const containerBox = document.querySelector('.species-list-grid').getBoundingClientRect()
-      const numEl = first.querySelector('.dex-no')
       const page = {
         containerLeft: containerBox.left,
         containerRight: containerBox.right,
         cardLefts: firstRow.map((c) => c.getBoundingClientRect().left),
         cardRight: firstRow[firstRow.length - 1].getBoundingClientRect().right,
         brandX: glyphX(document.querySelector('.app-brand')),
-        hashX: glyphX(numEl, 0),
-        digitsX: glyphX(numEl, 1),
+        nameX: glyphX(first.querySelector('.species-name')),
         typesX: glyphX(first.querySelector('[data-ds="type-label"]')),
         abilityX: first.querySelector('.species-card-ability') ? glyphX(first.querySelector('.species-card-ability')) : null,
       }
@@ -2174,6 +2174,12 @@ try {
         nameBox: rel('.species-name'),
         types: rel('.species-card-types'),
         ability: rel('.species-card-ability'),
+        // Every card, not just the first: the owner swapped one, the rest follow.
+        numberAfterName: cards.every(
+          (c) =>
+            c.querySelector('.dex-no').getBoundingClientRect().left >=
+            c.querySelector('.species-name').getBoundingClientRect().right,
+        ),
         colPitch,
         rowPitch,
         order,
@@ -2297,8 +2303,8 @@ try {
       grid.style.numFontFamily,
     )
     check(
-      '[' + theme + '] the sprite is centred at 40% of the card width',
-      nearRatio(grid.art.w, FIG.art.w / FIG.card.w, grid.card.w, 2) &&
+      '[' + theme + '] the sprite is centred, 120px of the 212px card',
+      nearRatio(grid.art.w, CARD_214.art.w / CARD_214.card.w, grid.card.w, 2) &&
         Math.abs(grid.art.x + grid.art.w / 2 - grid.card.w / 2) <= 0.02 * grid.card.w,
       'w=' + grid.art.w.toFixed(1) + ' x=' + grid.art.x.toFixed(1),
     )
@@ -2310,6 +2316,11 @@ try {
         ' (want ' +
         ((FIG.art.y / FIG.card.h) * grid.card.h).toFixed(1) +
         ')',
+    )
+    check(
+      '[' + theme + '] and it does not reach the name line',
+      grid.art.y + grid.art.h <= grid.line.y + 2,
+      'sprite bottom ' + (grid.art.y + grid.art.h).toFixed(1) + ' vs name ' + grid.line.y.toFixed(1),
     )
     check(
       '[' + theme + '] and overlaps the watermark rather than clearing it',
@@ -2349,8 +2360,9 @@ try {
       )
     }
 
-    // Stacking order, straight off the reference: watermark+sprite, then dex
-    // number and name on ONE line, then the type row, then the ability.
+    // Stacking order: watermark+sprite, then name and dex number on ONE line, then
+    // the type row, then the ability. DOM order: the number is DRAWN after the name
+    // on this grid (CSS order), which the next check reads off the boxes.
     check(
       '[' + theme + '] content stacks ghost, sprite, number+name, types, ability',
       JSON.stringify(grid.order) ===
@@ -2358,11 +2370,12 @@ try {
       JSON.stringify(grid.order),
     )
     check(
-      '[' + theme + '] the dex number and the name share one line, as the reference shows',
+      '[' + theme + '] the name leads the dex number, on one line (owner, 2026-12-29)',
       // Two type sizes on one line: the number sits inside the name's line box.
       grid.num.y >= grid.line.y &&
         grid.num.y < grid.line.y + grid.line.h &&
-        grid.nameBox.x > grid.num.x &&
+        grid.num.x >= grid.nameBox.x + grid.nameBox.w &&
+        grid.numberAfterName &&
         nearRatio(grid.line.h, CARD_214.line.h / CARD_214.card.h, grid.card.h, 3),
       'number y=' +
         grid.num.y.toFixed(1) +
@@ -2385,7 +2398,7 @@ try {
         grid.style.nameWeight === SCALE['--font-weight-regular'],
       grid.style.nameColor + ' / ' + grid.style.nameFontSize + ' / ' + grid.style.nameWeight,
     )
-    // Types and ability share one size, 75% of the name's (owner, 2026-12-22).
+    // Types are 75% of the name's size (owner, 2026-12-22); ability 12px (2026-12-29).
     const threeQuarters = parseFloat(grid.style.nameFontSize) * 0.75
     check(
       '[' + theme + "] the type row is 75% of the name's size",
@@ -2393,24 +2406,22 @@ try {
       String(grid.style.typeFontSize),
     )
     check(
-      '[' + theme + '] the ability line is the same size, in --text-secondary',
-      grid.style.abilityFontSize === grid.style.typeFontSize &&
+      '[' + theme + '] the ability line is 12px, in --text-secondary',
+      grid.style.abilityFontSize === '12px' &&
         grid.style.abilityColor === hexToRgb(want['--text-secondary']),
       grid.style.abilityFontSize + ' / ' + grid.style.abilityColor,
     )
-    // The "#" hangs: the DIGITS share the text lines' left edge (owner, 2026-12-22).
     const pg = grid.page
     check(
-      '[' + theme + '] the digits, types and ability share one left edge; the "#" hangs left of it',
-      Math.abs(pg.digitsX - pg.typesX) <= 1 &&
-        (pg.abilityX == null || Math.abs(pg.digitsX - pg.abilityX) <= 1) &&
-        pg.hashX < pg.digitsX - 1,
-      '# ' + pg.hashX.toFixed(1) + ' digits ' + pg.digitsX.toFixed(1) + ' types ' + pg.typesX.toFixed(1) + ' ability ' + (pg.abilityX?.toFixed(1) ?? 'n/a'),
+      '[' + theme + '] the name, types and ability share one left edge',
+      Math.abs(pg.nameX - pg.typesX) <= 1 &&
+        (pg.abilityX == null || Math.abs(pg.nameX - pg.abilityX) <= 1),
+      'name ' + pg.nameX.toFixed(1) + ' types ' + pg.typesX.toFixed(1) + ' ability ' + (pg.abilityX?.toFixed(1) ?? 'n/a'),
     )
     check(
-      '[' + theme + "] the nav and the '#' share the page container's left edge (the grid view's title is visually hidden)",
-      Math.abs(pg.brandX - pg.containerLeft) <= 2 && Math.abs(pg.hashX - pg.containerLeft) <= 2,
-      'container ' + pg.containerLeft.toFixed(1) + ' nav ' + pg.brandX.toFixed(1) + ' # ' + pg.hashX.toFixed(1),
+      '[' + theme + "] the nav keeps the page container's left edge",
+      Math.abs(pg.brandX - pg.containerLeft) <= 2,
+      'container ' + pg.containerLeft.toFixed(1) + ' nav ' + pg.brandX.toFixed(1),
     )
 
     // A ghost card: the artwork carries the colour, so no fill, no border, no
@@ -2426,15 +2437,14 @@ try {
       grid.shadows.join(' | '),
     )
 
-    // The grid spans the page container (owner, 2026-12-22): equal pitch, the
-    // last card on the container's right edge. The row gap stays 9px.
+    // Centred in the page container, 80px apart (owner, 2026-12-29). Row gap 9px.
     const pitches = pg.cardLefts.slice(1).map((x, i) => x - pg.cardLefts[i])
     check(
-      '[' + theme + "] three columns at one pitch, the last card on the container's right edge",
+      '[' + theme + '] three columns 80px apart, centred in the page container',
       pitches.length === 2 &&
-        Math.abs(pitches[0] - pitches[1]) <= 0.5 &&
-        Math.abs(pg.cardRight - pg.containerRight) <= 1,
-      'pitches ' + pitches.map((p) => p.toFixed(1)).join(' / ') + ', card right ' + pg.cardRight.toFixed(1) + ' vs ' + pg.containerRight.toFixed(1),
+        pitches.every((p) => Math.abs(p - 292) <= 0.5) &&
+        Math.abs(pg.cardLefts[0] - pg.containerLeft - (pg.containerRight - pg.cardRight)) <= 1,
+      'pitches ' + pitches.map((p) => p.toFixed(1)).join(' / ') + ', margins ' + (pg.cardLefts[0] - pg.containerLeft).toFixed(1) + ' / ' + (pg.containerRight - pg.cardRight).toFixed(1),
     )
     check(
       '[' + theme + '] the row gap stays 9px',

@@ -430,11 +430,10 @@
 }
 
 /*
-  THE POKEDEX GRID SPANS THE PAGE CONTAINER (owner, 2026-12-22): three 212px
-  columns, the outer two on the container's edges and an equal pitch between.
-  It starts left of the container by the card's hanging "#" offset, so the "#"
-  lines up with the nav and the title: 55px is .species-card-text's left, less
-  one Martian Mono advance (0.681em) at the .dex-no size.
+  THE POKEDEX GRID IS CENTRED (owner, 2026-12-29): three 212px columns, 80px
+  apart, in the middle of the page container. It spanned the container before,
+  hung left by the "#" that used to lead the name. The gap closes up, down to the
+  9px every other grid has, before the cards can overflow a narrow window.
 */
 /* The grid is in the Inter scope (see --font-text). */
 .pokedex-grid-wrap > .species-list-grid {
@@ -443,8 +442,8 @@
   font-family: var(--font-body);
 }
 .species-list-grid > .pokedex-grid {
-  justify-content: space-between;
-  margin-inline-start: calc(-1 * (55px - var(--font-size-caption) * 0.92 * 0.681));
+  justify-content: center;
+  column-gap: clamp(9px, (100% - 3 * 212px) / 2, 80px);
 }
 
 @media (max-width: 720px) {
@@ -648,22 +647,37 @@
 }
 
 /*
-  INTER KEEPS PLEX'S BASELINES (owner, 2026-12-22). In the Pokédex grid's Inter
-  scope its taller metrics put the name 1px lower and the ability (and so the
-  stats line) 1px higher; these three margins put every baseline back where
-  Plex drew it, so the line spacing is unchanged.
+  THE POKEDEX GRID'S OWN CARD (owner, 2026-12-29): a larger artwork, the katakana
+  lower behind it, the text block moved down to clear it, and the name BEFORE the
+  number. Scoped to this grid: the card is shared with the Breeding, move and
+  ability pages, whose text sits where a 120px artwork would cover it.
 */
+.species-list-grid .species-card-art {
+  width: 120px;
+  height: 120px;
+}
+.species-list-grid .species-card-ghost-ja {
+  top: 120px;
+}
 .species-list-grid .species-card-line {
-  margin-top: -1px;
+  gap: var(--space-1);
+  margin-top: 25px;
+}
+/* After the name, so it no longer hangs. */
+.species-list-grid .species-card .dex-no {
+  order: 1;
+  margin-inline-start: 0;
 }
 .species-list-grid .species-card-types {
   margin-top: calc(2.67px + 1px);
 }
 .species-list-grid .species-card-ability {
-  margin-top: calc(5.83px + 1px);
+  font-size: var(--font-style-caption-size);
+  margin-top: 2px;
 }
 
-/* TYPES AND ABILITY SHARE ONE SIZE, 75% OF THE NAME'S (owner, 2026-12-22). */
+/* TYPES AND ABILITY SHARE ONE SIZE, 75% OF THE NAME'S (owner, 2026-12-22); the
+   Pokedex grid's ability line is 12px instead, above. */
 .species-card-types .ds-type-sm {
   font-size: calc(var(--font-size-body) * 0.75);
 }
@@ -693,11 +707,10 @@
 
 /*
   THE FOURTH LINE, and it fits inside the card that already existed. The text
-  block starts at top: 136px in a 199px card, which leaves 63px; the name line,
-  the type row and the ability line use about 46 of them. So this row is added
-  WITHOUT touching the card's height, the column pitch, the row gap or the grid
-  -- which is the whole brief for it. The Breeding dex's gender line uses the
-  same rule, in the same slot, for the same reason.
+  block starts at top: 136px, and the name line, the type row and the line under
+  it leave room for this row WITHOUT touching the card's height, the column pitch,
+  the row gap or the grid. It is the Breeding dex's gender line; the Pokedex
+  grid's BST / Speed line used it too until the owner removed it (2026-12-29).
 
   --font-size-caption, a step below the ability line above it: this is a
   supporting readout rather than a second name, and the two lines have to be
@@ -714,22 +727,6 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-/* The mono face draws taller than Plex at the same px, so the inline numbers
-   would otherwise set this line's box and put it back over the card's edge. */
-.species-card-stats .num {
-  font-family: var(--font-numeric);
-  font-variant-numeric: tabular-nums;
-  /* Regular (owner, 2026-10-10): the numbers read as data, not emphasis. */
-  font-weight: var(--font-weight-regular);
-  font-size: 0.92em;
-  line-height: inherit;
-  color: var(--text-primary);
-}
-
-.species-card-stat-sep {
-  margin: 0 0.25rem;
 }
 
 /* Keyboard focus needs to be visible on a card with no border or fill of its

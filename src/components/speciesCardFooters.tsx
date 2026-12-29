@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { genderRatio, resolveAbilitiesForGeneration, resolveStatsForGeneration } from '../data'
+import { genderRatio, resolveAbilitiesForGeneration } from '../data'
 import type { Species } from '../data'
 import { withGenderSigns } from './genderSigns'
 
@@ -11,11 +11,8 @@ import { withGenderSigns } from './genderSigns'
  * react-refresh/only-export-components is protecting. The Breeding dex's
  * egg-group variant lives with that dex, since it needs that dex's navigation.
  *
- * THREE VARIANTS, AND WHICH GRID GETS WHICH IS THE POINT. The card is shared by
- * five grids; only two of them wanted a second line, so only those two pass a
- * footer that draws one. A grid on a move's page still shows abilities alone,
- * unchanged -- adding the stat line there would have been a change nobody asked
- * for, arriving purely because the component was shared.
+ * The card is shared by five grids. Abilities alone is the default, and the
+ * Pokedex grid's; only the Breeding dex adds a line, so only it passes a footer.
  */
 
 /** Renders the card's bottom line(s). Return null to leave it off entirely. */
@@ -43,36 +40,6 @@ export const abilitiesFooter: SpeciesCardFooter = (species, generation) => {
     <span className="species-card-ability" data-testid={`species-card-ability-${species.id}`}>
       {abilities.join(' · ')}
     </span>
-  )
-}
-
-/**
- * The Pokedex grid's own footer: abilities, then the base-stat total and Speed.
- *
- * ERA-RESOLVED, through the same resolver every other stat readout uses, so a
- * Gen 1 card totals the five Gen 1 stats and a Gen 4 card the six -- and a
- * species whose stats changed between them totals the right ones. A card that
- * summed the modern figures under a Gen 1 selection would be the quietest
- * possible way to be wrong.
- *
- * "BST 318 · Spe 45" -- the label and the number, middot-separated, in the same
- * shape as the ability line above it. Speed is the one individual stat on the
- * line because it is the one the grid can now be sorted by.
- */
-export const pokedexFooter: SpeciesCardFooter = (species, generation) => {
-  const abilities = abilitiesFooter(species, generation)
-  const stats = resolveStatsForGeneration(defaultVariety(species), generation)
-  const bst = stats.reduce((total, entry) => total + entry.base_stat, 0)
-  const speed = stats.find((entry) => entry.stat === 'speed')?.base_stat ?? null
-  return (
-    <>
-      {abilities}
-      <span className="species-card-stats" data-testid={`species-card-stats-${species.id}`}>
-        BST <span className="num">{bst}</span>
-        <span className="species-card-stat-sep">·</span>
-        Spe <span className="num">{speed ?? '—'}</span>
-      </span>
-    </>
   )
 }
 

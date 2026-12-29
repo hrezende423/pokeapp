@@ -5,16 +5,14 @@ Claude works in this directory. Every rule in the root file still applies here.
 
 ## The Pokédex's two views
 
-- **Grid** — the Figma MainPage frame: 212px cards, three columns, 9px gaps
-  both ways (the row gap was Figma's 17px until the owner evened it,
-  2026-10-10). The card prints `#0001` before the name again, the name and the
-  BST/Speed numbers are regular weight, and the ability line is
-  `line-height: normal` (at 1 it clipped descenders). Its Sort menu offers only what a card prints (Dex #, Name, BST,
-  Speed). **The card gained a fourth line** (`BST 318 · Spe 45`) and the card did
-  NOT grow: the 5px came out of the bottom two lines' LEADING, because the card
-  height and the y of the number, type and ability lines are Figma ratios
-  `verify-design-system` asserts and leading is the one dimension that is not.
-  The Breeding dex's cards gained a gender row the same way — and
+- **Grid** — 212px cards, three columns, centred, 80px apart (less on a narrow
+  window) with a 9px row gap. **Its card differs from the shared one** (owner,
+  2026-12-29): 120px artwork, the name BEFORE `#0001`, a 12px ability line, no
+  BST/Speed line. All of it is scoped to `.species-list-grid`, because the
+  Breeding, move and ability pages share the card and their text would sit under
+  a 120px artwork. The Sort menu still offers BST and Speed. The card's 212 × 214
+  and the y of its lines are what `verify-design-system` asserts.
+  The Breeding dex's cards carry a fourth line, the gender row, and
   `.species-card-egg-group` needs `line-height: inherit`, because a `<button>`
   does not inherit it and its UA box was 3px taller than its line.
 - **List** — 44 columns (`pokedex/speciesColumns.tsx`), **one fact per column,

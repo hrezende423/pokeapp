@@ -1072,7 +1072,7 @@ try {
     }
   })
   check('the first row of cards is level with the "Pokédex" title, the grid still centred', Math.abs(layout.titleTop - layout.cardTop) <= 2 && layout.centred, JSON.stringify(layout))
-  check('the katakana is larger and one line lower (22px at 100px)', layout.kanaSize === 22 && layout.kanaTop === 100, JSON.stringify(layout))
+  check('the katakana is 22px, at 120px behind the larger artwork (owner, 2026-12-29)', layout.kanaSize === 22 && layout.kanaTop === 120, JSON.stringify(layout))
   // Evenly spaced since 2026-10-10 (owner): see verify-dex-filters for the gaps.
   check('the name and type lines do not touch', layout.nameToTypes >= 2, JSON.stringify(layout))
   check('page titles use the smaller page-title size (15px)', layout.titleSize === 15, String(layout.titleSize))
