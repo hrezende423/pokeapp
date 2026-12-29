@@ -1587,6 +1587,7 @@
 /* Hairline dividers between items, per the spec -- and only between, so the
    panel's own border is not doubled at the bottom. */
 .nav-item + .nav-item,
+.nav-subgroup + .nav-subgroup > .nav-item,
 .nav-dropdown-empty {
   border-top: 1px solid var(--hairline);
 }
@@ -1613,9 +1614,8 @@
 }
 
 /*
-  One nesting level, rendered by the same NavEntryItem as a flat item. Nothing
-  uses it yet -- Calculators is a leaf until its sub-items are scoped -- but the
-  styles exist so adding them stays a data change in navConfig.ts.
+  One nesting level, rendered by the same NavEntryItem as a flat item: Damage
+  Calculator under Calculators, and the two groups under Challenges.
 
   Indented rather than flown out sideways: a second floating panel would need
   collision handling against the viewport edge, and this dropdown is already at

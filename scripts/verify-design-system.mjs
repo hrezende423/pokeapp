@@ -1459,12 +1459,12 @@ try {
       '(' + shell.elements + ')',
     )
 
-    // ITEM 5: the groups, in this order, with Notes deliberately absent. Battle
-    // Frontier joined between Team Building and Tools (2026-11-14).
+    // ITEM 5: the groups, in this order, with Notes deliberately absent. Challenges
+    // holds Battle Frontier and Nuzlocke (owner, 2026-12-29).
     check(
-      '[' + theme + '] the nav is Poképedia / Team Building / Battle Frontier / Tools',
+      '[' + theme + '] the nav is Poképedia / Team Building / Challenges / Tools',
       JSON.stringify(shell.triggerLabels) ===
-        JSON.stringify(['Poképedia', 'Team Building', 'Battle Frontier', 'Tools']),
+        JSON.stringify(['Poképedia', 'Team Building', 'Challenges', 'Tools']),
       shell.triggerLabels.join(','),
     )
     check(
@@ -1847,7 +1847,7 @@ try {
   )
 
   // FOCUS — the correctness requirement: keyboard must reveal the same dropdown.
-  for (const group of ['pokepedia', 'team-building', 'tools']) {
+  for (const group of ['pokepedia', 'team-building', 'challenges', 'tools']) {
     const trigger = 'nav-tab-' + group
     await page.focus('[data-testid="' + trigger + '"]')
     await page.waitForTimeout(120)

@@ -761,8 +761,8 @@ hr('A13. RUN IMPORT (feature/import-run): a text or JSON script becomes a run; n
 }
 
 // ================================================================== PART B
-const TRIGGER = '[data-testid="nav-tab-battle-frontier"]'
-const DROPDOWN = '[data-testid="nav-dropdown-battle-frontier"]'
+const TRIGGER = '[data-testid="nav-tab-challenges"]'
+const DROPDOWN = '[data-testid="nav-dropdown-challenges"]'
 async function openTracker(page) {
   await page.hover(TRIGGER)
   await page.waitForSelector(DROPDOWN, { state: 'visible', timeout: 15000 })

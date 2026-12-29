@@ -61,7 +61,7 @@ export const SUITES_BY_PATH = [
   ['src/modules/nav/', ['scroll-nav', 'dexes', 'tools', 'ds']],
   // verify-ux asserts the back stack and the evolution data: the map once hid its failure.
   ['src/modules/nav/', ['ux']],
-  // The Battle Frontier tab lives in navConfig; its stub entry in stubs/.
+  // The Challenges tab (Battle Frontier, Nuzlocke) lives in navConfig; its stub entry in stubs/.
   ['src/modules/nav/navConfig', ['frontier-reference']],
   ['src/modules/stubs/', ['frontier-reference']],
   ['src/modules/stubs/', ['ds']],
